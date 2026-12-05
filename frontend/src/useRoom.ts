@@ -14,6 +14,7 @@ export function useRoom(code: string, token: string) {
   const offset = useRef(0); // server time − local time, so countdowns follow the server's clock
   const revision = useRef(0); // ignores a poll that started before an action landed
 
+  const actionPending = useRef(false);
   const transitioning = useRef(false);
   const feedbackTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(feedbackTimer.current), []);
@@ -28,7 +29,7 @@ export function useRoom(code: string, token: string) {
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
-      if (transitioning.current) {
+      if (actionPending.current || transitioning.current) {
         timer = window.setTimeout(tick, POLL_MS);
         return;
       }
@@ -56,7 +57,8 @@ export function useRoom(code: string, token: string) {
   }, [code, token, accept]);
 
   const run = useCallback(async (action: (c: RoomsClient) => Promise<Room>) => {
-    if (transitioning.current) return;
+    if (actionPending.current || transitioning.current) return;
+    actionPending.current = true;
     revision.current += 1;
     setBusy(true);
     setActionError(null);
@@ -84,6 +86,7 @@ export function useRoom(code: string, token: string) {
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Something went wrong.');
     } finally {
+      actionPending.current = false;
       revision.current += 1;
       setBusy(false);
     }

@@ -31,6 +31,8 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
 
   // Move focus to Next once the answer is revealed, for keyboard players.
   const nextRef = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, [question.id]);
   const reviewing = Boolean(reveal);
   useEffect(() => { if (reviewing) nextRef.current?.focus(); }, [reviewing, question.id]);
 
@@ -59,7 +61,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
               <span className="badge badge--neutral">{room.quiz.subject}</span>
               <span className="badge badge--neutral">1 point</span>
             </div>
-            <h1 className="question">{question.prompt}</h1>
+            <h1 className="question" ref={heading} tabIndex={-1}>{question.prompt}</h1>
           </section>
 
           <section className="card grow card--scroll" style={{ gap: 16 }}>
