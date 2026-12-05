@@ -38,16 +38,17 @@ export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
         ) : (
           <ol className="list">
             {entries.map(entry => (
-              <li className="li" key={entry.playerId}>
-                <span className="well well--sm" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
+              <li className="li" data-current-player={entry.playerId === profileId || undefined} key={entry.playerId}>
+                <span className="rank-chip" data-rank={entry.rank} aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                 <Avatar id={entry.playerId} name={entry.name} />
-                <PlayerName name={entry.name} practice={entry.isDemo} you={entry.playerId === profileId} />
+                <PlayerName name={entry.name} you={entry.playerId === profileId} />
                 <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
               </li>
             ))}
           </ol>
         )}
       </div>
+      {entries?.some(entry => entry.isDemo) && <p className="small">Rankings include practice profiles.</p>}
     </section>
   );
 }
