@@ -4,7 +4,6 @@ import { QuizPicker } from '../components/QuizPicker';
 import { Icon } from '../components/Icon';
 import { useRoomActions } from '../components/OpenRooms';
 import { Alert, AppBar } from '../components/ui';
-import { href } from '../router';
 
 export function SoloQuiz() {
   const actions = useRoomActions();
@@ -25,7 +24,7 @@ export function SoloQuiz() {
 
   return (
     <div className="container">
-      <AppBar><a className="btn btn--secondary" href={href.home()}>Home</a></AppBar>
+      <AppBar />
       <main className="card room-setup solo-setup">
         <h1 className="hero__title">Solo quiz</h1>
         {(error || actions.error) && <Alert>{error || actions.error}</Alert>}

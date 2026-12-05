@@ -3,8 +3,7 @@ import type { Room, ReviewItem } from '../rooms';
 import { href } from '../router';
 import { closesIn, type RoomGame } from '../useRoom';
 import { Icon } from '../components/Icon';
-import { AppBar, Avatar } from '../components/ui';
-import { InviteCard } from './Room';
+import { AppBar, Avatar, PlayerName } from '../components/ui';
 
 function ordinal(n: number) {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -26,9 +25,9 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
   const accuracy = result.maxScore ? Math.round((result.score / result.maxScore) * 100) : 0;
   const closed = room.status === 'closed';
   const pending = [
-    ...standings.playing.map(p => ({ id: p.playerId, name: p.name, status: `Playing · Q${p.questionNumber}` })),
-    ...standings.notStarted.map(p => ({ id: p.playerId, name: p.name, status: closed ? 'Did not start' : 'Waiting to start' })),
-    ...(standings.invited ?? []).map(p => ({ id: p.profileId, name: p.name, status: 'Invited · Waiting to join' })),
+    ...standings.playing.map(p => ({ id: p.playerId, name: p.name, tone: 'accent', status: `Playing · Q${p.questionNumber}` })),
+    ...standings.notStarted.map(p => ({ id: p.playerId, name: p.name, tone: closed ? 'neutral' : 'warning', status: closed ? 'Did not start' : 'Waiting to start' })),
+    ...(standings.invited ?? []).map(p => ({ id: p.profileId, name: p.name, tone: 'warning', status: 'Invited · Waiting to join' })),
   ];
 
   const headline = others === 0 ? `You scored ${result.score} of ${result.maxScore}`
@@ -39,7 +38,6 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
     <div className="container results-page">
       <AppBar>
         <div className="inline">
-          <a className="btn btn--secondary" href={href.home()}>Home</a>
           <a className="btn btn--primary" href={room.mode === 'solo' ? href.soloQuiz() : href.quiz(room.quiz.id)}><Icon name="replay" />Play again</a>
         </div>
       </AppBar>
@@ -91,7 +89,6 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
               })}
             </ol>
           </section>
-          {!closed && room.mode !== 'solo' && <InviteCard room={room} game={game} title="Challenge more people" />}
         </div>
 
         <aside className="col-side">
@@ -118,8 +115,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
                   <li key={s.playerId} className={`li li--lg${you ? ' li--you' : ''}`} style={{ flexWrap: 'nowrap' }}>
                     <span className="rank">{s.rank}</span>
                     <Avatar id={s.playerId} name={s.name} large />
-                    <span className="li__name" style={{ fontSize: 15 }}>{s.name}{you && ' (you)'}</span>
-                    {s.isDemo && <span className="badge badge--neutral">Practice</span>}
+                    <PlayerName name={s.name} practice={s.isDemo} you={you} />
                     <span className="small time">{seconds(s.totalTimeMs)}</span>
                     <span className="score" aria-label={`${s.score} points`}>{s.score}</span>
                   </li>
@@ -132,7 +128,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
                   <li key={p.id} className="li">
                     <Avatar id={p.id} name={p.name} />
                     <span className="li__name">{p.name}</span>
-                    <span className="badge badge--neutral">{p.status}</span>
+                    <span className={`badge badge--${p.tone}`}>{p.status}</span>
                   </li>
                 ))}
               </ul>

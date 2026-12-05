@@ -41,3 +41,16 @@ export function loadProfile(): ProfileSession | null {
     return null;
   }
 }
+
+const ACTIVE_ROOM_KEY = 'upsc-prep:active-room';
+
+export function activeRoomCode(): string | null {
+  try { return sessionStorage.getItem(ACTIVE_ROOM_KEY); } catch { return null; }
+}
+
+export function rememberRoom(code: string, active: boolean) {
+  try {
+    if (active) sessionStorage.setItem(ACTIVE_ROOM_KEY, code);
+    else if (activeRoomCode() === code) sessionStorage.removeItem(ACTIVE_ROOM_KEY);
+  } catch { /* The room link also works without session storage. */ }
+}

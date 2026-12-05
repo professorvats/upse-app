@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useProfile } from '../profile';
 import { rooms, type HistoryEntry } from '../rooms';
-import { href } from '../router';
 import { useRoomActions } from '../components/OpenRooms';
 import { AppBar, Alert } from '../components/ui';
 
@@ -21,7 +20,7 @@ export function History() {
   }, [profile?.token]);
 
   return <div className="container">
-    <AppBar><a className="btn btn--secondary" href={href.home()}>Home</a></AppBar>
+    <AppBar />
     <section className="card">
       <h1 className="hero__title">Quiz results</h1>
       {(historyError || actions.error) && <Alert>{historyError || actions.error}</Alert>}
