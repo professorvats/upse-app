@@ -53,7 +53,6 @@ function InRoom({ code, token }: { code: string; token: string }) {
 
   const banner = (
     <>
-      {room.you.isCreator && room.status === 'open' && <InvitePanel code={code} token={token} />}
       {game.offline && <Alert tone="warn">Connection lost. Reconnecting…</Alert>}
       {game.actionError && <Alert onClose={game.clearActionError}>{game.actionError}</Alert>}
     </>
@@ -61,17 +60,17 @@ function InRoom({ code, token }: { code: string; token: string }) {
 
   if (room.you.attempt === 'playing') return <Play room={room} game={game} banner={banner} />;
   if (room.you.attempt === 'finished') return <Finished room={room} game={game} banner={banner} />;
-  return <Ready room={room} game={game} banner={banner} />;
+  return <Ready room={room} game={game} banner={banner} token={token} />;
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return <div className="container"><AppBar><a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />Home</a></AppBar>{children}</div>;
 }
 
-function Ready({ room, game, banner }: { room: RoomState; game: RoomGame; banner: ReactNode }) {
+function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame; banner: ReactNode; token: string }) {
   const closed = room.status === 'closed';
   return (
-    <div className="container">
+    <div className="container container--fit">
       <AppBar><a className="btn btn--secondary" href={href.quiz(room.quiz.id)}><Icon name="arrowLeft" />Quiz</a></AppBar>
 
       <section className="page-head">
@@ -123,6 +122,7 @@ function Ready({ room, game, banner }: { room: RoomState; game: RoomGame; banner
             <p className="small">Scores show once you finish.</p>
             {room.you.isCreator && !closed && <CloseRoom game={game} />}
           </section>
+          {room.you.isCreator && !closed && <InvitePanel code={room.code} token={token} />}
         </aside>
       </div>
     </div>
@@ -133,7 +133,7 @@ export function PlayerStatusList({ room }: { room: RoomState }) {
   const order: Record<RoomPlayer['attempt'], number> = { finished: 0, playing: 1, notStarted: 2 };
   const players = [...room.players].sort((a, b) => order[a.attempt] - order[b.attempt]);
   return (
-    <ul className="list" style={{ gap: 6 }}>
+    <ul className="list scroll-y" style={{ gap: 6 }}>
       {players.map(p => (
         <li key={p.id} className="li">
           <Avatar id={p.id} name={p.name} />

@@ -156,8 +156,9 @@ export function createStore(database, now) {
       const before = await loadRoom(db, code);
       const time = now();
       if (before.status === 'challenge') {
-        if (challengeAction) await playChallenge(db, before, player, time, challengeAction, body);
-        return challengeState(db, before, player, time);
+        const feedback = challengeAction && await playChallenge(db, before, player, time, challengeAction, body);
+        const state = await challengeState(db, before, player, time);
+        return feedback ? { ...state, feedback } : state;
       }
       await action?.(db, before, player, time);
       return state(db, action ? await db.get(getRoom, code) : before, player, time);
@@ -289,7 +290,7 @@ export function createStore(database, now) {
         await db.run(startRound, 0, time + roundDuration, code);
       }, 'start');
     },
-    answer(code, token, { questionId, optionId }) {
+    answer(code, token, { questionId, optionId, autoAdvance }) {
       return roomAction(code, token, async (db, room, player, time) => {
         const { current } = currentQuestion(room, questionId);
         const previous = await db.get(getAnswer, player.id, room.round_index);
@@ -298,7 +299,7 @@ export function createStore(database, now) {
         if (await roundClosed(db, room, time)) fail(409, 'The round has closed.');
         if (!current.options.some(option => option.id === optionId)) fail(400, 'Invalid option.');
         await db.run(addAnswer, player.id, room.round_index, optionId, Number(optionId === current.correctOptionId));
-      }, 'answer', { questionId, optionId });
+      }, 'answer', { questionId, optionId, autoAdvance });
     },
     advance(code, token, questionId) {
       return roomAction(code, token, async (db, room, player, time) => {

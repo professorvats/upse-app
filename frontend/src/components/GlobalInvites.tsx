@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, type GlobalRoom, type ProfileSession } from '../api';
 import { href } from '../router';
 import { useProfile } from '../profile';
-import { Alert } from './ui';
+import { Alert, Avatar } from './ui';
 
 function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
   const [rows, setRows] = useState<T[]>([]);
@@ -29,7 +29,7 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
 
 function RoomLinks({ rooms }: { rooms: GlobalRoom[] }) {
   return (
-    <ul className="list">
+    <ul className="list scroll-y scroll-y--short">
       {rooms.map(r => (
         <li className="li" key={r.code}>
           <div style={{ flex: 1 }}>
@@ -85,13 +85,10 @@ export function GlobalLobby() {
 }
 
 export function InvitePanel({ code, token }: { code: string; token: string }) {
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState<string | null>(null);
   const fetchPlayers = useCallback(() => api.globalPlayers(code, token), [code, token]);
-  const players = useList(fetchPlayers, open, 5000);
-  const link = window.location.origin + window.location.pathname + href.room(code);
+  const players = useList(fetchPlayers, true, 5000);
 
   async function invite(id: string) {
     setSending(id);
@@ -104,26 +101,25 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
   }
 
   return (
-    <details className="card" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary style={{ cursor: 'pointer' }}>Invite friends or global players</summary>
-      {open && <>
-        <label className="field">Friend link
-          <input className="input" readOnly value={link} onFocus={e => e.target.select()} />
-        </label>
-        <button className="btn btn--secondary" onClick={async () => {
-          try { await navigator.clipboard.writeText(link); setCopied(true); }
-          catch { setError('Select the friend link above to copy it.'); }
-        }}>{copied ? 'Link copied' : 'Copy friend link'}</button>
-        <h3>Available global players</h3>
-        {(error || players.error) && <Alert>{error || players.error}</Alert>}
-        {players.rows.length ? <ul className="list">{players.rows.map(p => (
-          <li className="li spread" key={p.id}>{p.name}
-            <button className="btn btn--secondary btn--sm" disabled={p.invited || sending !== null} onClick={() => invite(p.id)}>
-              {p.invited ? 'Invited' : sending === p.id ? 'Sending…' : 'Invite'}
-            </button>
-          </li>
-        ))}</ul> : <p className="small">No players available right now. You can start immediately.</p>}
-      </>}
-    </details>
+    <section className="card" style={{ gap: 12 }}>
+      <div className="spread">
+        <h2 className="card__title">Invite players online</h2>
+        <span className="badge badge--neutral"><span className="dot" />{players.rows.length} online</span>
+      </div>
+      {(error || players.error) && <Alert>{error || players.error}</Alert>}
+      {players.rows.length ? (
+        <ul className="list scroll-y scroll-y--short" style={{ gap: 6 }}>
+          {players.rows.map(p => (
+            <li className="li" key={p.id}>
+              <Avatar id={p.id} name={p.name} />
+              <span className="li__name">{p.name}</span>
+              <button className="btn btn--secondary btn--sm" disabled={p.invited || sending !== null} onClick={() => invite(p.id)}>
+                {p.invited ? 'Invited' : sending === p.id ? 'Sending…' : 'Invite'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="small">Nobody is waiting for an invite right now. You can start whenever you like.</p>}
+    </section>
   );
 }

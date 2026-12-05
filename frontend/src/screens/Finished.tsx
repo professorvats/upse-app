@@ -31,7 +31,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
     : `You’re ${ordinal(mine?.rank ?? 1)} with ${result.score} of ${result.maxScore}`;
 
   return (
-    <div className="container">
+    <div className="container container--fit">
       <AppBar>
         <div className="inline">
           <a className="btn btn--secondary" href={href.home()}>Home</a>
@@ -50,93 +50,89 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
       {banner}
 
       <div className="row">
-        <section className="card card--hero" style={{ flex: '999 1 520px', minWidth: 0, gap: 20 }}>
-          <div className="spread">
-            <h2 className="card__title">Room standings</h2>
-            {!closed && waiting > 0 && <span className="badge badge--neutral"><span className="dot" />Updates live</span>}
-          </div>
-          <ol className="list">
-            {standings.finished.map(s => {
-              const you = s.playerId === room.you.id;
-              return (
-                <li key={s.playerId} className={`li li--lg${you ? ' li--you' : ' li--white'}`} style={{ flexWrap: 'nowrap' }}>
-                  <span className="rank">{s.rank}</span>
-                  <Avatar id={s.playerId} name={s.name} large />
-                  <span className="li__name" style={{ fontSize: 15 }}>{s.name}{you && ' (you)'}{s.isDemo && ' (practice)'}</span>
-                  <span className="small time">{seconds(s.totalTimeMs)}</span>
-                  <div className="bar" aria-hidden="true"><div className="bar__fill" style={{ width: `${(s.score / Math.max(result.maxScore, 1)) * 100}%` }} /></div>
-                  <span className="score" aria-label={`${s.score} points`}>{s.score}</span>
-                </li>
-              );
-            })}
-          </ol>
-          {waiting > 0 && (
-            <div className="waiting push-bottom">
-              {standings.playing.map(p => (
-                <span key={p.playerId} className="badge badge--accent">{p.name} · question {p.questionNumber}</span>
-              ))}
-              {standings.notStarted.map(p => (
-                <span key={p.playerId} className="badge badge--neutral" style={{ color: 'var(--ink-muted)' }}>{p.name} · not started</span>
-              ))}
+        <div className="col-main">
+          <section className="card card--hero grow" style={{ gap: 16 }}>
+            <div className="spread">
+              <h2 className="card__title">Room standings</h2>
+              {!closed && waiting > 0 && <span className="badge badge--neutral"><span className="dot" />Updates live</span>}
             </div>
-          )}
-          {others === 0 && waiting === 0 && (
-            <p className="sub push-bottom">Nobody else has played yet. Share the room and see how others do.</p>
-          )}
-        </section>
-
-        <div className="stats">
-          <div className="stat">
-            <span className="stat__icon"><Icon name="check" /></span>
-            <div><div className="stat__value">{result.score}<span className="stat__unit">/{result.maxScore}</span></div><div className="small">Correct answers</div></div>
-          </div>
-          <div className="stat">
-            <span className="stat__icon"><Icon name="target" /></span>
-            <div><div className="stat__value">{accuracy}<span className="stat__unit">%</span></div><div className="small">Accuracy</div></div>
-          </div>
-          {closed ? (
-            <div className="stat stat--wide">
-              <span className="small">{missed.length ? 'Revise next' : 'Clean sweep'}</span>
-              <span className="li__title">{missed.length ? missed[0].prompt : 'You answered every question correctly.'}</span>
-            </div>
-          ) : (
-            <div className="stat--wide" style={{ display: 'flex' }}>
-              <InviteCard room={room} game={game} grow title="Challenge more people" />
-            </div>
-          )}
+            <ol className="list scroll-y">
+              {standings.finished.map(s => {
+                const you = s.playerId === room.you.id;
+                return (
+                  <li key={s.playerId} className={`li li--lg${you ? ' li--you' : ' li--white'}`} style={{ flexWrap: 'nowrap' }}>
+                    <span className="rank">{s.rank}</span>
+                    <Avatar id={s.playerId} name={s.name} large />
+                    <span className="li__name" style={{ fontSize: 15 }}>{s.name}{you && ' (you)'}</span>
+                    {s.isDemo && <span className="badge badge--neutral">Practice</span>}
+                    <span className="small time">{seconds(s.totalTimeMs)}</span>
+                    <div className="bar" aria-hidden="true"><div className="bar__fill" style={{ width: `${(s.score / Math.max(result.maxScore, 1)) * 100}%` }} /></div>
+                    <span className="score" aria-label={`${s.score} points`}>{s.score}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            {waiting > 0 && (
+              <div className="waiting">
+                {standings.playing.map(p => (
+                  <span key={p.playerId} className="badge badge--accent">{p.name} · question {p.questionNumber}</span>
+                ))}
+                {standings.notStarted.map(p => (
+                  <span key={p.playerId} className="badge badge--neutral" style={{ color: 'var(--ink-muted)' }}>{p.name} · not started</span>
+                ))}
+              </div>
+            )}
+            {others === 0 && waiting === 0 && (
+              <p className="sub">Nobody else has played yet. Share the room and see how others do.</p>
+            )}
+          </section>
+          {!closed && <InviteCard room={room} game={game} title="Challenge more people" />}
         </div>
+
+        <aside className="col-side">
+          <div className="stats" style={{ flex: 'none' }}>
+            <div className="stat">
+              <span className="stat__icon"><Icon name="check" /></span>
+              <div><div className="stat__value">{result.score}<span className="stat__unit">/{result.maxScore}</span></div><div className="small">Correct answers</div></div>
+            </div>
+            <div className="stat">
+              <span className="stat__icon"><Icon name="target" /></span>
+              <div><div className="stat__value">{accuracy}<span className="stat__unit">%</span></div><div className="small">Accuracy</div></div>
+            </div>
+          </div>
+
+          <section className="card grow" style={{ gap: 12 }}>
+            <div className="spread">
+              <h2 className="card__title">Your answers</h2>
+              <span className="small">{missed.length ? `${missed.length} to revise` : 'Clean sweep'}</span>
+            </div>
+            <ol className="list scroll-y">
+              {review.map(r => {
+                const ok = r.selectedOptionId === r.correctOptionId;
+                return (
+                  <li key={r.id} className="li" style={{ alignItems: 'flex-start', padding: 14 }}>
+                    <span className="well well--sm">{r.number}</span>
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <span className="li__title" style={{ fontSize: 14, lineHeight: '20px' }}>{r.prompt}</span>
+                      <div className="inline">
+                        {ok ? (
+                          <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />{textOf(r, r.selectedOptionId)}</span>
+                        ) : (
+                          <>
+                            <span className="badge badge--danger"><Icon name="x" size={12} strokeWidth={2.5} />You: {textOf(r, r.selectedOptionId)}</span>
+                            <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />Answer: {textOf(r, r.correctOptionId)}</span>
+                          </>
+                        )}
+                      </div>
+                      <span className="small" style={{ lineHeight: '18px', color: 'var(--ink-muted)' }}>{r.explanation}</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </aside>
       </div>
-
-      <section className="card">
-        <div className="spread">
-          <h2 className="card__title">Your answers</h2>
-          <span className="small">Only you can see this review</span>
-        </div>
-        <ol className="list">
-          {review.map(r => {
-            const ok = r.selectedOptionId === r.correctOptionId;
-            return (
-              <li key={r.id} className="li li--lg" style={{ alignItems: 'flex-start', padding: 16 }}>
-                <span className="well well--sm">{r.number}</span>
-                <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <span className="li__title">{r.prompt}</span>
-                  <div className="inline">
-                    {ok ? (
-                      <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />{textOf(r, r.selectedOptionId)}</span>
-                    ) : (
-                      <>
-                        <span className="badge badge--danger"><Icon name="x" size={12} strokeWidth={2.5} />You: {textOf(r, r.selectedOptionId)}</span>
-                        <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />Answer: {textOf(r, r.correctOptionId)}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="small" style={{ fontSize: 14, lineHeight: '20px', color: 'var(--ink-muted)' }}>{r.explanation}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
     </div>
   );
 }

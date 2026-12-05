@@ -34,7 +34,7 @@ export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
       ) : entries.length === 0 ? (
         <p className="small">No scores yet. Finish a quiz to get on the board.</p>
       ) : (
-        <ol className="list">
+        <ol className="list scroll-y">
           {entries.map(entry => (
             <li className="li" key={entry.playerId}>
               <span className="well well--sm" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>

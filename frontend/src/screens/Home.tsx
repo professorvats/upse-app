@@ -38,7 +38,7 @@ export function Home() {
   const shown = (quizzes ?? []).filter(q => (!subject || q.subjectId === subject) && (!topic || q.topicId === topic));
 
   return (
-    <div className="container">
+    <div className="container container--fit">
       <AppBar />
 
       <section className="page-head">
@@ -87,7 +87,7 @@ export function Home() {
                 <div><button className="btn btn--secondary btn--sm" onClick={() => setAttempt(a => a + 1)}>Try again</button></div>
               </>
             ) : (
-              <ul className="list">
+              <ul className="list scroll-y">
                 {!quizzes && [0, 1, 2].map(i => <li key={i} className="skeleton" />)}
                 {quizzes && shown.length === 0 && <li className="empty">No quizzes here yet.</li>}
                 {shown.map(q => (
