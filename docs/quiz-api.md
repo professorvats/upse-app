@@ -1,6 +1,6 @@
 # Quiz API
 
-Base URL for local development: `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`. Room creation and joining issue a room-scoped guest token. Keep the caller's token private and pass it as `Authorization: Bearer <token>` for subsequent room requests.
+Hosted base URL: `https://upsc-prep.2.24.61.239.nip.io/api/v1`. Local base URL: `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`. Room creation and joining issue a room-scoped guest token. Keep the caller's token private and pass it as `Authorization: Bearer <token>` for subsequent room requests.
 
 | Method and path | JSON body | Response |
 | --- | --- | --- |

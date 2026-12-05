@@ -12,14 +12,6 @@ git clone --branch codex/frontend https://github.com/professorvats/upse-app.git
 cd upse-app
 ```
 
-Keep frontend changes in `frontend/`, push them to `codex/frontend`, and open a pull request to `main`. To run the backend before its pull request lands, check it out alongside the frontend:
+Keep frontend changes in `frontend/`, push them to `codex/frontend`, and open a pull request to `main`. The [frontend README](frontend/README.md) covers API setup.
 
-```sh
-git fetch origin
-git worktree add --detach ../upse-backend origin/codex/backend
-cd ../upse-backend/backend
-npm ci
-npm start
-```
-
-The local API is at `http://127.0.0.1:3000`. Start the frontend in a separate terminal.
+Use `https://upsc-prep.2.24.61.239.nip.io/api/v1` for the hosted API. For local backend development with Node.js 24 or later, run `cd backend && npm ci && npm start`. The local API listens at `http://127.0.0.1:3000`.
