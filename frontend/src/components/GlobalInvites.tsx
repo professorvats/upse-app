@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useRoomActions } from './OpenRooms';
 import { useProfile } from '../profile';
-import { Alert, Avatar } from './ui';
+import { Alert, Avatar, PlayerName } from './ui';
 
 function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
   const [rows, setRows] = useState<T[]>([]);
@@ -37,9 +37,10 @@ export function InviteInbox({ currentRoom }: { currentRoom?: string }) {
   if (!profile || !invite) return null;
 
   return <aside className="card invite-inbox" aria-label="Quiz invitation">
-    <div role="status">
-      <h2 className="card__title">{invite.creatorName} invited you to a quiz</h2>
-      <p className="small">{invite.quiz.title}</p>
+    <div className="invite-sender" role="status">
+      <Avatar id={invite.code} name={invite.creatorName} large />
+      <div><h2 className="card__title">{invite.creatorName} challenged you to a quiz</h2>
+      <p className="small">{invite.quiz.title}</p></div>
     </div>
     {actions.error && <Alert>{actions.error}</Alert>}
     <div className="inline">
@@ -82,9 +83,8 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
             {players.rows.map(p => (
               <li className="li" key={p.id}>
                 <Avatar id={p.id} name={p.name} />
-                <span className="li__name">{p.name}</span>
-                {p.isDemo && <span className="small">Demo</span>}
-                <button aria-label={`${p.joined ? 'Joined' : p.invited ? 'Waiting for' : 'Invite'} ${p.name}`} className="btn btn--secondary btn--sm" disabled={p.joined || p.invited || sending !== null} onClick={() => invite(p.id)}>
+                <PlayerName name={p.name} practice={p.isDemo} />
+                <button aria-label={`${p.joined ? 'Joined' : p.invited ? 'Waiting for' : 'Invite'} ${p.name}`} className={`btn btn--sm invite-action ${p.joined ? 'badge--success' : p.invited ? 'badge--warning' : 'badge--accent'}`} disabled={p.joined || p.invited || sending !== null} onClick={() => invite(p.id)}>
                   {p.joined ? 'Joined' : p.invited ? 'Waiting…' : sending === p.id ? 'Sending…' : 'Invite'}
                 </button>
               </li>

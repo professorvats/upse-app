@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type LeaderboardEntry, type LeaderboardScope } from '../api';
 import { loadProfile } from '../session';
-import { Alert, Avatar } from './ui';
+import { Alert, Avatar, PlayerName } from './ui';
 
 export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
@@ -41,8 +41,7 @@ export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
               <li className="li" key={entry.playerId}>
                 <span className="well well--sm" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                 <Avatar id={entry.playerId} name={entry.name} />
-                <span className="li__name">{entry.name}{entry.playerId === profileId && ' (you)'}</span>
-                {entry.isDemo && <span className="small">Demo</span>}
+                <PlayerName name={entry.name} practice={entry.isDemo} you={entry.playerId === profileId} />
                 <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
               </li>
             ))}

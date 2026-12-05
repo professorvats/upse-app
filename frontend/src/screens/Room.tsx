@@ -5,10 +5,10 @@ import { InvitePanel } from '../components/GlobalInvites';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DURATIONS, type DurationHours, type Visibility, type Room as RoomState, type RoomPlayer } from '../rooms';
 import { href, inviteLink } from '../router';
-import { loadToken } from '../session';
+import { loadToken, rememberRoom } from '../session';
 import { useRoom, type RoomGame } from '../useRoom';
 import { Icon } from '../components/Icon';
-import { Alert, AppBar, Avatar } from '../components/ui';
+import { Alert, AppBar, Avatar, PlayerName } from '../components/ui';
 import { useRoomActions } from '../components/OpenRooms';
 import { Play } from './Play';
 import { Finished } from './Finished';
@@ -22,6 +22,12 @@ export function RoomRoute({ code }: { code: string }) {
 function InRoom({ code, token }: { code: string; token: string }) {
   const game = useRoom(code, token);
   const { room } = game;
+
+  const attempt = room?.you.attempt;
+  const status = room?.status;
+  useEffect(() => {
+    if (game.lost || status) rememberRoom(code, !game.lost && (attempt === 'playing' || (status === 'open' && attempt === 'notStarted')));
+  }, [code, attempt, status, game.lost]);
 
   if (game.lost) {
     return (
@@ -56,8 +62,6 @@ function InRoom({ code, token }: { code: string; token: string }) {
 
   const banner = (
     <>
-      {room.mode !== 'solo' && room.you.isCreator && room.status === 'open' && room.you.attempt !== 'notStarted' &&
-        <RoomInvitations room={room} token={token} game={game} />}
       {game.offline && <Alert tone="warn">Connection lost. Reconnecting…</Alert>}
       {game.actionError && <Alert onClose={game.clearActionError}>{game.actionError}</Alert>}
     </>
@@ -68,19 +72,8 @@ function InRoom({ code, token }: { code: string; token: string }) {
   return <Ready room={room} game={game} banner={banner} token={token} />;
 }
 
-function RoomInvitations({ room, token, game }: { room: RoomState; token: string; game: RoomGame }) {
-  const [open, setOpen] = useState(false);
-  return <details onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary className="btn btn--secondary">Invite players</summary>
-    {open && <div className="row">
-      {room.you.attempt === 'playing' && <InviteCard room={room} game={game} />}
-      <InvitePanel code={room.code} token={token} />
-    </div>}
-  </details>;
-}
-
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="container"><AppBar><a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />Home</a></AppBar>{children}</div>;
+  return <div className="container"><AppBar />{children}</div>;
 }
 
 function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame; banner: ReactNode; token: string }) {
@@ -97,7 +90,7 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
   }, [room.you.isCreator, closed]);
   return (
     <div className="container room-lobby">
-      <AppBar><a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />Home</a></AppBar>
+      <AppBar />
       {banner}
 
       <div className="row">
@@ -141,8 +134,8 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
           </section>}
         </main>
 
-        {!solo && !closed && <aside className="col-side">
-          <InviteCard room={room} game={game} />
+        {!solo && !closed && !locked && <aside className="col-side">
+          <InviteCard room={room} />
           {host && <InvitePanel code={room.code} token={token} />}
         </aside>}
       </div>
@@ -158,19 +151,18 @@ export function PlayerStatusList({ room }: { room: RoomState }) {
       {players.map(p => (
         <li key={p.id} className="li">
           <Avatar id={p.id} name={p.name} />
-          <span className="li__name">{p.name}{p.id === room.you.id && ' (you)'}</span>
-          {p.isDemo && <span className="badge badge--neutral">Practice</span>}
-          {p.isCreator && <span className="badge badge--dark">Creator</span>}
+          <PlayerName name={p.name} practice={p.isDemo} you={p.id === room.you.id} />
+          {p.isCreator && <span className="badge badge--host">Host</span>}
           {p.attempt === 'finished' && <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />Finished</span>}
           {p.attempt === 'playing' && <span className="badge badge--accent">Playing</span>}
-          {p.attempt === 'notStarted' && <span className="badge badge--neutral" style={{ color: 'var(--ink-muted)' }}>Not started</span>}
+          {p.attempt === 'notStarted' && <span className="badge badge--warning">Waiting</span>}
         </li>
       ))}
     </ul>
   );
 }
 
-export function InviteCard({ room, game, grow, title = 'Invite people' }: { room: RoomState; game: RoomGame; grow?: boolean; title?: string }) {
+function InviteCard({ room }: { room: RoomState }) {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const isPublic = room.visibility === 'public';
 
@@ -183,9 +175,9 @@ export function InviteCard({ room, game, grow, title = 'Invite people' }: { room
   }
 
   return (
-    <section className={`card${grow ? ' grow' : ''}`}>
+    <section className="card">
       <div className="spread">
-        <h2 className="card__title">{title}</h2>
+        <h2 className="card__title">Invite people</h2>
         <span className={`badge ${isPublic ? 'badge--accent' : 'badge--neutral'}`}>{isPublic ? 'Open to everyone' : 'Invite only'}</span>
       </div>
       <div className="spread" style={{ alignItems: 'flex-end' }}>
@@ -202,16 +194,6 @@ export function InviteCard({ room, game, grow, title = 'Invite people' }: { room
           </button>
         </div>
       </div>
-      {room.you.isCreator && room.status === 'open' && room.you.attempt !== 'notStarted' && (
-        <label className="switch-row push-bottom">
-          <span>
-            <span className="li__title" style={{ display: 'block' }}>Let anyone join</span>
-            <span className="small">{isPublic ? 'Listed in open rooms. Players from anywhere can join.' : 'Only people with the code or link can join.'}</span>
-          </span>
-          <input type="checkbox" role="switch" className="switch" checked={isPublic} disabled={game.busy}
-            onChange={e => game.setVisibility(e.target.checked ? 'public' : 'private')} />
-        </label>
-      )}
     </section>
   );
 }

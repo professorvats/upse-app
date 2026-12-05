@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useProfile } from '../profile';
 import { api, type QuizSummary, type Subject, type Topic } from '../api';
 import { ROOM_CODE } from '../rooms';
-import { href } from '../router';
+import { href, navigate, type QuizTab } from '../router';
 import { Icon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Leaderboard } from '../components/Leaderboard';
@@ -14,11 +14,10 @@ const quizTabs = [
   { id: 'mine', label: 'My rooms' },
   { id: 'library', label: 'Quiz library' },
 ] as const;
-type QuizTab = typeof quizTabs[number]['id'];
 
 const quickSubjects = ['polity', 'geography', 'history', 'economy'];
 
-export function Home() {
+export function Home({ tab }: { tab: QuizTab }) {
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -26,7 +25,7 @@ export function Home() {
   const [topic, setTopic] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [tab, setTab] = useState<QuizTab>('global');
+  const setTab = (next: QuizTab) => navigate(href.browse(next));
   const actions = useRoomActions();
   const { profile } = useProfile();
   useEffect(() => {
@@ -49,7 +48,7 @@ export function Home() {
 
   return (
     <div className="container home-page">
-      <AppBar>{profile && <a className="btn btn--secondary" href={href.history()}>Results</a>}</AppBar>
+      <AppBar />
 
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
 

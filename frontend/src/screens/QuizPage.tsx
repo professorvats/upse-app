@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { api, type QuizSummary } from '../api';
 import { CreateRoomForm } from '../components/CreateRoomForm';
 import { href } from '../router';
-import { Icon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Leaderboard } from '../components/Leaderboard';
 import { OpenRoomList, usePublicRooms, useRoomActions } from '../components/OpenRooms';
@@ -26,7 +25,7 @@ export function QuizPage({ quizId }: { quizId: string }) {
         <section className="card center-card">
           <h1 className="card__title">Quiz not found</h1>
           <p className="sub">It may have been removed. Pick another quiz to continue.</p>
-          <div><a className="btn btn--primary" href={href.home()}>All quizzes</a></div>
+          <div><a className="btn btn--primary" href={href.browse('library')}>All quizzes</a></div>
         </section>
       </div>
     );
@@ -34,9 +33,7 @@ export function QuizPage({ quizId }: { quizId: string }) {
 
   return (
     <div className="container">
-      <AppBar>
-        <a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />All quizzes</a>
-      </AppBar>
+      <AppBar />
 
       <section className="page-head">
         <h1 className="display">{quiz?.title ?? 'Loading quiz…'}</h1>

@@ -15,7 +15,7 @@ export function App() {
       {route.name === 'quiz' ? <QuizPage key={route.quizId} quizId={route.quizId} />
         : route.name === 'room' ? <RoomRoute key={route.code} code={route.code} />
         : route.name === 'solo' ? <SoloQuiz />
-        : route.name === 'history' ? <History /> : <Home />}
+        : route.name === 'history' ? <History /> : <Home tab={route.tab} />}
     </ProfileProvider>
   );
 }
