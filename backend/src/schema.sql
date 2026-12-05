@@ -38,3 +38,20 @@ CREATE TABLE IF NOT EXISTS quiz_bests (
   points INTEGER NOT NULL CHECK (points >= 0),
   PRIMARY KEY (quiz_id, profile_id)
 );
+CREATE TABLE IF NOT EXISTS multiplayer_settings (
+  code TEXT PRIMARY KEY REFERENCES rooms(code),
+  demos INTEGER NOT NULL DEFAULT 0,
+  public_until BIGINT NOT NULL DEFAULT 0,
+  revealed_round INTEGER NOT NULL DEFAULT -1
+);
+CREATE INDEX IF NOT EXISTS public_room_expiry ON multiplayer_settings(public_until);
+CREATE TABLE IF NOT EXISTS global_presence (
+  profile_id TEXT PRIMARY KEY REFERENCES profiles(id),
+  expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS room_invites (
+  profile_id TEXT NOT NULL REFERENCES profiles(id),
+  code TEXT NOT NULL REFERENCES rooms(code),
+  expires_at BIGINT NOT NULL,
+  PRIMARY KEY (profile_id, code)
+);

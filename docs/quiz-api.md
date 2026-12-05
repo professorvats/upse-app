@@ -20,24 +20,38 @@ Room creation and joining issue a room-scoped guest token. Pass it as `Authoriza
 
 | Method and path | JSON body | Response |
 | --- | --- | --- |
-| `POST /rooms` | `{ quizId, name, mode, profileToken? }` | 201, `{ token, room }`. Mode is `solo` or `multiplayer`. |
-| `POST /rooms/:code/join` | `{ name, profileToken? }` | 201, `{ token, room }`. Multiplayer lobby only. |
+| `POST /rooms` | `{ quizId, name, mode, profileToken?, visibility?, demoPlayers? }` | 201, `{ token, room }`. Mode is `solo` or `multiplayer`. |
+| `POST /rooms/:code/join` | `{ name, profileToken? }` | 201, `{ token, room }`. Open multiplayer lobby or active game. |
 | `GET /rooms/:code` | | Room state for the authenticated player |
-| `POST /rooms/:code/start` | | Room state. Host only. Multiplayer requires at least two players. |
+| `POST /rooms/:code/start` | | Room state. Host only. The host can start immediately. |
 | `POST /rooms/:code/answers` | `{ questionId, optionId }` | Room state. First choice locks. Retrying the same choice for the current round returns its state. |
 | `POST /rooms/:code/advance` | `{ questionId }` | Room state. Host only, once everyone answers or time runs out. |
 
 Room state fields:
 
 - `code`, `mode`, `status` (`lobby`, `active`, or `finished`), `quiz` (catalog entry).
-- `you: { id, isHost, selectedOptionId }` and `players: [{ id, name, score, hasAnswered }]`. Players are ordered by score. Each correct answer earns one point.
+- `you: { id, isHost, selectedOptionId }` and `players: [{ id, name, score, hasAnswered, isDemo }]`. Players are ordered by score. Each correct answer earns one point.
 - `serverTime` and `deadlineAt` are Unix milliseconds. The deadline is null outside an active round. Use their difference to initialize the local countdown.
 - `question` is null outside an active round. Otherwise it contains `{ id, number, prompt, options: [{ id, text }] }`. Question numbers start at 1.
 - `roundClosed` is true when the active round ends. `reveal` is null during an open round, then contains `{ correctOptionId, explanation }` until the host advances.
 - `result` is null until the game finishes, then contains the caller's `{ score, maxScore, answeredCount }`. A correct answer earns one point. Incorrect and unanswered questions earn zero.
 - `review` is null until the game finishes, then contains all questions with `correctOptionId`, `explanation`, and the caller's `selectedOptionId`.
 
-Use quiz catalog → create or join → lobby → start → questions → results. In solo mode, the player is also the host. In multiplayer, share the room code and poll room state about once a second while the lobby or round is visible. Enable **Next** for the host when `roundClosed` is true. Answers close after 30 seconds or when everyone answers. Rooms support up to eight players. Room APIs return errors as `{ message }`, with the HTTP status indicating validation, authorization, or game-state conflicts.
+Use quiz catalog → create or join → lobby → start → questions → results. In solo mode, the player is also the host. In multiplayer, share the room code and poll room state about once a second while the lobby or round is visible. Enable **Next** for the host when `roundClosed` is true. Answers close after 30 seconds or when everyone answers. Rooms support up to eight human players. Room APIs return errors as `{ message }`, with the HTTP status indicating validation, authorization, or game-state conflicts.
+
+## Global players and friend links
+
+A multiplayer host can share the frontend link `/#/room/<code>` and send individual invitations in the lobby or during play. Choose `visibility: "public"` at creation to also list the room for one hour. The default is private. Solo rooms are private. Joining during play starts the guest on the current question with its existing deadline. A revealed question stays closed for everyone. Missed rounds earn zero.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /rooms/public` | Returns `{rooms}` with code, quiz summary, creatorName, status and human playerCount. Full and finished rooms drop out. |
+| `POST /global/presence` | With a **profile** bearer token and `{"available":true}`, opt in to the directory for 60 seconds and fetch `{invites}` with the same room summaries. Refresh while the inbox is open. Send false to leave. |
+| `GET /rooms/:code/global-players` | With the host's **room** bearer token, lists available players as `{players:[{id,name,invited}]}`. |
+| `POST /rooms/:code/invites` | With the host's room token and `{profileId}`, sends an in-app invitation valid for one hour. Repeated sends refresh the same invitation. |
+| `POST /rooms/:code/join` | Accept a global invitation, public listing or friend link with the regular join call. A seat is taken only on joining. |
+
+New multiplayer rooms include two automated practice opponents, Riya and Arjun, by default. Set `demoPlayers: false` to play with people only. Render a **Demo** label wherever a player has `isDemo: true`. Demos answer and score in the room, take no human seats and never appear on the global leaderboard. A round can close as soon as all humans have answered.
 
 ## Leaderboard
 

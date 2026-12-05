@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createMatchmaking, demoPlayers, inviteLifetime } from './multiplayer.js';
 import { quizSummary } from './catalog.js';
 import { publicQuestion } from './quizzes.js';
 
@@ -14,7 +15,11 @@ function tokenHash(token) {
 }
 
 export function createStore(database, now) {
-  const getRoom = 'SELECT * FROM rooms WHERE code = ?';
+  const getRoom = `SELECT rooms.*,
+    (SELECT demos FROM multiplayer_settings WHERE code = rooms.code) AS demos,
+    (SELECT public_until FROM multiplayer_settings WHERE code = rooms.code) AS public_until,
+    (SELECT revealed_round FROM multiplayer_settings WHERE code = rooms.code) AS revealed_round
+    FROM rooms WHERE code = ?`;
   const addRoom = 'INSERT INTO rooms (code, mode, quiz) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING';
   const addPlayer = 'INSERT INTO players VALUES (?, ?, ?, ?, ?)';
   const getPlayer = 'SELECT id, is_host FROM players WHERE code = ? AND token_hash = ?';
@@ -68,9 +73,14 @@ export function createStore(database, now) {
     LIMIT 50
   `;
 
+  async function loadRoom(db, code) {
+    if (db.rowLock) await db.get('SELECT code FROM rooms WHERE code = ?' + db.rowLock, code);
+    return db.get(getRoom, code);
+  }
+
   async function roundClosed(db, room, time) {
     return room.status === 'active' && (
-      time >= room.deadline_at ||
+      room.revealed_round === room.round_index || time >= room.deadline_at ||
       Boolean((await db.get(allPlayersAnswered, room.code, room.round_index)).closed)
     );
   }
@@ -88,18 +98,22 @@ export function createStore(database, now) {
       ? new Map((await db.all(listAnswers, player.id)).map(row => [row.round_index, row.option_id]))
       : null;
 
+    const roster = players.map(row => ({
+      id: row.id, name: row.name, score: row.score, isDemo: false, hasAnswered: Boolean(row.has_answered),
+    }));
+    if (room.demos) {
+      roster.push(...demoPlayers(room, quiz, scoredRounds, closed, time, roundDuration));
+      roster.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
+
     return {
       code: room.code,
+      visibility: Number(room.public_until) > time ? 'public' : 'private',
       mode: room.mode,
       status: room.status,
       quiz: quizSummary(quiz),
       you: { id: player.id, isHost: Boolean(player.is_host), selectedOptionId: selected?.option_id ?? null },
-      players: players.map(row => ({
-        id: row.id,
-        name: row.name,
-        score: row.score,
-        hasAnswered: Boolean(row.has_answered),
-      })),
+      players: roster,
       serverTime: time,
       deadlineAt: room.deadline_at === null ? null : Number(room.deadline_at),
       question: active ? publicQuestion(current, room.round_index) : null,
@@ -138,7 +152,7 @@ export function createStore(database, now) {
     return database.transaction(action ? 'write' : 'read', async db => {
       const player = token && await db.get(getPlayer, code, tokenHash(token));
       if (!player) fail(401, 'A valid player token for this room is required.');
-      const before = await db.get(getRoom + db.rowLock, code);
+      const before = await loadRoom(db, code);
       const time = now();
       await action?.(db, before, player, time);
       return state(db, action ? await db.get(getRoom, code) : before, player, time);
@@ -153,7 +167,48 @@ export function createStore(database, now) {
     return { quiz, current };
   }
 
+  async function requireProfile(db, token) {
+    const profile = token && await db.get(getProfile, tokenHash(token));
+    if (!profile) fail(401, 'A valid profile token is required.');
+    return profile;
+  }
+
+  function hostInvites(code, token, mode, action) {
+    return database.transaction(mode, async db => {
+      const player = token && await db.get(getPlayer, code, tokenHash(token));
+      if (!player) fail(401, 'A valid room token is required.');
+      if (!player.is_host) fail(403, 'Only the host can invite global players.');
+      const room = await loadRoom(db, code);
+      if (room.mode !== 'multiplayer' || room.status === 'finished') fail(409, 'Invitations are closed.');
+      return action(db);
+    });
+  }
+
   return {
+    ...createMatchmaking(database, now, requireProfile),
+    globalPlayers(code, token) {
+      return hostInvites(code, token, 'read', db => db.all(`
+        SELECT p.id, p.name, EXISTS (SELECT 1 FROM room_invites i WHERE i.profile_id = p.id
+          AND i.code = ? AND i.expires_at > ?) AS invited
+        FROM global_presence g JOIN profiles p ON p.id = g.profile_id
+        WHERE g.expires_at > ? AND NOT EXISTS
+          (SELECT 1 FROM room_profiles rp WHERE rp.code = ? AND rp.profile_id = p.id)
+        ORDER BY g.expires_at DESC, p.id LIMIT 50`, code, now(), now(), code)
+        .then(rows => rows.map(row => ({ ...row, invited: Boolean(row.invited) }))));
+    },
+    invite(code, token, profileId) {
+      return hostInvites(code, token, 'write', async db => {
+        const time = now();
+        if ((await db.get(countPlayers, code)).count >= 8) fail(409, 'This room is full.');
+        const online = await db.get(`SELECT 1 FROM global_presence WHERE profile_id = ? AND expires_at > ?
+          AND NOT EXISTS (SELECT 1 FROM room_profiles WHERE profile_id = ? AND code = ?)`,
+          profileId, time, profileId, code);
+        if (!online) fail(409, 'Player is unavailable.');
+        await db.run(`INSERT INTO room_invites VALUES (?, ?, ?) ON CONFLICT(profile_id, code)
+          DO UPDATE SET expires_at = excluded.expires_at`, profileId, code, time + inviteLifetime);
+        return { invited: true };
+      });
+    },
     async createProfile(name) {
       const profile = { id: randomUUID(), name: name.trim() };
       const token = randomBytes(32).toString('base64url');
@@ -167,10 +222,17 @@ export function createStore(database, now) {
     },
     createRoom(quiz, player) {
       if (!quiz) fail(404, 'Quiz not found.');
+      if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
+        fail(400, 'Global invites and demo players require multiplayer.');
+      }
       return database.transaction('write', async db => {
         for (let attempt = 0; attempt < 10; attempt++) {
           const code = Array.from({ length: 6 }, () => roomAlphabet[randomInt(roomAlphabet.length)]).join('');
           if (await db.run(addRoom, code, player.mode, JSON.stringify(quiz))) {
+            if (player.mode === 'multiplayer') {
+              await db.run('INSERT INTO multiplayer_settings (code, demos, public_until) VALUES (?, ?, ?)',
+                code, Number(player.demoPlayers !== false), player.visibility === 'public' ? now() + inviteLifetime : 0);
+            }
             return issueGuest(db, code, player, true);
           }
         }
@@ -179,12 +241,17 @@ export function createStore(database, now) {
     },
     join(code, player) {
       return database.transaction('write', async db => {
-        const room = await db.get(getRoom + db.rowLock, code);
+        const room = await loadRoom(db, code);
         if (!room) fail(404, 'Room not found.');
-        if (room.mode !== 'multiplayer' || room.status !== 'lobby') {
+        if (room.mode !== 'multiplayer' || room.status === 'finished') {
           fail(409, 'This room is closed to new players.');
         }
         if ((await db.get(countPlayers, code)).count >= 8) fail(409, 'This room is full.');
+        if (await roundClosed(db, room, now())) {
+          // A late arrival must never reopen a revealed question, including in legacy rooms.
+          await db.run(`INSERT INTO multiplayer_settings (code, revealed_round) VALUES (?, ?)
+            ON CONFLICT(code) DO UPDATE SET revealed_round = excluded.revealed_round`, code, room.round_index);
+        }
         return issueGuest(db, code, player, false);
       });
     },
@@ -195,9 +262,6 @@ export function createStore(database, now) {
       return roomAction(code, token, async (db, room, player, time) => {
         if (!player.is_host) fail(403, 'Only the host can start the quiz.');
         if (room.status !== 'lobby') fail(409, 'The quiz has already started.');
-        if (room.mode === 'multiplayer' && (await db.get(countPlayers, code)).count < 2) {
-          fail(409, 'At least two players are required.');
-        }
         await db.run(startRound, 0, time + roundDuration, code);
       });
     },
