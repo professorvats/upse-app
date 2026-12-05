@@ -426,3 +426,20 @@ html::-webkit-scrollbar, .dialog::-webkit-scrollbar { display: none; }
   .appbar__end { flex: 1 1 0; }
   .quiz-play .appbar__end { flex-basis: 100%; justify-content: flex-start; }
 }
+
+.rank-chip {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: #e5e8ec;
+  color: #394556;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.rank-chip[data-rank="1"] { background: #fff0bf; color: #694500; }
+.rank-chip[data-rank="2"] { background: #e2eaf0; color: #365064; }
+.rank-chip[data-rank="3"] { background: #f5e3d5; color: #704326; }
+.leaderboard [data-current-player] { background: var(--accent-soft); color: var(--on-accent-soft); }
