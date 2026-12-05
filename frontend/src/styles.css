@@ -272,3 +272,19 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .waiting { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .stat--wide > .card { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+
+/* ---- Fit each screen to the window; long lists scroll inside their cards ---- */
+.scroll-y { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; max-height: 420px; padding-right: 2px; }
+.scroll-y--short { max-height: 244px; }
+.card--scroll { overflow-y: auto; }
+@media (min-width: 900px) and (min-height: 640px) {
+  .container--fit { height: 100vh; min-height: 0; overflow: hidden; }
+  .container--fit > .row { flex: 1 1 auto; min-height: 0; flex-wrap: nowrap; }
+  /* Columns scroll on their own only if their fixed cards outgrow the window. */
+  .container--fit .col-main, .container--fit .col-side { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .container--fit .row > .card { min-height: 0; }
+  /* Cards holding a list shrink to fit and scroll the list; other cards keep their content height. */
+  .container--fit .grow:has(> .scroll-y) { min-height: 200px; flex-basis: 0; }
+  .container--fit .grow > .scroll-y { flex: 1 1 auto; max-height: none; min-height: 0; }
+  .container--fit .card--scroll { min-height: 240px; flex-basis: 0; }
+}

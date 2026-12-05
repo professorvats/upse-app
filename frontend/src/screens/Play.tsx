@@ -36,7 +36,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
   const outcome = !reveal ? null : picked === null ? 'timeout' : picked === reveal.correctOptionId ? 'correct' : 'wrong';
 
   return (
-    <div className="container" style={{ gap: 24 }}>
+    <div className="container container--fit" style={{ gap: 24 }}>
       <AppBar>
         <Progress current={question.number} total={room.quiz.questionCount} done={!!reveal} />
         <span className="code-chip">{room.code}</span>
@@ -54,7 +54,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
             <h1 className="question">{question.prompt}</h1>
           </section>
 
-          <section className="card grow" style={{ gap: 16 }}>
+          <section className="card grow card--scroll" style={{ gap: 16 }}>
             <div className="spread">
               <h2 className="card__title">{reveal ? 'Answer' : 'Choose one'}</h2>
               {!reveal && <span className="small">Your first tap locks your answer</span>}

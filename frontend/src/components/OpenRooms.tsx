@@ -83,7 +83,7 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy }: {
   if (!list) return <ul className="list">{[0, 1].map(i => <li key={i} className="skeleton" />)}</ul>;
   if (list.length === 0) return <p className="empty">{empty}</p>;
   return (
-    <ul className="list">
+    <ul className="list scroll-y scroll-y--short">
       {list.map(r => (
         <li key={r.code} className="li li--lg">
           <span className="well" aria-hidden="true"><Icon name="users" /></span>

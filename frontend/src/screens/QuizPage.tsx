@@ -37,7 +37,7 @@ export function QuizPage({ quizId }: { quizId: string }) {
   }
 
   return (
-    <div className="container">
+    <div className="container container--fit">
       <AppBar>
         <a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />All quizzes</a>
       </AppBar>

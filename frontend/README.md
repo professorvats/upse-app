@@ -33,3 +33,11 @@ The app follows [docs/self-paced-rooms.md](../docs/self-paced-rooms.md). Every r
 Flow: **Home** (open rooms, quizzes, join with a code, leaderboard) → **Quiz page** (open rooms for that quiz, or start a room) → **Room** (invite, start when ready) → questions (answer and explanation straight after each one) → **Results** (room standings and your answer review). The player's name is asked once and kept as a guest profile in `localStorage`. Room tokens are kept per tab in `sessionStorage`.
 
 Production rooms use the hosted API and Neon. A joining player can select **Start quiz** immediately, finish independently, and revisit their result while the room is still accepting players. Hosts can use the global-player invitation panel before, during, or after their own attempt. Practice opponents are optional at creation. For an explicit local development demo, run Vite with `VITE_ROOMS=mock`.
+
+## Demo data
+
+`node frontend/scripts/seed-demo.mjs` (from the repository root) fills the API with sample players and open rooms. Players finish at human speed with varied scores, a few are mid-quiz and a few haven't started, so the open-rooms list, room standings and leaderboards all have content. It takes about three minutes. Set `FAST=1` to skip the pauses, or `API_BASE` to seed a local backend. Seeded rooms stay open for up to 7 days, so rerun it before a demo.
+
+## Layout
+
+On desktop (at least 900 × 640), each screen fits the window: the two columns fill the height and end level, and long lists (open rooms, quizzes, leaderboards, players, standings, answer review) scroll inside their cards. Smaller screens scroll as normal pages.
