@@ -14,7 +14,9 @@ Hosted base URL: `https://upsc-prep.2.24.61.239.nip.io/api/v1`. Local base URL: 
 
 A `quizSummary` contains `{ id, title, subject, subjectId, topicId, questionCount }`. Start a room with its `id` to get the timed questions.
 
-## Play and score
+For new self-paced rooms, each player starts and advances independently. See the [self-paced API](self-paced-rooms.md) for creation, invitations, attempts, and standings.
+
+## Shared-round play and scoring
 
 Room creation and joining issue a room-scoped guest token. Pass it as `Authorization: Bearer <token>` for subsequent room requests.
 

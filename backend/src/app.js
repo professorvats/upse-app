@@ -13,6 +13,7 @@ function object(properties, required = Object.keys(properties)) {
 const name = { type: 'string', maxLength: 32, pattern: '\\S' };
 const identifier = { type: 'string', pattern: '^[a-z0-9-]{1,64}$' };
 const params = object({ code: { type: 'string', pattern: '^[A-HJ-NP-Za-hj-np-z2-9]{6}$' } });
+const visibility = { type: 'string', enum: ['public', 'private'] };
 const questionBody = { questionId: identifier };
 const admissionLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } };
 const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } };
@@ -41,7 +42,7 @@ export function buildApp({
   const store = createStore(database, now);
   app.addHook('onReady', async () => database.init());
   app.addHook('onClose', async () => database.close());
-  app.register(cors, { origin: origins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] });
+  app.register(cors, { origin: origins, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.register(rateLimit, { global: false });
   app.addHook('onRequest', async (_request, reply) => {
     reply.header('Cache-Control', 'no-store');
@@ -101,20 +102,30 @@ export function buildApp({
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));
     });
-    api.get('/rooms/public', async () => ({ rooms: await store.publicRooms() }));
+    api.get('/rooms/public', { schema: { querystring: object({
+      pace: { enum: ['self', 'live'] }, subjectId: identifier, quizId: identifier,
+      limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
+    }, []) } }, async request => {
+      const filter = request.query;
+      if (filter.pace === 'live' || !Object.keys(filter).length) return { rooms: await store.publicRooms() };
+      return { selfPaced: true, rooms: await store.challenges(filter) };
+    });
     api.post('/global/presence', {
       schema: { body: object({ available: { type: 'boolean' } }) }, config: admissionLimit,
     }, request => store.presence(bearer(request), request.body.available));
 
     api.post('/rooms', {
       schema: {
-        body: object({
+        body: { oneOf: [object({
           quizId: identifier,
           mode: { type: 'string', enum: ['solo', 'multiplayer'] },
           visibility: { type: 'string', enum: ['public', 'private'] },
           demoPlayers: { type: 'boolean' },
           ...playerBody,
-        }, ['quizId', 'mode', 'name']),
+        }, ['quizId', 'mode', 'name']), object({
+          quizId: identifier, profileToken: playerBody.profileToken, visibility, demoPlayers: { type: 'boolean' },
+          durationHours: { type: 'integer', enum: [1, 24, 72, 168] },
+        }, ['quizId', 'profileToken', 'durationHours', 'visibility'])] },
       },
       config: admissionLimit,
     }, async (request, reply) => {
@@ -123,7 +134,7 @@ export function buildApp({
     });
 
     api.post('/rooms/:code/join', {
-      schema: { params, body: object(playerBody, ['name']) }, config: admissionLimit,
+      schema: { params, body: { anyOf: [object(playerBody, ['name']), object({ profileToken: playerBody.profileToken })] } }, config: admissionLimit,
     }, async (request, reply) => {
       return reply.code(201).send(await store.join(request.params.code.toUpperCase(), request.body));
     });
@@ -145,6 +156,10 @@ export function buildApp({
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });
+      room.patch('/', { schema: { params, body: object({ visibility }) } }, request =>
+        store.manage(request.roomCode, request.playerToken, 'visibility', request.body));
+      room.post('/close', { schema: { params } }, request =>
+        store.manage(request.roomCode, request.playerToken, 'close'));
       room.post('/start', { schema: { params } }, async request => {
         return store.start(request.roomCode, request.playerToken);
       });

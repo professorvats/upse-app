@@ -4,7 +4,7 @@ Build the client in this directory on `codex/frontend`. The [quiz API contract](
 
 ## Run it
 
-React 18, Vite 5 and TypeScript. From this directory:
+React 18, Vite 8 and TypeScript. From this directory:
 
 ```sh
 npm install
@@ -13,7 +13,6 @@ npm run dev
 
 The app opens at `http://localhost:5173` and talks to the hosted API by default. Set `VITE_API_BASE` in `.env.local` to point it elsewhere (see `.env.example`). `npm run build` typechecks and builds to `dist/`.
 
-To test multiplayer on one machine, open the room in a second tab or browser profile: each tab keeps its own guest token.
 
 ## Hosted API
 
@@ -27,8 +26,10 @@ To run the backend locally, use Node.js 24 or later and run `cd backend && npm c
 
 The hosted browser client uses the same-origin `/api/v1` path. Its Nginx container proxies those requests to the existing HTTPS API, so frontend deployments can leave the API's CORS allowlist alone. Local Vite development can use the API URL in `.env.example`.
 
-Pick a subject and topic to browse quizzes and scoped rankings. Players can include a room in the leaderboard from the setup or join form. The browser stores the opt-in profile across games and the private room token in the current tab.
+## Self-paced rooms
 
-## Invite players to a live quiz
+The app follows [docs/self-paced-rooms.md](../docs/self-paced-rooms.md). Every room is a shared challenge: each player plays the whole quiz at their own pace, with 30 seconds per question, and sees the room's live standings when they finish. Rooms are invite only (code or link) or open to everyone (listed under **Open rooms**). The creator chooses that, and how long the room stays open, when creating it, and can switch who can join later.
 
-Choose **Host a room** to share a friend link or invite individuals from **Global players**. Hosts can also list a room publicly at setup. Players who want invitations enter a name on the home screen and choose **Receive quiz invites**. Keep that screen open for incoming invitations. Human players may join any time before the room finishes. Riya and Arjun are optional demo opponents.
+Flow: **Home** (open rooms, quizzes, join with a code, leaderboard) → **Quiz page** (open rooms for that quiz, or start a room) → **Room** (invite, start when ready) → questions (answer and explanation straight after each one) → **Results** (room standings and your answer review). The player's name is asked once and kept as a guest profile in `localStorage`. Room tokens are kept per tab in `sessionStorage`.
+
+Production rooms use the hosted API and Neon. A joining player can select **Start quiz** immediately, finish independently, and revisit their result while the room is still accepting players. Hosts can use the global-player invitation panel before, during, or after their own attempt. Practice opponents are optional at creation. For an explicit local development demo, run Vite with `VITE_ROOMS=mock`.

@@ -1,6 +1,6 @@
-# Proposal: self-paced rooms, open to friends or anyone
+# Self-paced quiz rooms
 
-**Status:** proposal from the frontend, for backend review. Nothing is built yet.
+The hosted frontend uses these endpoints for new rooms. Existing clients can finish rooms created under the shared-round rules.
 
 ## What changes
 
@@ -36,7 +36,7 @@ Everything stays under `/api/v1`. Room requests keep using the room token return
 | --- | --- | --- |
 | `POST /rooms` | `{ quizId, profileToken, durationHours, visibility }` | `mode` and `name` are removed: the name comes from the profile. `durationHours` is `1`, `24`, `72` or `168`. `visibility` is `private` or `public`. |
 | `PATCH /rooms/:code` | `{ visibility }` | **New.** Creator only, while open. |
-| `GET /rooms/public` | `?quizId=&subjectId=&limit=` | **New.** Open public rooms, soonest closing or most players first: `{ rooms: [publicRoom] }`. No token needed. |
+| `GET /rooms/public` | `?quizId=&subjectId=&limit=` | Use `pace=self` for a self-paced listing, most players first: `{ selfPaced: true, rooms: [publicRoom] }`. No token needed. The hosted frontend always uses the API. |
 | `POST /rooms/:code/join` | `{ profileToken }` | Allowed any time before `closesAt`, for private and public rooms. Joining a room you are already in returns your existing room token. |
 | `POST /rooms/:code/close` | | **New.** Creator only. Closes the room now. |
 | `POST /rooms/:code/start` | | Starts **the caller's** attempt. Any player. |
@@ -105,6 +105,14 @@ Each `finished` entry also carries `totalTimeMs`. Equal scores are ranked by it,
 ### Timer expiry and resuming
 
 Deadlines are per player and can be applied lazily: any request that touches an attempt whose deadline has passed marks that question unanswered (no point) and returns its reveal. A player who closes the tab and comes back with the same room token gets the question they were on.
+
+## Relation to live global invites (#7, #8)
+
+Self-paced rooms replace the live flow, so not everything from #7 and #8 carries over:
+
+- **Kept:** public listing (`GET /rooms/public`, with `closesAt` instead of the fixed one hour), profiles, Postgres storage and joining by link.
+- **Direct invitations:** `POST /global/presence`, `GET /rooms/:code/global-players` and `POST /rooms/:code/invites`. Players can also browse open rooms or share a friend link.
+- **Practice opponents:** Riya and Arjun appear in a new room's standings as already-finished entries with `isDemo: true`, so a first player never finishes alone. The frontend shows a **Practice** label on them.
 
 ## What the frontend changes
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { href } from '../router';
 import { Icon } from './Icon';
+import { ProfileChip } from '../profile';
 
 export function AppBar({ children }: { children?: ReactNode }) {
   return (
@@ -9,7 +10,10 @@ export function AppBar({ children }: { children?: ReactNode }) {
         <span className="brand__mark"><Icon name="book" strokeWidth={2} /></span>
         UPSC Prep
       </a>
-      {children}
+      <div className="appbar__end">
+        {children}
+        <ProfileChip />
+      </div>
     </header>
   );
 }

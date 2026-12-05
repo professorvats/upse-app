@@ -32,7 +32,7 @@ export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
       ) : entries === null ? (
         <p className="small" role="status">Loading leaderboard…</p>
       ) : entries.length === 0 ? (
-        <p className="small">No scores yet. Include your next game to set a score.</p>
+        <p className="small">No scores yet. Finish a quiz to get on the board.</p>
       ) : (
         <ol className="list">
           {entries.map(entry => (

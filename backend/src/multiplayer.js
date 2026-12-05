@@ -46,9 +46,11 @@ export function createMatchmaking(database, now, requireProfile) {
       await db.run(`INSERT INTO global_presence VALUES (?, ?) ON CONFLICT(profile_id)
         DO UPDATE SET expires_at = excluded.expires_at`, profile.id, time + presenceLifetime);
       const rows = await db.all(roomSummary + ` JOIN room_invites i ON i.code = r.code
-        WHERE i.profile_id = ? AND i.expires_at > ? AND ` + joinable + `
+        LEFT JOIN challenges c ON c.code=r.code
+        WHERE i.profile_id = ? AND i.expires_at > ? AND ((` + joinable + `) OR
+          (c.closes_at > ? AND (SELECT COUNT(*) FROM players WHERE code=r.code) < 50))
         AND NOT EXISTS (SELECT 1 FROM room_profiles WHERE code = r.code AND profile_id = i.profile_id)
-        ORDER BY i.expires_at DESC, r.code LIMIT 50`, profile.id, time);
+        ORDER BY i.expires_at DESC, r.code LIMIT 50`, profile.id, time, time);
       return { invites: summaries(rows) };
     }),
   };

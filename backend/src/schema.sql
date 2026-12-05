@@ -55,3 +55,20 @@ CREATE TABLE IF NOT EXISTS room_invites (
   expires_at BIGINT NOT NULL,
   PRIMARY KEY (profile_id, code)
 );
+CREATE TABLE IF NOT EXISTS challenges (
+  code TEXT PRIMARY KEY REFERENCES rooms(code),
+  quiz_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  visibility TEXT NOT NULL CHECK (visibility IN ('private', 'public')),
+  created_at BIGINT NOT NULL,
+  closes_at BIGINT NOT NULL,
+  demos INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS discover_challenges ON challenges(visibility, closes_at);
+CREATE TABLE IF NOT EXISTS attempts (
+  player_id TEXT PRIMARY KEY REFERENCES players(id),
+  round_index INTEGER NOT NULL DEFAULT 0,
+  deadline_at BIGINT,
+  finished_at BIGINT,
+  total_ms INTEGER NOT NULL DEFAULT 0
+);

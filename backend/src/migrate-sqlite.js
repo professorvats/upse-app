@@ -11,6 +11,8 @@ const tables = [
 ];
 
 const multiplayerTables = [
+  ['challenges', ['code','quiz_id','subject_id','visibility','created_at','closes_at','demos']],
+  ['attempts', ['player_id','round_index','deadline_at','finished_at','total_ms']],
   ['multiplayer_settings', ['code', 'demos', 'public_until', 'revealed_round']],
   ['global_presence', ['profile_id', 'expires_at']],
   ['room_invites', ['profile_id', 'code', 'expires_at']],

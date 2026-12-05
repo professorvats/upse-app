@@ -2,16 +2,12 @@ import { useEffect, useState } from 'react';
 
 export type Route =
   | { name: 'home' }
-  | { name: 'setup'; quizId: string; mode: 'solo' | 'multiplayer' }
+  | { name: 'quiz'; quizId: string }
   | { name: 'room'; code: string };
 
 function parse(hash: string): Route {
-  const [path, query = ''] = hash.replace(/^#/, '').split('?');
-  const parts = path.split('/').filter(Boolean);
-  if (parts[0] === 'play' && parts[1]) {
-    const mode = new URLSearchParams(query).get('mode') === 'solo' ? 'solo' : 'multiplayer';
-    return { name: 'setup', quizId: decodeURIComponent(parts[1]), mode };
-  }
+  const parts = hash.replace(/^#/, '').split('?')[0].split('/').filter(Boolean);
+  if ((parts[0] === 'quiz' || parts[0] === 'play') && parts[1]) return { name: 'quiz', quizId: decodeURIComponent(parts[1]) };
   if (parts[0] === 'room' && parts[1]) return { name: 'room', code: parts[1].toUpperCase() };
   return { name: 'home' };
 }
@@ -31,10 +27,16 @@ export function useRoute(): Route {
 
 export const href = {
   home: () => '#/',
-  setup: (quizId: string, mode: 'solo' | 'multiplayer') => `#/play/${encodeURIComponent(quizId)}?mode=${mode}`,
+  quiz: (quizId: string) => `#/quiz/${encodeURIComponent(quizId)}`,
   room: (code: string) => `#/room/${code}`,
 };
 
 export function navigate(to: string) {
-  window.location.hash = to;
+  // Navigating to the current hash fires no hashchange, so announce it ourselves to re-render.
+  if (window.location.hash === to) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else window.location.hash = to;
+}
+
+export function inviteLink(code: string) {
+  return `${window.location.origin}${window.location.pathname}${href.room(code)}`;
 }
