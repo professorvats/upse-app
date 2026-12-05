@@ -52,7 +52,7 @@ export function Results({ room }: { room: Room }) {
                   <li key={p.id} className={`li li--lg${you ? ' li--you' : ''}`} style={{ background: you ? undefined : '#fff', flexWrap: 'nowrap' }}>
                     <span style={{ width: 20, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: you ? undefined : 'var(--ink-subtle)' }}>{rank}</span>
                     <Avatar id={p.id} name={p.name} large />
-                    <span className="li__name" style={{ fontSize: 15 }}>{p.name}{you && ' (you)'}</span>
+                    <span className="li__name" style={{ fontSize: 15 }}>{p.name}{p.isDemo && ' (demo)'}{you && ' (you)'}</span>
                     <div className="bar" aria-hidden="true"><div className="bar__fill" style={{ width: `${(p.score / Math.max(total, 1)) * 100}%` }} /></div>
                     <span className="score">{p.score}</span>
                   </li>
