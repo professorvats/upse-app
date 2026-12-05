@@ -7,11 +7,11 @@ npm ci
 npm start
 ```
 
-The API listens on `http://127.0.0.1:3000`. `GET /health` returns the health status. Run `npm test` for the solo and multiplayer integration tests, or `npm run dev` for watch mode.
+The API listens on `http://127.0.0.1:3000`. `GET /health` returns the health status. Run `npm test` for the catalog, scoring, and leaderboard integration tests, or `npm run dev` for watch mode.
 
-Copy `.env.example` to `.env` to customize the port, host, SQLite path, or allowed browser origins. If the frontend runs on port 3000, set the API's `PORT` to 3001 and point the client there. Local quiz state persists in `data/quiz.sqlite`. Two original starter quizzes are in [quizzes.js](src/quizzes.js). New rooms take a snapshot of their quiz so existing games survive question edits.
+Copy `.env.example` to `.env` to customize the port, host, SQLite path, or allowed browser origins. If the frontend runs on port 3000, set the API's `PORT` to 3001 and point the client there. Rooms, profiles, and leaderboard best scores persist in `data/quiz.sqlite`. New rooms take a snapshot of their quiz so existing games survive question edits.
 
-The [API contract](../docs/quiz-api.md) covers the room lifecycle and response shapes. The MVP uses room-based guest tokens, HTTP polling, and one API instance with a local SQLite file. It ships for local development. A shared deployment needs a persistent volume, HTTPS, and the deployed frontend origin in `FRONTEND_ORIGINS`.
+The [API contract](../docs/quiz-api.md) covers catalog navigation, room scoring, and leaderboards. The [catalog](src/catalog.js) and [quiz bank](src/quizzes.js) contain six subjects, eight topics, and 32 original starter questions. The categories follow the relevant [UPSC Prelims syllabus](https://upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf#page=32). UPSC also publishes [previous papers](https://www.upsc.gov.in/exam-documents/question-papers/) as a separate source for future catalog work.
 
 ## Hosted API
 
@@ -25,4 +25,4 @@ export UPSC_API_REVISION=your-git-revision
 docker compose up -d --build --wait
 ```
 
-Keep the Compose project name and its `quiz-data` volume for subsequent releases. Set `UPSC_FRONTEND_ORIGINS` to the full comma-separated allowlist when adding a hosted browser client. The defaults support local development on ports 3000, 5173, and 8081.
+Keep the Compose project name and its `quiz-data` volume for subsequent releases, including when deploying through Dokploy. The API creates the profile and leaderboard tables on startup and preserves existing rooms. Set `UPSC_FRONTEND_ORIGINS` to the full comma-separated allowlist when adding a hosted browser client. The defaults support local development on ports 3000, 5173, and 8081.
