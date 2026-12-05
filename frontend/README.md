@@ -28,3 +28,7 @@ To run the backend locally, use Node.js 24 or later and run `cd backend && npm c
 The hosted browser client uses the same-origin `/api/v1` path. Its Nginx container proxies those requests to the existing HTTPS API, so frontend deployments can leave the API's CORS allowlist alone. Local Vite development can use the API URL in `.env.example`.
 
 Pick a subject and topic to browse quizzes and scoped rankings. Players can include a room in the leaderboard from the setup or join form. The browser stores the opt-in profile across games and the private room token in the current tab.
+
+## Invite players to a live quiz
+
+Choose **Host a room** to share a friend link or invite individuals from **Global players**. Hosts can also list a room publicly at setup. Players who want invitations enter a name on the home screen and choose **Receive quiz invites**. Keep that screen open for incoming invitations. Human players may join any time before the room finishes. Riya and Arjun are optional demo opponents.

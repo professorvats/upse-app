@@ -11,9 +11,9 @@ const MAX_PLAYERS = 8;
 export function Lobby({ room, game, banner }: { room: Room; game: ReturnType<typeof useRoom>; banner: ReactNode }) {
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const isHost = room.you.isHost;
-  const canStart = room.players.length >= 2;
+  const humans = room.players.filter(p => !p.isDemo).length;
   const inviteUrl = `${window.location.origin}${window.location.pathname}${href.room(room.code)}`;
-  const open = MAX_PLAYERS - room.players.length;
+  const open = MAX_PLAYERS - humans;
 
   if (room.mode === 'solo') {
     return (
@@ -76,13 +76,13 @@ export function Lobby({ room, game, banner }: { room: Room; game: ReturnType<typ
         <section className="card" style={{ flex: '999 1 480px', minWidth: 0 }}>
           <div className="spread">
             <h2 className="card__title">Players</h2>
-            <span className="badge badge--accent">{room.players.length} of {MAX_PLAYERS}</span>
+            <span className="badge badge--accent">{humans} of {MAX_PLAYERS} seats</span>
           </div>
           <ul className="player-grid" aria-live="polite">
             {room.players.map(p => (
               <li key={p.id} className="li" style={{ padding: '12px 16px' }}>
                 <Avatar id={p.id} name={p.name} large />
-                <span className="li__name" style={{ fontSize: 15 }}>{p.name}</span>
+                <span className="li__name" style={{ fontSize: 15 }}>{p.name}{p.isDemo && ' (demo)'}</span>
                 {p.id === room.you.id && <span className="badge badge--neutral">You</span>}
               </li>
             ))}
@@ -97,8 +97,8 @@ export function Lobby({ room, game, banner }: { room: Room; game: ReturnType<typ
           <div className="spread push-bottom" style={{ paddingTop: 16, borderTop: '1px solid var(--hairline)' }}>
             {isHost ? (
               <>
-                <span className="small">{canStart ? 'Late joiners can’t enter once the game starts.' : 'You need at least 2 players to start.'}</span>
-                <button className="btn btn--primary btn--lg" disabled={!canStart || game.busy} onClick={game.start}>
+                <span className="small">Start now. Friends and global players can join during the quiz.</span>
+                <button className="btn btn--primary btn--lg" disabled={game.busy} onClick={game.start}>
                   {game.busy ? 'Starting…' : <>Start game<Icon name="arrowRight" /></>}
                 </button>
               </>
