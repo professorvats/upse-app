@@ -8,7 +8,7 @@ import { LeaderboardOptIn, useLeaderboardProfile } from '../components/Leaderboa
 
 const modes: { id: Mode; title: string; desc: string }[] = [
   { id: 'solo', title: 'Solo practice', desc: 'Just you, at your own pace. You move to the next question when you are ready.' },
-  { id: 'multiplayer', title: 'Multiplayer room', desc: 'Share a code with up to 7 others. Everyone answers the same question against the clock.' },
+  { id: 'multiplayer', title: 'Multiplayer room', desc: 'Invite friends by link or invite global players. Everyone answers the same question against the clock.' },
 ];
 
 const steps: Record<Mode, string[]> = {
@@ -19,7 +19,7 @@ const steps: Record<Mode, string[]> = {
   ],
   multiplayer: [
     'You get a room code to share with friends.',
-    'Start the game once at least 2 players have joined.',
+    'Start immediately. Others can join during the quiz.',
     'You move everyone to the next question after each reveal.',
   ],
 };
@@ -30,6 +30,8 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
   const [name, setName] = useState(loadName);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [listed, setListed] = useState(false);
+  const [demos, setDemos] = useState(true);
   const leaderboard = useLeaderboardProfile();
 
   useEffect(() => {
@@ -51,7 +53,8 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
     setError(null);
     try {
       const profileToken = await leaderboard.tokenFor(name.trim());
-      const { token, room } = await api.createRoom(quizId, name.trim(), mode, profileToken);
+      const { token, room } = await api.createRoom(quizId, name.trim(), mode, profileToken,
+        mode === 'multiplayer' && listed ? 'public' : 'private', mode === 'multiplayer' && demos);
       saveToken(room.code, token);
       saveName(name.trim());
       if (mode === 'solo') {
@@ -107,6 +110,12 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
             <span className="field__hint">{mode === 'solo' ? 'Shown on your results.' : 'Other players see this in the lobby and scoreboard.'}</span>
           </label>
 
+          {mode === 'multiplayer' && (
+            <div className="list">
+              <label><input type="checkbox" checked={listed} onChange={e => setListed(e.target.checked)} /> List this room for anyone to join</label>
+              <label><input type="checkbox" checked={demos} onChange={e => setDemos(e.target.checked)} /> Play with Riya and Arjun (demo players)</label>
+            </div>
+          )}
           <LeaderboardOptIn profile={leaderboard} />
 
           {error && <Alert onClose={() => setError(null)}>{error}</Alert>}

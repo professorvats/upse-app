@@ -1,3 +1,4 @@
+import { InvitePanel } from '../components/GlobalInvites';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { href } from '../router';
@@ -48,6 +49,8 @@ function InRoom({ code, token }: { code: string; token: string }) {
 
   const banner = (
     <>
+      {room.mode === 'multiplayer' && room.status !== 'finished' && room.you.isHost &&
+        <InvitePanel code={code} token={token} />}
       {game.offline && <Alert tone="warn">Connection lost. Reconnecting…</Alert>}
       {game.actionError && <Alert onClose={game.clearActionError}>{game.actionError}</Alert>}
     </>

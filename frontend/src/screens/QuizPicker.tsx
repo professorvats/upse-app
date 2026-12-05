@@ -1,3 +1,4 @@
+import { GlobalLobby } from '../components/GlobalInvites';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ROOM_CODE, type QuizSummary, type Subject, type Topic } from '../api';
 import { href, navigate } from '../router';
@@ -160,6 +161,7 @@ export function QuizPicker() {
         </div>
 
         <aside className="col-side">
+          <GlobalLobby />
           <JoinCard />
           <Leaderboard subjectId={subject || undefined} topicId={topic || undefined} />
           <section className="card grow">

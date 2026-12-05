@@ -34,7 +34,17 @@ export interface Question {
   options: Option[];
 }
 
+export interface GlobalRoom {
+  code: string;
+  quiz: QuizSummary;
+  creatorName: string;
+  playerCount: number;
+  status: 'lobby' | 'active';
+}
+export interface GlobalPlayer extends Profile { invited: boolean }
+
 export interface Player {
+  isDemo: boolean;
   id: string;
   name: string;
   score: number;
@@ -107,9 +117,16 @@ export const api = {
     if (quizId) params.set('quizId', quizId);
     return request<{ entries: LeaderboardEntry[] }>(`/leaderboard?${params}`).then(r => r.entries);
   },
+  publicRooms: () => request<{ rooms: GlobalRoom[] }>('/rooms/public').then(r => r.rooms),
+  presence: (token: string, available: boolean) =>
+    request<{ invites: GlobalRoom[] }>('/global/presence', { method: 'POST', token, body: { available } }).then(r => r.invites),
+  globalPlayers: (code: string, token: string) =>
+    request<{ players: GlobalPlayer[] }>(`/rooms/${code}/global-players`, { token }).then(r => r.players),
+  invite: (code: string, token: string, profileId: string) =>
+    request<{ invited: boolean }>(`/rooms/${code}/invites`, { method: 'POST', token, body: { profileId } }),
   createProfile: (name: string) => request<ProfileSession>('/profiles', { method: 'POST', body: { name } }),
-  createRoom: (quizId: string, name: string, mode: Mode, profileToken?: string) =>
-    request<{ token: string; room: Room }>('/rooms', { method: 'POST', body: { quizId, name, mode, profileToken } }),
+  createRoom: (quizId: string, name: string, mode: Mode, profileToken?: string, visibility?: 'public' | 'private', demoPlayers?: boolean) =>
+    request<{ token: string; room: Room }>('/rooms', { method: 'POST', body: { quizId, name, mode, profileToken, visibility, demoPlayers } }),
   joinRoom: (code: string, name: string, profileToken?: string) =>
     request<{ token: string; room: Room }>(`/rooms/${encodeURIComponent(code)}/join`, { method: 'POST', body: { name, profileToken } }),
   room: (code: string, token: string) => request<Room>(`/rooms/${encodeURIComponent(code)}`, { token }),

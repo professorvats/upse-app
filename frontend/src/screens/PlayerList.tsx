@@ -14,7 +14,7 @@ export function PlayerList({ room, renderStatus, ranked }: {
         <li key={p.id} className="li">
           {ranked && <span className="small" style={{ width: 16, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>}
           <Avatar id={p.id} name={p.name} />
-          <span className="li__name">{p.name}{p.id === room.you.id && ' (you)'}</span>
+          <span className="li__name">{p.name}{p.isDemo && ' (demo)'}{p.id === room.you.id && ' (you)'}</span>
           <span className="small" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{p.score} pts</span>
           {renderStatus?.(p)}
         </li>
