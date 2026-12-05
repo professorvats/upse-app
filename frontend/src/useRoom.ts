@@ -14,6 +14,10 @@ export function useRoom(code: string, token: string) {
   const offset = useRef(0); // server time − local time, so countdowns follow the server's clock
   const revision = useRef(0); // ignores a poll that started before an action landed
 
+  const transitioning = useRef(false);
+  const feedbackTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(feedbackTimer.current), []);
+
   const accept = useCallback((next: Room) => {
     offset.current = next.serverTime - Date.now();
     setRoom(next);
@@ -24,12 +28,16 @@ export function useRoom(code: string, token: string) {
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
+      if (transitioning.current) {
+        timer = window.setTimeout(tick, POLL_MS);
+        return;
+      }
       const before = revision.current;
       try {
         const client = await rooms();
         const next = await client.get(code, token);
         if (stopped) return;
-        if (before === revision.current) accept(next);
+        if (before === revision.current && !transitioning.current) accept(next);
         // Once the room has closed and nobody is still playing, nothing else can change.
         if (next.status === 'closed' && next.you.attempt !== 'playing' && (next.standings?.playing.length ?? 0) === 0) return;
       } catch (error) {
@@ -48,11 +56,31 @@ export function useRoom(code: string, token: string) {
   }, [code, token, accept]);
 
   const run = useCallback(async (action: (c: RoomsClient) => Promise<Room>) => {
+    if (transitioning.current) return;
     revision.current += 1;
     setBusy(true);
     setActionError(null);
     try {
-      accept(await action(await rooms()));
+      const next = await action(await rooms());
+      const feedback = next.feedback;
+      if (!feedback) {
+        accept(next);
+        return;
+      }
+      transitioning.current = true;
+      const receivedAt = Date.now();
+      offset.current = next.serverTime - receivedAt;
+      setRoom(previous => previous?.question?.id === feedback.questionId ? {
+        ...previous,
+        feedback,
+        you: { ...previous.you, selectedOptionId: feedback.selectedOptionId },
+        reveal: { correctOptionId: feedback.correctOptionId, explanation: feedback.explanation },
+      } : previous);
+      feedbackTimer.current = window.setTimeout(() => {
+        revision.current += 1;
+        transitioning.current = false;
+        setRoom({ ...next, feedback: undefined });
+      }, feedback.durationMs);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Something went wrong.');
     } finally {
@@ -61,6 +89,7 @@ export function useRoom(code: string, token: string) {
     }
   }, [accept]);
 
+  const advance = useCallback((questionId: string) => run(c => c.advance(code, token, questionId)), [run, code, token]);
   return {
     room, offline, lost, busy, actionError,
     clearActionError: () => setActionError(null),
@@ -68,7 +97,7 @@ export function useRoom(code: string, token: string) {
     refresh: () => run(c => c.get(code, token)),
     start: () => run(c => c.start(code, token)),
     answer: (questionId: string, optionId: string) => run(c => c.answer(code, token, questionId, optionId)),
-    advance: (questionId: string) => run(c => c.advance(code, token, questionId)),
+    advance,
     setVisibility: (v: Visibility) => run(c => c.setVisibility(code, token, v)),
     close: () => run(c => c.close(code, token)),
   };

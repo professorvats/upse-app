@@ -164,7 +164,7 @@ export function buildApp({
         return store.start(request.roomCode, request.playerToken);
       });
       room.post('/answers', {
-        schema: { params, body: object({ ...questionBody, optionId: identifier }) },
+        schema: { params, body: object({ ...questionBody, optionId: identifier, autoAdvance: { type: 'boolean' } }, ['questionId', 'optionId']) },
       }, async request => {
         return store.answer(request.roomCode, request.playerToken, request.body);
       });

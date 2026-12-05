@@ -20,6 +20,7 @@ export interface Standings {
 }
 
 export interface Room {
+  feedback?: { questionId: string; selectedOptionId: string; correctOptionId: string; explanation: string; durationMs: number };
   code: string;
   quiz: QuizSummary;
   visibility: Visibility;
@@ -81,7 +82,7 @@ const apiRooms: RoomsClient = {
   close: (code, token) => request<Room>(`/rooms/${enc(code)}/close`, { method: 'POST', token }),
   start: (code, token) => request<Room>(`/rooms/${enc(code)}/start`, { method: 'POST', token }),
   answer: (code, token, questionId, optionId) =>
-    request<Room>(`/rooms/${enc(code)}/answers`, { method: 'POST', token, body: { questionId, optionId } }),
+    request<Room>(`/rooms/${enc(code)}/answers`, { method: 'POST', token, body: { questionId, optionId, autoAdvance: true } }),
   advance: (code, token, questionId) =>
     request<Room>(`/rooms/${enc(code)}/advance`, { method: 'POST', token, body: { questionId } }),
 };

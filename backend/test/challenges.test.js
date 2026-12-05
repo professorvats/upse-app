@@ -80,5 +80,20 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     await call('POST',path+'/answers',{token:late.token,body:{questionId:expired.question.id,optionId:'1'},status:409});
     const next = await call('POST',path+'/advance',{token:late.token,body:{questionId:expired.question.id}});
     assert.equal(next.question.number,2);
+
+    let fast = next;
+    for (let i = 1; i < 4; i++) {
+      time += 3000;
+      const body = { questionId: fast.question.id, optionId: ['3', '1', '4', '2'][i], autoAdvance: true };
+      const send = () => call('POST', path + '/answers', { token: late.token, body });
+      const replies = await Promise.all([send(), send()]);
+      fast = replies[0];
+      assert.deepEqual(replies[1], fast);
+      assert.equal(fast.feedback.questionId, body.questionId);
+      assert.equal(fast.feedback.correctOptionId, body.optionId);
+      if (i < 3) assert.equal(fast.question.number, i + 2);
+    }
+    assert.equal(fast.you.attempt, 'finished');
+    assert.deepEqual(fast.result, { score: 3, maxScore: 4, answeredCount: 3 });
   });
 }

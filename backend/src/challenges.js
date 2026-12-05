@@ -4,6 +4,7 @@ import { publicQuestion } from './quizzes.js';
 import { demoPlayers } from './multiplayer.js';
 
 const duration = 30_000;
+const feedbackMs = 2500;
 export const challengeCapacity = 50;
 const roster = `SELECT p.id, p.name, p.is_host, a.*,
     COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id=p.id), 0) AS score
@@ -109,30 +110,51 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
   }
   const quiz = JSON.parse(room.quiz);
   const q = quiz.questions[a.round_index];
-  if (stage(a) !== 'playing' || q.id !== body.questionId) fail(409, 'This request is for a different question.');
-  const choice = await db.get('SELECT option_id FROM answers WHERE player_id=? AND round_index=?', player.id, a.round_index);
-  const expired = time >= Number(a.deadline_at);
-  if (action === 'answer') {
-    if (choice?.option_id === body.optionId) return;
-    if (choice || expired) fail(409, 'This question has closed.');
-    if (!q.options.some(o => o.id === body.optionId)) fail(400, 'Invalid option.');
-    await db.run('INSERT INTO answers VALUES (?,?,?,?)', player.id, a.round_index, body.optionId, Number(q.correctOptionId === body.optionId));
-    await db.run('UPDATE attempts SET total_ms=total_ms+? WHERE player_id=?', Math.max(0, time + duration - Number(a.deadline_at)), player.id);
-    return;
+  const combined = action === 'answer' && body.autoAdvance;
+  const answerAt = index => db.get('SELECT option_id FROM answers WHERE player_id=? AND round_index=?', player.id, index);
+  const feedbackFor = question => ({
+    questionId: question.id, selectedOptionId: body.optionId, correctOptionId: question.correctOptionId,
+    explanation: question.explanation, durationMs: feedbackMs,
+  });
+
+  if (combined && (q.id !== body.questionId || stage(a) === 'finished')) {
+    const index = quiz.questions.findIndex(question => question.id === body.questionId);
+    if (index >= 0 && (index < a.round_index || stage(a) === 'finished') &&
+      (await answerAt(index))?.option_id === body.optionId) return feedbackFor(quiz.questions[index]);
   }
-  if (!choice && !expired) fail(409, 'Answer the question first.');
-  const penalty = choice ? 0 : duration;
+  if (stage(a) !== 'playing' || q.id !== body.questionId) fail(409, 'This request is for a different question.');
+  const choice = await answerAt(a.round_index);
+  const expired = time >= Number(a.deadline_at);
+  let elapsed = choice ? 0 : duration;
+  if (action === 'answer') {
+    if (choice && choice.option_id !== body.optionId) fail(409, 'This question has closed.');
+    if (!choice) {
+      if (expired) fail(409, 'This question has closed.');
+      if (time < Number(a.deadline_at) - duration) fail(409, 'The next question is starting.');
+      if (!q.options.some(o => o.id === body.optionId)) fail(400, 'Invalid option.');
+      await db.run('INSERT INTO answers VALUES (?,?,?,?)', player.id, a.round_index, body.optionId, Number(q.correctOptionId === body.optionId));
+      elapsed = Math.max(0, time + duration - Number(a.deadline_at));
+    }
+    if (!combined) {
+      if (!choice) await db.run('UPDATE attempts SET total_ms=total_ms+? WHERE player_id=?', elapsed, player.id);
+      return;
+    }
+  } else if (!choice && !expired) {
+    fail(409, 'Answer the question first.');
+  }
+
   if (a.round_index + 1 < quiz.questions.length) {
     await db.run('UPDATE attempts SET round_index=round_index+1, deadline_at=?, total_ms=total_ms+? WHERE player_id=?',
-      time + duration, penalty, player.id);
+      time + duration + (combined ? feedbackMs : 0), elapsed, player.id);
   } else {
-    await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', time, penalty, player.id);
+    await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', time, elapsed, player.id);
     await db.run(`INSERT INTO quiz_bests (profile_id, quiz_id, points)
       SELECT profile_id, ?, (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id)
       FROM room_profiles rp WHERE player_id=?
       ON CONFLICT(quiz_id,profile_id) DO UPDATE SET points=excluded.points WHERE excluded.points>quiz_bests.points`,
     quiz.id, player.id);
   }
+  if (combined) return feedbackFor(q);
 }
 
 export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }) {
