@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, rooms, type Room, type RoomsClient, type Visibility } from './rooms';
+import type { DurationHours } from './rooms';
 import { clearToken } from './session';
 
 const POLL_MS = 2000;
@@ -15,12 +16,12 @@ export function useRoom(code: string, token: string) {
   const revision = useRef(0); // ignores a poll that started before an action landed
 
   const actionPending = useRef(false);
-  const transitioning = useRef(false);
-  const feedbackTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(feedbackTimer.current), []);
-
+  const clockQuestion = useRef('');
   const accept = useCallback((next: Room) => {
-    offset.current = next.serverTime - Date.now();
+    const key = next.question?.id ?? '';
+    const candidate = next.serverTime - performance.now();
+    offset.current = key && key === clockQuestion.current ? Math.max(offset.current, candidate) : candidate;
+    clockQuestion.current = key;
     setRoom(next);
     setOffline(false);
   }, []);
@@ -29,7 +30,7 @@ export function useRoom(code: string, token: string) {
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
-      if (actionPending.current || transitioning.current) {
+      if (actionPending.current) {
         timer = window.setTimeout(tick, POLL_MS);
         return;
       }
@@ -38,7 +39,7 @@ export function useRoom(code: string, token: string) {
         const client = await rooms();
         const next = await client.get(code, token);
         if (stopped) return;
-        if (before === revision.current && !transitioning.current) accept(next);
+        if (before === revision.current) accept(next);
         // Once the room has closed and nobody is still playing, nothing else can change.
         if (next.status === 'closed' && next.you.attempt !== 'playing' && (next.standings?.playing.length ?? 0) === 0) return;
       } catch (error) {
@@ -57,32 +58,14 @@ export function useRoom(code: string, token: string) {
   }, [code, token, accept]);
 
   const run = useCallback(async (action: (c: RoomsClient) => Promise<Room>) => {
-    if (actionPending.current || transitioning.current) return;
+    if (actionPending.current) return;
     actionPending.current = true;
     revision.current += 1;
     setBusy(true);
     setActionError(null);
     try {
       const next = await action(await rooms());
-      const feedback = next.feedback;
-      if (!feedback) {
-        accept(next);
-        return;
-      }
-      transitioning.current = true;
-      const receivedAt = Date.now();
-      offset.current = next.serverTime - receivedAt;
-      setRoom(previous => previous?.question?.id === feedback.questionId ? {
-        ...previous,
-        feedback,
-        you: { ...previous.you, selectedOptionId: feedback.selectedOptionId },
-        reveal: { correctOptionId: feedback.correctOptionId, explanation: feedback.explanation },
-      } : previous);
-      feedbackTimer.current = window.setTimeout(() => {
-        revision.current += 1;
-        transitioning.current = false;
-        setRoom({ ...next, feedback: undefined });
-      }, feedback.durationMs);
+      accept(next);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : 'Something went wrong.');
     } finally {
@@ -96,11 +79,13 @@ export function useRoom(code: string, token: string) {
   return {
     room, offline, lost, busy, actionError,
     clearActionError: () => setActionError(null),
-    serverNow: () => Date.now() + offset.current,
+    serverNow: () => performance.now() + offset.current,
     refresh: () => run(c => c.get(code, token)),
     start: () => run(c => c.start(code, token)),
     answer: (questionId: string, optionId: string) => run(c => c.answer(code, token, questionId, optionId)),
     advance,
+    saveSettings: (quizId: string, visibility: Visibility, durationHours: DurationHours, demoPlayers: boolean) =>
+      run(c => c.saveSettings(code, token, { quizId, visibility, durationHours, demoPlayers })),
     setVisibility: (v: Visibility) => run(c => c.setVisibility(code, token, v)),
     close: () => run(c => c.close(code, token)),
   };

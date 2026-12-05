@@ -1,3 +1,4 @@
+import { withDemoScores } from './demo-leaderboard.js';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
@@ -17,7 +18,7 @@ const visibility = { type: 'string', enum: ['public', 'private'] };
 const questionBody = { questionId: identifier };
 const admissionLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } };
 const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } };
-const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier }, []);
+const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier, includeDemo: { enum: ['true', 'false'] } }, []);
 const catalog = quizzes.map(quizSummary);
 
 function bearer(request) {
@@ -84,7 +85,7 @@ export function buildApp({
       return { quiz };
     });
     api.get('/leaderboard', { schema: { querystring: scopeSchema } }, async (request, reply) => {
-      const { subjectId, topicId, quizId } = request.query;
+      const { subjectId, topicId, quizId, includeDemo } = request.query;
       if (
         (subjectId && !subjects.some(subject => subject.id === subjectId)) ||
         (topicId && !topics.some(topic => topic.id === topicId)) ||
@@ -97,7 +98,8 @@ export function buildApp({
         (!topicId || quiz.topicId === topicId) &&
         (!quizId || quiz.id === quizId)
       )).map(quiz => quiz.id);
-      return { scope: request.query, entries: await store.leaderboard(quizIds) };
+      const entries = await store.leaderboard(quizIds);
+      return { scope: { subjectId, topicId, quizId }, entries: includeDemo === 'true' ? withDemoScores(entries, quizIds) : entries };
     });
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));
@@ -105,13 +107,17 @@ export function buildApp({
     api.patch('/profiles/me', { schema: { body: object({ name }) }, config: admissionLimit }, async request => ({
       profile: await store.renameProfile(bearer(request), request.body.name),
     }));
+    api.get('/profiles/history', async request => ({ entries: await store.history(bearer(request)) }));
+    api.get('/profiles/rooms', { schema: { querystring: object({ subjectId: identifier }, []) } }, async request => ({
+      rooms: await store.createdRooms(request.query, bearer(request)),
+    }));
     api.get('/rooms/public', { schema: { querystring: object({
       pace: { enum: ['self', 'live'] }, subjectId: identifier, quizId: identifier,
       limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
     }, []) } }, async request => {
       const filter = request.query;
       if (filter.pace === 'live' || !Object.keys(filter).length) return { rooms: await store.publicRooms() };
-      return { selfPaced: true, rooms: await store.challenges(filter) };
+      return { selfPaced: true, rooms: await store.challenges(filter, bearer(request)) };
     });
     api.post('/global/presence', {
       schema: { body: object({ available: { type: 'boolean' } }) }, config: admissionLimit,
@@ -126,9 +132,9 @@ export function buildApp({
           demoPlayers: { type: 'boolean' },
           ...playerBody,
         }, ['quizId', 'mode', 'name']), object({
-          quizId: identifier, profileToken: playerBody.profileToken, visibility, demoPlayers: { type: 'boolean' },
+          quizId: identifier, mode: { const: 'solo' }, profileToken: playerBody.profileToken, visibility, demoPlayers: { type: 'boolean' },
           durationHours: { type: 'integer', enum: [1, 24, 72, 168] },
-        }, ['quizId', 'profileToken', 'durationHours', 'visibility'])] },
+        }, ['profileToken', 'durationHours', 'visibility'])] },
       },
       config: admissionLimit,
     }, async (request, reply) => {
@@ -159,7 +165,7 @@ export function buildApp({
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });
-      room.patch('/', { schema: { params, body: object({ visibility }) } }, request =>
+      room.patch('/', { schema: { params, body: object({ visibility, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
         store.manage(request.roomCode, request.playerToken, 'visibility', request.body));
       room.post('/close', { schema: { params } }, request =>
         store.manage(request.roomCode, request.playerToken, 'close'));

@@ -1,3 +1,5 @@
+import { Avatar as IllustratedAvatar } from '@avatune/react';
+import avatarTheme from '@avatune/kyute-theme/react';
 import type { ReactNode } from 'react';
 import { href } from '../router';
 import { ProfileChip } from '../profile';
@@ -18,24 +20,10 @@ export function AppBar({ children }: { children?: ReactNode }) {
   );
 }
 
-const tints = ['#b9d6ff', '#fdf0cf', '#dcf3e5', '#fde4e1', '#e6dcff', '#d6f1f5'];
-
-function tintFor(id: string) {
-  let hash = 0;
-  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return tints[hash % tints.length];
-}
-
-export function initials(name: string) {
-  const words = name.trim().split(/\s+/);
-  const letters = words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2);
-  return letters.toUpperCase();
-}
-
 export function Avatar({ id, name, large }: { id: string; name: string; large?: boolean }) {
   return (
-    <span className={`avatar${large ? ' avatar--lg' : ''}`} style={{ background: tintFor(id) }} aria-hidden="true">
-      {initials(name)}
+    <span className={`avatar${large ? ' avatar--lg' : ''}`} aria-hidden="true">
+      <IllustratedAvatar seed={name || id} size={large ? 36 : 32} theme={avatarTheme} />
     </span>
   );
 }

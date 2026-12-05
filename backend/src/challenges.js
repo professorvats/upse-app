@@ -1,10 +1,13 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { quizSummary } from './catalog.js';
-import { publicQuestion } from './quizzes.js';
+import { publicQuestion, quizzes } from './quizzes.js';
 import { demoPlayers } from './multiplayer.js';
 
+// An unconfigured room can receive invitations and participants before it has questions.
+export const unselectedQuiz = { id: '', title: 'Quiz room', subject: '', questions: [] };
+
 const duration = 30_000;
-const feedbackMs = 2500;
+
 export const challengeCapacity = 50;
 const roster = `SELECT p.id, p.name, p.is_host, a.*,
     COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id=p.id), 0) AS score
@@ -47,21 +50,22 @@ export async function challengeState(db, room, player, time) {
   const choices = new Map(answers.map(a => [a.round_index, a.option_id]));
   const question = quiz.questions[mine.round_index];
   const selected = choices.get(mine.round_index) ?? null;
-  if (settings.demos) {
+  if (settings.demos && quiz.id) {
     for (const [i, demo] of demoPlayers(room, quiz, quiz.questions.length, true, time, duration).entries()) {
       rows.push({ ...demo, finished_at: settings.created_at, total_ms: (8+i*3)*1000*quiz.questions.length });
     }
   }
   return {
-    code: room.code, quiz: quizSummary(quiz), visibility: settings.visibility,
+    code: room.code, mode: room.mode, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
+    durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,
     status: time < Number(settings.closes_at) ? 'open' : 'closed', closesAt: Number(settings.closes_at),
     serverTime: time, creatorName: rows.find(r => r.is_host).name,
     you: { id: player.id, isCreator: Boolean(mine.is_host), attempt, selectedOptionId: playing ? selected : null },
     players: rows.map(r => ({ id: r.id, name: r.name, isCreator: Boolean(r.is_host), attempt: stage(r), isDemo: Boolean(r.isDemo) })),
     question: playing ? publicQuestion(question, mine.round_index) : null,
     deadlineAt: playing ? Number(mine.deadline_at) : null,
-    reveal: playing && (selected !== null || time >= Number(mine.deadline_at))
-      ? { correctOptionId: question.correctOptionId, explanation: question.explanation } : null,
+    canAdvance: playing && (selected !== null || time >= Number(mine.deadline_at)),
+    reveal: null,
     result: finished ? { score: mine.score, maxScore: quiz.questions.length, answeredCount: answers.length } : null,
     review: finished ? quiz.questions.map((q, i) => ({ ...publicQuestion(q, i), correctOptionId: q.correctOptionId,
       explanation: q.explanation, selectedOptionId: choices.get(i) ?? null })) : null,
@@ -76,6 +80,7 @@ export async function admitChallenge(db, room, profileToken, host, time, tokenHa
   const token = createHmac('sha256', profileToken).update('quiz-room/' + room.code).digest('base64url');
   let player = await db.get('SELECT player_id AS id FROM room_profiles WHERE code=? AND profile_id=?', room.code, profile.id);
   if (!player) {
+    if (!host && room.mode === 'solo') fail(403, 'Solo quizzes are private to the player.');
     const settings = await db.get('SELECT closes_at FROM challenges WHERE code=?', room.code);
     if (time >= Number(settings.closes_at)) fail(409, 'This room is closed.');
     const { count } = await db.get('SELECT COUNT(*) AS count FROM players WHERE code=?', room.code);
@@ -97,10 +102,30 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
       if (open) await db.run('UPDATE challenges SET closes_at=? WHERE code=?', time, room.code);
     } else {
       if (!open) fail(409, 'This room is closed.');
+      if (room.mode === 'solo' && (body.visibility === 'public' || body.demoPlayers)) fail(400, 'Solo quizzes are private.');
+      if (body.quizId !== undefined && body.quizId !== JSON.parse(room.quiz).id) {
+        const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
+          WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, room.code);
+        if (started) fail(409, 'A player has started. Keep this quiz or create another room.');
+        const quiz = body.quizId === '' ? unselectedQuiz : quizzes.find(q => q.id === body.quizId);
+        if (!quiz) fail(404, 'Quiz not found.');
+        room.quiz = JSON.stringify(quiz);
+        await db.run('UPDATE rooms SET quiz=? WHERE code=?', room.quiz, room.code);
+        await db.run('UPDATE challenges SET quiz_id=?,subject_id=? WHERE code=?', quiz.id, quizSummary(quiz).subjectId ?? '', room.code);
+      }
+      if (body.durationHours) {
+        const current = await db.get('SELECT created_at FROM challenges WHERE code=?', room.code);
+        const end = Number(current.created_at) + body.durationHours * 3600000;
+        if (end <= time) fail(409, 'Choose a duration that keeps the room open.');
+        await db.run('UPDATE challenges SET closes_at=? WHERE code=?', end, room.code);
+      }
+      if (body.demoPlayers !== undefined) await db.run('UPDATE challenges SET demos=? WHERE code=?', Number(body.demoPlayers), room.code);
       await db.run('UPDATE challenges SET visibility=? WHERE code=?', body.visibility, room.code);
     }
     return;
   }
+  const quiz = JSON.parse(room.quiz);
+  if (!quiz.id) fail(409, 'Choose a quiz before starting.');
   const a = await db.get('SELECT * FROM attempts WHERE player_id=?', player.id);
   if (action === 'start') {
     if (stage(a) !== 'notStarted') return;
@@ -108,19 +133,13 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
     await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + duration, player.id);
     return;
   }
-  const quiz = JSON.parse(room.quiz);
   const q = quiz.questions[a.round_index];
   const combined = action === 'answer' && body.autoAdvance;
   const answerAt = index => db.get('SELECT option_id FROM answers WHERE player_id=? AND round_index=?', player.id, index);
-  const feedbackFor = question => ({
-    questionId: question.id, selectedOptionId: body.optionId, correctOptionId: question.correctOptionId,
-    explanation: question.explanation, durationMs: feedbackMs,
-  });
-
   if (combined && (q.id !== body.questionId || stage(a) === 'finished')) {
     const index = quiz.questions.findIndex(question => question.id === body.questionId);
     if (index >= 0 && (index < a.round_index || stage(a) === 'finished') &&
-      (await answerAt(index))?.option_id === body.optionId) return feedbackFor(quiz.questions[index]);
+      (await answerAt(index))?.option_id === body.optionId) return;
   }
   if (stage(a) !== 'playing' || q.id !== body.questionId) fail(409, 'This request is for a different question.');
   const choice = await answerAt(a.round_index);
@@ -145,7 +164,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
 
   if (a.round_index + 1 < quiz.questions.length) {
     await db.run('UPDATE attempts SET round_index=round_index+1, deadline_at=?, total_ms=total_ms+? WHERE player_id=?',
-      time + duration + (combined ? feedbackMs : 0), elapsed, player.id);
+      time + duration, elapsed, player.id);
   } else {
     await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', time, elapsed, player.id);
     await db.run(`INSERT INTO quiz_bests (profile_id, quiz_id, points)
@@ -154,12 +173,22 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
       ON CONFLICT(quiz_id,profile_id) DO UPDATE SET points=excluded.points WHERE excluded.points>quiz_bests.points`,
     quiz.id, player.id);
   }
-  if (combined) return feedbackFor(q);
+
 }
 
-export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }) {
-  const filters = ["c.visibility='public'", 'c.closes_at>?'];
+export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }, profileId, createdOnly = false) {
+  const filters = ['c.closes_at>?', "r.mode='multiplayer'"];
   const values = [time];
+  if (createdOnly) {
+    filters.push('EXISTS (SELECT 1 FROM room_profiles host WHERE host.player_id=h.id AND host.profile_id=?)');
+    values.push(profileId);
+  } else {
+    filters.push("c.visibility='public' AND c.quiz_id<>''");
+  }
+  if (profileId) {
+    filters.push('NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL)');
+    values.push(profileId);
+  }
   if (quizId) { filters.push('c.quiz_id=?'); values.push(quizId); }
   if (subjectId) { filters.push('c.subject_id=?'); values.push(subjectId); }
   const rows = await db.all(`SELECT c.code, r.quiz, c.closes_at, h.name AS "creatorName",
@@ -169,7 +198,7 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }
       FROM answers WHERE player_id=p.id),0) END) AS "topScore"
     FROM challenges c JOIN rooms r ON r.code=c.code JOIN players h ON h.code=c.code AND h.is_host=1
     JOIN players p ON p.code=c.code JOIN attempts a ON a.player_id=p.id WHERE ${filters.join(' AND ')}
-    GROUP BY c.code,r.quiz,c.closes_at,h.name HAVING COUNT(*) < ?
-    ORDER BY "playerCount" DESC,c.closes_at,c.code LIMIT ?`, ...values, challengeCapacity, Number(limit));
+    GROUP BY c.code,r.quiz,c.closes_at,h.name HAVING ${createdOnly ? '' : 'COUNT(*) < ? AND '}COUNT(a.finished_at) < COUNT(*)
+    ORDER BY "playerCount" DESC,c.closes_at,c.code LIMIT ?`, ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit));
   return rows.map(({ closes_at, quiz, ...rest }) => ({ ...rest, closesAt: Number(closes_at), quiz: quizSummary(JSON.parse(quiz)) }));
 }

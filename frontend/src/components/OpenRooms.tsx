@@ -35,6 +35,17 @@ export function useRoomActions() {
       const profile = await requireProfile();
       return (await rooms()).join(code, profile);
     }),
+    startSolo: (quizId: string) => go('create', async () => {
+      const profile = await requireProfile();
+      const client = await rooms();
+      const joined = await client.create(quizId, profile, 24, 'private', false, 'solo');
+      try {
+        await client.start(joined.room.code, joined.token);
+      } catch {
+        // Keep the created room available so the player can retry Start quiz.
+      }
+      return joined;
+    }),
     create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean) => go('create', async () => {
       const profile = await requireProfile();
       return (await rooms()).create(quizId, profile, hours, visibility, demos);
@@ -42,18 +53,21 @@ export function useRoomActions() {
   };
 }
 
-export function usePublicRooms(filter: { quizId?: string; subjectId?: string; limit?: number }) {
+export function usePublicRooms(filter: { quizId?: string; subjectId?: string; limit?: number }, createdOnly = false) {
   const [list, setList] = useState<PublicRoom[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [demo, setDemo] = useState(false);
   const { quizId, subjectId, limit } = filter;
+  const { profile } = useProfile();
 
   useEffect(() => {
     let live = true;
     const load = async () => {
       try {
         const client = await rooms();
-        const next = await client.publicRooms({ quizId, subjectId, limit });
+        let next: PublicRoom[];
+        if (createdOnly) next = profile ? await client.createdRooms(profile, subjectId) : [];
+        else next = await client.publicRooms({ quizId, subjectId, limit });
         if (!live) return;
         setDemo(client.kind === 'mock');
         setList(next);
@@ -65,16 +79,17 @@ export function usePublicRooms(filter: { quizId?: string; subjectId?: string; li
     load();
     const id = window.setInterval(load, 10_000);
     return () => { live = false; window.clearInterval(id); };
-  }, [quizId, subjectId, limit]);
+  }, [quizId, subjectId, limit, profile, createdOnly]);
 
   return { list, error, demo };
 }
 
 /** A list of open rooms with a Join button each. */
-export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy }: {
+export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, own = false }: {
   list: PublicRoom[] | null;
   error: string | null;
   showQuiz: boolean;
+  own?: boolean;
   empty: string;
   onJoin: (code: string) => void;
   busy: string | null;
@@ -83,22 +98,23 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy }: {
   if (!list) return <ul className="list">{[0, 1].map(i => <li key={i} className="skeleton" />)}</ul>;
   if (list.length === 0) return <p className="empty">{empty}</p>;
   return (
-    <ul className="list scroll-y scroll-y--short">
+    <ul className="list">
       {list.map(r => (
         <li key={r.code} className="li li--lg">
           <span className="well" aria-hidden="true"><Icon name="users" /></span>
           <div style={{ flex: '1 1 220px', minWidth: 0 }}>
             <div className="li__title">{showQuiz ? r.quiz.title : `${r.creatorName}’s room`}</div>
             <div className="small">
-              {showQuiz ? `${r.quiz.subject} · by ${r.creatorName} · ` : ''}
+              {own && !r.quiz.id && `Room ${r.code} · `}
+              {showQuiz && r.quiz.id && (own ? `${r.quiz.subject} · ` : `${r.quiz.subject} · by ${r.creatorName} · `)}
               {r.playerCount} {r.playerCount === 1 ? 'player' : 'players'}
               {r.topScore !== null && ` · top score ${r.topScore}/${r.quiz.questionCount}`}
               {` · ${closesIn(r.closesAt).toLowerCase()}`}
             </div>
           </div>
           <button className="btn btn--primary btn--sm" disabled={busy !== null} onClick={() => onJoin(r.code)}
-            aria-label={`Join ${r.creatorName}’s ${r.quiz.title} room`}>
-            {busy === r.code ? 'Joining…' : 'Join'}
+            aria-label={own ? `Open your ${r.quiz.title} room` : `Join ${r.creatorName}’s ${r.quiz.title} room`}>
+            {busy === r.code ? 'Opening…' : own ? 'Open' : 'Join'}
           </button>
         </li>
       ))}

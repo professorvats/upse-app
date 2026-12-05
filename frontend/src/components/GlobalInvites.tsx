@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, type GlobalRoom, type ProfileSession } from '../api';
-import { href } from '../router';
+import { api } from '../api';
+import { useRoomActions } from './OpenRooms';
 import { useProfile } from '../profile';
 import { Alert, Avatar } from './ui';
 
@@ -27,61 +27,30 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
   return { rows, setRows, error };
 }
 
-function RoomLinks({ rooms }: { rooms: GlobalRoom[] }) {
-  return (
-    <ul className="list scroll-y scroll-y--short">
-      {rooms.map(r => (
-        <li className="li" key={r.code}>
-          <div style={{ flex: 1 }}>
-            <div className="li__title">{r.quiz.title}</div>
-            <span className="small">{r.creatorName}</span>
-          </div>
-          <a className="btn btn--secondary btn--sm" href={href.room(r.code)}>Join room</a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+export function InviteInbox({ currentRoom }: { currentRoom?: string }) {
+  const { profile } = useProfile();
+  const actions = useRoomActions();
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
+  const inbox = useList(checkInbox, Boolean(profile), 5000);
+  const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code));
+  if (!profile || !invite) return null;
 
-export function GlobalLobby() {
-  const { requireProfile, profile } = useProfile();
-  const [identity, setIdentity] = useState<ProfileSession | null>(null);
-  const available = identity !== null;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const checkInbox = useCallback(() => identity ? api.presence(identity.token, true) : Promise.resolve([]), [identity]);
-  const inbox = useList(checkInbox, available, 5000);
-
-  async function changeAvailability() {
-    setError('');
-    setBusy(true);
-    try {
-      if (available && identity) {
-        setIdentity(null);
-        await api.presence(identity.token, false);
-      } else {
-        setIdentity(await requireProfile());
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update availability.');
-    } finally { setBusy(false); }
-  }
-
-  return (
-    <section className="card">
-      <h2 className="card__title">Global players</h2>
-      {available && <p className="small">Hosts can invite {profile?.profile.name ?? identity.profile.name} while this screen is open.</p>}
-      <button className="btn btn--secondary" disabled={busy} onClick={changeAvailability}>
-        {available ? 'Stop receiving invites' : 'Receive quiz invites'}
-      </button>
-      {(error || inbox.error) && <Alert>{error || inbox.error}</Alert>}
-      {available && <>
-        <h3>Your invites</h3>
-        {inbox.rows.length
-          ? <RoomLinks rooms={inbox.rows} /> : <p className="small">Waiting for an invitation.</p>}
-      </>}
-    </section>
-  );
+  return <aside className="card invite-inbox" aria-label="Quiz invitation">
+    <div role="status">
+      <h2 className="card__title">{invite.creatorName} invited you to a quiz</h2>
+      <p className="small">{invite.quiz.title}</p>
+    </div>
+    {actions.error && <Alert>{actions.error}</Alert>}
+    <div className="inline">
+      <button className="btn btn--accent btn--sm" disabled={actions.busy !== null}
+        onClick={() => actions.join(invite.code)}>Join room</button>
+      <button className="btn btn--secondary btn--sm" onClick={() => {
+        actions.clearError();
+        setDismissed(previous => [...previous, invite.code]);
+      }}>Dismiss</button>
+    </div>
+  </aside>;
 }
 
 export function InvitePanel({ code, token }: { code: string; token: string }) {
@@ -103,12 +72,12 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
   return (
     <section className="card" style={{ gap: 12 }}>
       <div className="spread">
-        <h2 className="card__title">Invite players online</h2>
+        <h2 className="card__title">Invite global players</h2>
         <span className="badge badge--neutral"><span className="dot" />{players.rows.length} online</span>
       </div>
       {(error || players.error) && <Alert>{error || players.error}</Alert>}
       {players.rows.length ? (
-        <ul className="list scroll-y scroll-y--short" style={{ gap: 6 }}>
+        <ul className="list" style={{ gap: 6 }}>
           {players.rows.map(p => (
             <li className="li" key={p.id}>
               <Avatar id={p.id} name={p.name} />

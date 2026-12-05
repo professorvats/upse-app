@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api, type QuizSummary } from '../api';
-import { DURATIONS, type DurationHours, type Visibility } from '../rooms';
+import { CreateRoomForm } from '../components/CreateRoomForm';
 import { href } from '../router';
 import { Icon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Leaderboard } from '../components/Leaderboard';
 import { OpenRoomList, usePublicRooms, useRoomActions } from '../components/OpenRooms';
 
-const durationLabel: Record<DurationHours, string> = { 1: '1 hour', 24: '24 hours', 72: '3 days', 168: '7 days' };
 
 export function QuizPage({ quizId }: { quizId: string }) {
   const [quiz, setQuiz] = useState<QuizSummary | null | undefined>(undefined);
-  const [visibility, setVisibility] = useState<Visibility>('private');
-  const [demos, setDemos] = useState(true);
-  const [hours, setHours] = useState<DurationHours>(24);
   const open = usePublicRooms({ quizId });
   const actions = useRoomActions();
 
@@ -37,7 +33,7 @@ export function QuizPage({ quizId }: { quizId: string }) {
   }
 
   return (
-    <div className="container container--fit">
+    <div className="container">
       <AppBar>
         <a className="btn btn--secondary" href={href.home()}><Icon name="arrowLeft" />All quizzes</a>
       </AppBar>
@@ -63,49 +59,9 @@ export function QuizPage({ quizId }: { quizId: string }) {
         </div>
 
         <aside className="col-side">
-          <section className="card card--hero grow" style={{ gap: 20 }}>
-            <div>
-              <h2 className="hero__title">Start a room</h2>
-              <p className="sub" style={{ marginTop: 4 }}>Play right away. Others can join and play it until the room closes.</p>
-            </div>
-
-            <fieldset className="fieldset">
-              <legend className="field">Who can join</legend>
-              <div className="list">
-                <Choice on={visibility === 'private'} onClick={() => setVisibility('private')} title="Invite only"
-                  desc="People join with your code or link. Keep it to yourself to practise alone." />
-                <Choice on={visibility === 'public'} onClick={() => setVisibility('public')} title="Open to everyone"
-                  desc="Listed in open rooms, so anyone can join and compete." />
-              </div>
-            </fieldset>
-
-            <fieldset className="fieldset">
-              <legend className="field">Room stays open for</legend>
-              <div className="tabs" role="radiogroup" style={{ display: 'flex' }}>
-                {DURATIONS.map(h => (
-                  <button key={h} type="button" className="tab" role="radio" aria-checked={hours === h} aria-selected={hours === h}
-                    style={{ flex: 1 }} onClick={() => setHours(h)}>{durationLabel[h]}</button>
-                ))}
-              </div>
-            </fieldset>
-
-            <label><input type="checkbox" checked={demos} onChange={e => setDemos(e.target.checked)} /> Include Riya and Arjun as practice opponents</label>
-            <button className="btn btn--primary btn--lg btn--block push-bottom" disabled={!quiz || actions.busy !== null}
-              onClick={() => actions.create(quizId, hours, visibility, demos)}>
-              {actions.busy === 'create' ? 'Creating…' : <>Create room<Icon name="arrowRight" /></>}
-            </button>
-          </section>
+          <CreateRoomForm quizId={quiz?.id} actions={actions} />
         </aside>
       </div>
     </div>
-  );
-}
-
-function Choice({ on, onClick, title, desc }: { on: boolean; onClick: () => void; title: string; desc: string }) {
-  return (
-    <button type="button" className="choice choice--compact" aria-pressed={on} onClick={onClick}>
-      <span className="choice__title">{title}<span className="radio">{on && <Icon name="check" size={14} strokeWidth={2.5} />}</span></span>
-      <span className="choice__desc">{desc}</span>
-    </button>
   );
 }

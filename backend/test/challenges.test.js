@@ -30,9 +30,43 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     }
     const profile = name => call('POST', '/profiles', { body: { name }, status: 201 });
     const [a, b, c] = await Promise.all(['Ananya', 'Meera', 'Kabir'].map(profile));
+    const solo = await call('POST', '/rooms', { status: 201, body: { mode: 'solo', quizId: 'indian-polity',
+      profileToken: a.token, visibility: 'private', durationHours: 24 } });
+    assert.equal(solo.room.mode, 'solo');
+    const soloPath = '/rooms/' + solo.room.code;
+    await call('POST', soloPath + '/join', { status: 403, body: { profileToken: b.token } });
+    await call('PATCH', soloPath, { status: 400, token: solo.token, body: { visibility: 'public' } });
+    assert.deepEqual((await call('GET', '/profiles/rooms', { token: a.token })).rooms, []);
+    const draft = await call('POST', '/rooms', { status: 201, body: { profileToken: a.token, visibility: 'public', durationHours: 24 } });
+    const draftPath = '/rooms/' + draft.room.code;
+    assert.equal(draft.room.quiz.id, '');
+    assert.equal(draft.room.quiz.questionCount, 0);
+    assert.deepEqual((await call('GET', '/rooms/public?pace=self')).rooms, []);
+    const earlyGuest = await call('POST', draftPath + '/join', { status: 201, body: { profileToken: b.token } });
+    for (const token of [draft.token, earlyGuest.token]) await call('POST', draftPath + '/start', { token, status: 409 });
+    await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: 'indian-geography' } });
+    const reset = await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: '' } });
+    assert.equal(reset.quiz.questionCount, 0);
+    await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: 'indian-geography' } });
+    assert.equal((await call('POST', draftPath + '/start', { token: earlyGuest.token })).quiz.id, 'indian-geography');
+    await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: '' }, status: 409 });
+    await call('POST', draftPath + '/close', { token: draft.token });
     const host = await call('POST', '/rooms', { status: 201, body: { quizId: 'indian-polity',
       profileToken: a.token, visibility: 'private', durationHours: 1 } });
     const path = '/rooms/' + host.room.code;
+    assert.equal(host.room.players.length, 1);
+    const edit = (quizId, token, status = 200) => call('PATCH', path, {
+      token, status, body: { quizId, visibility: 'private', durationHours: 24 },
+    });
+    const edited = await edit('indian-geography', host.token);
+    assert.equal(edited.quiz.subject, 'Geography');
+    assert.equal(edited.durationHours, 24);
+    await edit('indian-polity', host.token);
+    const mine = '/profiles/rooms';
+    await call('GET', mine, { status: 401 });
+    assert.deepEqual((await call('GET', mine, { token: b.token })).rooms, []);
+    assert.equal((await call('GET', mine + '?subjectId=polity', { token: a.token })).rooms[0].code, host.room.code);
+    assert.deepEqual((await call('GET', mine + '?subjectId=geography', { token: a.token })).rooms, []);
     const pub = '/rooms/public?pace=self&subjectId=polity';
     assert.deepEqual((await call('GET', pub)).rooms, []);
     await call('PATCH', path, { token: host.token, body: { visibility: 'public' } });
@@ -54,6 +88,8 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal((await read(host.token)).you.attempt, 'notStarted');
     assert.equal((await read(host.token)).question, null);
     assert.equal((await join(b.token)).token, guest.token);
+    await edit('indian-geography', guest.token, 403);
+    await edit('indian-geography', host.token, 409);
     let room = results[0];
     for (let i=0; i<4; i++) {
       const questionId = room.question.id;
@@ -61,7 +97,9 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       await call('POST', path + '/advance', { token: guest.token, body: { questionId }, status: 409 });
       time += 1000;
       const answered = await call('POST', path + '/answers', { token: guest.token, body });
-      assert.ok(answered.reveal);
+      assert.equal(answered.reveal, null);
+      assert.equal(answered.canAdvance, true);
+      assert.equal(answered.review, null);
       await call('POST', path + '/answers', { token: guest.token, body });
       room = await call('POST', path + '/advance', { token: guest.token, body: { questionId } });
     }
@@ -69,9 +107,18 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal(room.standings.finished.find(r => r.playerId === guest.room.you.id).totalTimeMs, 4000);
     assert.deepEqual(room.standings.notStarted.map(p => p.name), ['Ananya S']);
     assert.deepEqual((await call('GET', '/leaderboard')).entries.map(e => e.name), ['Meera']);
+    const mixed = (await call('GET', '/leaderboard?quizId=indian-polity&includeDemo=true')).entries;
+    assert.equal(mixed.filter(e => e.isDemo).length, 4);
+    assert.deepEqual(mixed.map(e => e.rank), [1, 1, 3, 3, 5]);
+    assert.equal(mixed.find(e => e.playerId === b.profile.id).score, 4);
     const listed = (await call('GET', pub)).rooms[0];
     assert.equal(listed.finishedCount, 1);
     assert.equal(listed.topScore, 4);
+    assert.deepEqual((await call('GET', pub, { token: b.token })).rooms, []);
+    const history = await call('GET', '/profiles/history', { token: b.token });
+    assert.equal(history.entries[0].code, host.room.code);
+    assert.equal(history.entries[0].score, 4);
+    assert.equal(room.review.length, 4);
     const late = await join(c.token);
     assert.equal((await start(late.token)).question.number, 1);
     await call('POST',path+'/close',{token:late.token,status:403});
@@ -80,7 +127,8 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual((await call('GET',pub)).rooms,[]);
     time+=30000;
     const expired = await read(late.token);
-    assert.ok(expired.reveal);
+    assert.equal(expired.reveal, null);
+    assert.equal(expired.canAdvance, true);
     await call('POST',path+'/answers',{token:late.token,body:{questionId:expired.question.id,optionId:'1'},status:409});
     const next = await call('POST',path+'/advance',{token:late.token,body:{questionId:expired.question.id}});
     assert.equal(next.question.number,2);
@@ -93,8 +141,11 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       const replies = await Promise.all([send(), send()]);
       fast = replies[0];
       assert.deepEqual(replies[1], fast);
-      assert.equal(fast.feedback.questionId, body.questionId);
-      assert.equal(fast.feedback.correctOptionId, body.optionId);
+      assert.equal(fast.feedback, undefined);
+      if (i < 3) {
+        assert.equal(fast.review, null);
+        assert.equal(fast.deadlineAt, time + 30000);
+      }
       if (i < 3) assert.equal(fast.question.number, i + 2);
     }
     assert.equal(fast.you.attempt, 'finished');
