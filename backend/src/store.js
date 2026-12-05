@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { createMatchmaking, demoPlayers, inviteLifetime } from './multiplayer.js';
 import { quizSummary } from './catalog.js';
 import { publicQuestion } from './quizzes.js';
 
@@ -14,146 +14,108 @@ function tokenHash(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-export function createStore(filename, now) {
-  const db = new DatabaseSync(filename, { timeout: 5000 });
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS rooms (
-      code TEXT PRIMARY KEY,
-      mode TEXT NOT NULL CHECK (mode IN ('solo', 'multiplayer')),
-      quiz TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'lobby',
-      round_index INTEGER NOT NULL DEFAULT 0,
-      deadline_at INTEGER
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS players (
-      id TEXT PRIMARY KEY,
-      code TEXT NOT NULL REFERENCES rooms(code),
-      name TEXT NOT NULL,
-      is_host INTEGER NOT NULL,
-      token_hash TEXT NOT NULL UNIQUE
-    ) STRICT;
-    CREATE INDEX IF NOT EXISTS players_room ON players(code);
-    CREATE TABLE IF NOT EXISTS answers (
-      player_id TEXT NOT NULL REFERENCES players(id),
-      round_index INTEGER NOT NULL,
-      option_id TEXT NOT NULL,
-      points INTEGER NOT NULL CHECK (points IN (0, 1)),
-      PRIMARY KEY (player_id, round_index)
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS profiles (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      token_hash TEXT NOT NULL UNIQUE
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS room_profiles (
-      player_id TEXT PRIMARY KEY REFERENCES players(id),
-      code TEXT NOT NULL REFERENCES rooms(code),
-      profile_id TEXT NOT NULL REFERENCES profiles(id),
-      UNIQUE (code, profile_id)
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS quiz_bests (
-      profile_id TEXT NOT NULL REFERENCES profiles(id),
-      quiz_id TEXT NOT NULL,
-      points INTEGER NOT NULL CHECK (points >= 0),
-      PRIMARY KEY (quiz_id, profile_id)
-    ) STRICT;
-  `);
-
-  const getRoom = db.prepare('SELECT * FROM rooms WHERE code = ?');
-  const addRoom = db.prepare('INSERT INTO rooms (code, mode, quiz) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING');
-  const addPlayer = db.prepare('INSERT INTO players VALUES (?, ?, ?, ?, ?)');
-  const getPlayer = db.prepare('SELECT id, is_host FROM players WHERE code = ? AND token_hash = ?');
-  const getAnswer = db.prepare('SELECT option_id FROM answers WHERE player_id = ? AND round_index = ?');
-  const addAnswer = db.prepare('INSERT INTO answers VALUES (?, ?, ?, ?)');
-  const countPlayers = db.prepare('SELECT COUNT(*) AS count FROM players WHERE code = ?');
-  const countAnswers = db.prepare(`
-    SELECT COUNT(*) AS count FROM answers JOIN players ON player_id = id
-    WHERE code = ? AND round_index = ?
-  `);
-  const listPlayers = db.prepare(`
+export function createStore(database, now) {
+  const getRoom = `SELECT rooms.*,
+    (SELECT demos FROM multiplayer_settings WHERE code = rooms.code) AS demos,
+    (SELECT public_until FROM multiplayer_settings WHERE code = rooms.code) AS public_until,
+    (SELECT revealed_round FROM multiplayer_settings WHERE code = rooms.code) AS revealed_round
+    FROM rooms WHERE code = ?`;
+  const addRoom = 'INSERT INTO rooms (code, mode, quiz) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING';
+  const addPlayer = 'INSERT INTO players VALUES (?, ?, ?, ?, ?)';
+  const getPlayer = 'SELECT id, is_host FROM players WHERE code = ? AND token_hash = ?';
+  const getAnswer = 'SELECT option_id FROM answers WHERE player_id = ? AND round_index = ?';
+  const addAnswer = 'INSERT INTO answers VALUES (?, ?, ?, ?)';
+  const countPlayers = 'SELECT CAST(COUNT(*) AS INTEGER) AS count FROM players WHERE code = ?';
+  const allPlayersAnswered = `
+    SELECT NOT EXISTS (
+      SELECT 1 FROM players
+      WHERE code = ? AND NOT EXISTS (
+        SELECT 1 FROM answers WHERE player_id = players.id AND round_index = ?
+      )
+    ) AS closed
+  `;
+  const listPlayers = `
     SELECT id, name,
       EXISTS (SELECT 1 FROM answers WHERE player_id = id AND round_index = ?) AS has_answered,
-      COALESCE((SELECT SUM(points) FROM answers WHERE player_id = id AND round_index < ?), 0) AS score
-    FROM players WHERE code = ? ORDER BY score DESC, name COLLATE NOCASE, id
-  `);
-  const listAnswers = db.prepare('SELECT round_index, option_id FROM answers WHERE player_id = ?');
-  const startRound = db.prepare("UPDATE rooms SET status = 'active', round_index = ?, deadline_at = ? WHERE code = ?");
-  const finishRoom = db.prepare("UPDATE rooms SET status = 'finished', deadline_at = NULL WHERE code = ?");
-  const addProfile = db.prepare('INSERT INTO profiles (id, name, token_hash) VALUES (?, ?, ?)');
-  const getProfile = db.prepare('SELECT id FROM profiles WHERE token_hash = ?');
-  const linkProfile = db.prepare(`
+      COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id = id AND round_index < ?), 0) AS score
+    FROM players WHERE code = ? ORDER BY score DESC, LOWER(name), id
+  `;
+  const listAnswers = 'SELECT round_index, option_id FROM answers WHERE player_id = ?';
+  const startRound = "UPDATE rooms SET status = 'active', round_index = ?, deadline_at = ? WHERE code = ?";
+  const finishRoom = "UPDATE rooms SET status = 'finished', deadline_at = NULL WHERE code = ?";
+  const addProfile = 'INSERT INTO profiles (id, name, token_hash) VALUES (?, ?, ?)';
+  const getProfile = 'SELECT id FROM profiles WHERE token_hash = ?';
+  const linkProfile = `
     INSERT INTO room_profiles (player_id, code, profile_id) VALUES (?, ?, ?)
     ON CONFLICT (code, profile_id) DO NOTHING
-  `);
-  const recordBestScores = db.prepare(`
+  `;
+  const recordBestScores = `
     INSERT INTO quiz_bests (profile_id, quiz_id, points)
-    SELECT rp.profile_id, ?, SUM(a.points)
+    SELECT rp.profile_id, ?, CAST(SUM(a.points) AS INTEGER)
     FROM room_profiles AS rp JOIN answers AS a ON a.player_id = rp.player_id
     WHERE rp.code = ?
     GROUP BY rp.profile_id
+    ORDER BY rp.profile_id
     ON CONFLICT (quiz_id, profile_id) DO UPDATE SET points = excluded.points
     WHERE excluded.points > quiz_bests.points
-  `);
-  const rankPlayers = db.prepare(`
+  `;
+  const rankPlayers = slots => `
     WITH totals AS (
-      SELECT profile_id AS playerId, SUM(points) AS score, COUNT(*) AS quizzesCompleted
+      SELECT profile_id AS "playerId", CAST(SUM(points) AS INTEGER) AS score,
+        CAST(COUNT(*) AS INTEGER) AS "quizzesCompleted"
       FROM quiz_bests
-      WHERE quiz_id IN (SELECT value FROM json_each(?))
+      WHERE quiz_id IN (${slots})
       GROUP BY profile_id
     )
-    SELECT RANK() OVER (ORDER BY score DESC) AS rank, playerId, name, score, quizzesCompleted
-    FROM totals JOIN profiles ON profiles.id = totals.playerId
-    ORDER BY score DESC, name COLLATE NOCASE, playerId
+    SELECT CAST(RANK() OVER (ORDER BY score DESC) AS INTEGER) AS rank, "playerId", name, score, "quizzesCompleted"
+    FROM totals JOIN profiles ON profiles.id = totals."playerId"
+    ORDER BY score DESC, LOWER(name), "playerId"
     LIMIT 50
-  `);
+  `;
 
-  function transaction(operation, mode = 'IMMEDIATE') {
-    db.exec(`BEGIN ${mode}`);
-    try {
-      const result = operation();
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+  async function loadRoom(db, code) {
+    if (db.rowLock) await db.get('SELECT code FROM rooms WHERE code = ?' + db.rowLock, code);
+    return db.get(getRoom, code);
   }
 
-  function roundClosed(room, time) {
+  async function roundClosed(db, room, time) {
     return room.status === 'active' && (
-      time >= room.deadline_at ||
-      countAnswers.get(room.code, room.round_index).count === countPlayers.get(room.code).count
+      room.revealed_round === room.round_index || time >= room.deadline_at ||
+      Boolean((await db.get(allPlayersAnswered, room.code, room.round_index)).closed)
     );
   }
 
-  function state(room, player, time) {
+  async function state(db, room, player, time) {
     const quiz = JSON.parse(room.quiz);
     const active = room.status === 'active';
     const finished = room.status === 'finished';
-    const closed = roundClosed(room, time);
+    const closed = await roundClosed(db, room, time);
     const current = quiz.questions[room.round_index];
     const scoredRounds = finished || closed ? room.round_index + 1 : room.round_index;
-    const players = listPlayers.all(active ? room.round_index : -1, scoredRounds, room.code);
-    const selected = active ? getAnswer.get(player.id, room.round_index) : null;
+    const players = await db.all(listPlayers, active ? room.round_index : -1, scoredRounds, room.code);
+    const selected = active ? await db.get(getAnswer, player.id, room.round_index) : null;
     const choices = finished
-      ? new Map(listAnswers.all(player.id).map(row => [row.round_index, row.option_id]))
+      ? new Map((await db.all(listAnswers, player.id)).map(row => [row.round_index, row.option_id]))
       : null;
+
+    const roster = players.map(row => ({
+      id: row.id, name: row.name, score: row.score, isDemo: false, hasAnswered: Boolean(row.has_answered),
+    }));
+    if (room.demos) {
+      roster.push(...demoPlayers(room, quiz, scoredRounds, closed, time, roundDuration));
+      roster.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+    }
 
     return {
       code: room.code,
+      visibility: Number(room.public_until) > time ? 'public' : 'private',
       mode: room.mode,
       status: room.status,
       quiz: quizSummary(quiz),
       you: { id: player.id, isHost: Boolean(player.is_host), selectedOptionId: selected?.option_id ?? null },
-      players: players.map(row => ({
-        id: row.id,
-        name: row.name,
-        score: row.score,
-        hasAnswered: Boolean(row.has_answered),
-      })),
+      players: roster,
       serverTime: time,
-      deadlineAt: room.deadline_at,
+      deadlineAt: room.deadline_at === null ? null : Number(room.deadline_at),
       question: active ? publicQuestion(current, room.round_index) : null,
       roundClosed: closed,
       reveal: closed ? { correctOptionId: current.correctOptionId, explanation: current.explanation } : null,
@@ -171,29 +133,30 @@ export function createStore(filename, now) {
     };
   }
 
-  function issueGuest(code, { name, profileToken }, isHost) {
+  async function issueGuest(db, code, { name, profileToken }, isHost) {
     const token = randomBytes(32).toString('base64url');
     const id = randomUUID();
-    addPlayer.run(id, code, name.trim(), Number(isHost), tokenHash(token));
+    await db.run(addPlayer, id, code, name.trim(), Number(isHost), tokenHash(token));
     if (profileToken) {
-      const profile = getProfile.get(tokenHash(profileToken));
+      const profile = await db.get(getProfile, tokenHash(profileToken));
       if (!profile) fail(401, 'A valid profile token is required.');
-      if (!linkProfile.run(id, code, profile.id).changes) {
+      if (!await db.run(linkProfile, id, code, profile.id)) {
         fail(409, 'This profile is already in the room.');
       }
     }
-    return { token, room: state(getRoom.get(code), { id, is_host: isHost }, now()) };
+    const room = await state(db, await db.get(getRoom, code), { id, is_host: isHost }, now());
+    return { token, room };
   }
 
-  function roomAction(code, token, action, mode) {
-    return transaction(() => {
-      const player = token && getPlayer.get(code, tokenHash(token));
+  function roomAction(code, token, action) {
+    return database.transaction(action ? 'write' : 'read', async db => {
+      const player = token && await db.get(getPlayer, code, tokenHash(token));
       if (!player) fail(401, 'A valid player token for this room is required.');
-      const before = getRoom.get(code);
+      const before = await loadRoom(db, code);
       const time = now();
-      action?.(before, player, time);
-      return state(action ? getRoom.get(code) : before, player, time);
-    }, mode);
+      await action?.(db, before, player, time);
+      return state(db, action ? await db.get(getRoom, code) : before, player, time);
+    });
   }
 
   function currentQuestion(room, questionId) {
@@ -204,74 +167,127 @@ export function createStore(filename, now) {
     return { quiz, current };
   }
 
+  async function requireProfile(db, token) {
+    const profile = token && await db.get(getProfile, tokenHash(token));
+    if (!profile) fail(401, 'A valid profile token is required.');
+    return profile;
+  }
+
+  function hostInvites(code, token, mode, action) {
+    return database.transaction(mode, async db => {
+      const player = token && await db.get(getPlayer, code, tokenHash(token));
+      if (!player) fail(401, 'A valid room token is required.');
+      if (!player.is_host) fail(403, 'Only the host can invite global players.');
+      const room = await loadRoom(db, code);
+      if (room.mode !== 'multiplayer' || room.status === 'finished') fail(409, 'Invitations are closed.');
+      return action(db);
+    });
+  }
+
   return {
-    close: () => db.close(),
-    createProfile(name) {
+    ...createMatchmaking(database, now, requireProfile),
+    globalPlayers(code, token) {
+      return hostInvites(code, token, 'read', db => db.all(`
+        SELECT p.id, p.name, EXISTS (SELECT 1 FROM room_invites i WHERE i.profile_id = p.id
+          AND i.code = ? AND i.expires_at > ?) AS invited
+        FROM global_presence g JOIN profiles p ON p.id = g.profile_id
+        WHERE g.expires_at > ? AND NOT EXISTS
+          (SELECT 1 FROM room_profiles rp WHERE rp.code = ? AND rp.profile_id = p.id)
+        ORDER BY g.expires_at DESC, p.id LIMIT 50`, code, now(), now(), code)
+        .then(rows => rows.map(row => ({ ...row, invited: Boolean(row.invited) }))));
+    },
+    invite(code, token, profileId) {
+      return hostInvites(code, token, 'write', async db => {
+        const time = now();
+        if ((await db.get(countPlayers, code)).count >= 8) fail(409, 'This room is full.');
+        const online = await db.get(`SELECT 1 FROM global_presence WHERE profile_id = ? AND expires_at > ?
+          AND NOT EXISTS (SELECT 1 FROM room_profiles WHERE profile_id = ? AND code = ?)`,
+          profileId, time, profileId, code);
+        if (!online) fail(409, 'Player is unavailable.');
+        await db.run(`INSERT INTO room_invites VALUES (?, ?, ?) ON CONFLICT(profile_id, code)
+          DO UPDATE SET expires_at = excluded.expires_at`, profileId, code, time + inviteLifetime);
+        return { invited: true };
+      });
+    },
+    async createProfile(name) {
       const profile = { id: randomUUID(), name: name.trim() };
       const token = randomBytes(32).toString('base64url');
-      addProfile.run(profile.id, profile.name, tokenHash(token));
+      await database.transaction('write', db => db.run(addProfile, profile.id, profile.name, tokenHash(token)));
       return { profile, token };
     },
-    leaderboard(quizIds) {
-      return rankPlayers.all(JSON.stringify(quizIds));
+    async leaderboard(quizIds) {
+      if (!quizIds.length) return [];
+      const slots = quizIds.map(() => '?').join(', ');
+      return database.transaction('read', db => db.all(rankPlayers(slots), ...quizIds));
     },
     createRoom(quiz, player) {
       if (!quiz) fail(404, 'Quiz not found.');
-      return transaction(() => {
+      if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
+        fail(400, 'Global invites and demo players require multiplayer.');
+      }
+      return database.transaction('write', async db => {
         for (let attempt = 0; attempt < 10; attempt++) {
           const code = Array.from({ length: 6 }, () => roomAlphabet[randomInt(roomAlphabet.length)]).join('');
-          if (addRoom.run(code, player.mode, JSON.stringify(quiz)).changes) return issueGuest(code, player, true);
+          if (await db.run(addRoom, code, player.mode, JSON.stringify(quiz))) {
+            if (player.mode === 'multiplayer') {
+              await db.run('INSERT INTO multiplayer_settings (code, demos, public_until) VALUES (?, ?, ?)',
+                code, Number(player.demoPlayers !== false), player.visibility === 'public' ? now() + inviteLifetime : 0);
+            }
+            return issueGuest(db, code, player, true);
+          }
         }
         fail(503, 'Could not create a room. Try again.');
       });
     },
     join(code, player) {
-      return transaction(() => {
-        const room = getRoom.get(code);
+      return database.transaction('write', async db => {
+        const room = await loadRoom(db, code);
         if (!room) fail(404, 'Room not found.');
-        if (room.mode !== 'multiplayer' || room.status !== 'lobby') {
+        if (room.mode !== 'multiplayer' || room.status === 'finished') {
           fail(409, 'This room is closed to new players.');
         }
-        if (countPlayers.get(code).count >= 8) fail(409, 'This room is full.');
-        return issueGuest(code, player, false);
+        if ((await db.get(countPlayers, code)).count >= 8) fail(409, 'This room is full.');
+        if (await roundClosed(db, room, now())) {
+          // A late arrival must never reopen a revealed question, including in legacy rooms.
+          await db.run(`INSERT INTO multiplayer_settings (code, revealed_round) VALUES (?, ?)
+            ON CONFLICT(code) DO UPDATE SET revealed_round = excluded.revealed_round`, code, room.round_index);
+        }
+        return issueGuest(db, code, player, false);
       });
     },
     read(code, token) {
-      return roomAction(code, token, undefined, 'DEFERRED');
+      return roomAction(code, token);
     },
     start(code, token) {
-      return roomAction(code, token, (room, player, time) => {
+      return roomAction(code, token, async (db, room, player, time) => {
         if (!player.is_host) fail(403, 'Only the host can start the quiz.');
         if (room.status !== 'lobby') fail(409, 'The quiz has already started.');
-        if (room.mode === 'multiplayer' && countPlayers.get(code).count < 2) {
-          fail(409, 'At least two players are required.');
-        }
-        startRound.run(0, time + roundDuration, code);
+        await db.run(startRound, 0, time + roundDuration, code);
       });
     },
     answer(code, token, { questionId, optionId }) {
-      return roomAction(code, token, (room, player, time) => {
+      return roomAction(code, token, async (db, room, player, time) => {
         const { current } = currentQuestion(room, questionId);
-        const previous = getAnswer.get(player.id, room.round_index);
+        const previous = await db.get(getAnswer, player.id, room.round_index);
         if (previous?.option_id === optionId) return;
         if (previous) fail(409, 'Your answer has already been submitted.');
-        if (roundClosed(room, time)) fail(409, 'The round has closed.');
+        if (await roundClosed(db, room, time)) fail(409, 'The round has closed.');
         if (!current.options.some(option => option.id === optionId)) fail(400, 'Invalid option.');
-        addAnswer.run(player.id, room.round_index, optionId, Number(optionId === current.correctOptionId));
+        await db.run(addAnswer, player.id, room.round_index, optionId, Number(optionId === current.correctOptionId));
       });
     },
     advance(code, token, questionId) {
-      return roomAction(code, token, (room, player, time) => {
+      return roomAction(code, token, async (db, room, player, time) => {
         if (!player.is_host) fail(403, 'Only the host can advance the quiz.');
         const { quiz } = currentQuestion(room, questionId);
-        if (!roundClosed(room, time)) fail(409, 'The round is still open.');
+        if (!await roundClosed(db, room, time)) fail(409, 'The round is still open.');
         const next = room.round_index + 1;
         if (next === quiz.questions.length) {
-          finishRoom.run(code);
-          recordBestScores.run(quiz.id, code);
+          await db.run(finishRoom, code);
+          await db.run(recordBestScores, quiz.id, code);
           return;
         }
-        startRound.run(next, time + roundDuration, code);
+        await db.run(startRound, next, time + roundDuration, code);
       });
     },
   };

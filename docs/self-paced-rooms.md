@@ -106,6 +106,14 @@ Each `finished` entry also carries `totalTimeMs`. Equal scores are ranked by it,
 
 Deadlines are per player and can be applied lazily: any request that touches an attempt whose deadline has passed marks that question unanswered (no point) and returns its reveal. A player who closes the tab and comes back with the same room token gets the question they were on.
 
+## Relation to live global invites (#7, #8)
+
+Self-paced rooms replace the live flow, so not everything from #7 and #8 carries over:
+
+- **Kept:** public listing (`GET /rooms/public`, with `closesAt` instead of the fixed one hour), profiles, Postgres storage and joining by link.
+- **No longer used by the frontend:** `POST /global/presence`, `GET /rooms/:code/global-players` and `POST /rooms/:code/invites`. Open rooms cover strangers joining, so nobody needs to keep a screen open to wait for invites.
+- **Practice opponents:** worth keeping. Riya and Arjun could appear in a new room's standings as already-finished entries with `isDemo: true`, so a first player never finishes alone. The frontend will show a **Practice** label on them.
+
 ## What the frontend changes
 
 - **Home:** join with a code, a list of open rooms, and quizzes by subject. One **Play** action per quiz, with no separate solo and host buttons.

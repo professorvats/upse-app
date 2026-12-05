@@ -9,11 +9,13 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node --check src/server.js && node --check src/migrate-sqlite.js && node --input-type=module -e \"await import('./src/app.js'); console.log('API modules and database schema loaded successfully')\""
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^10.3.0",
-    "fastify": "^5.12.8"
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20"
+  },
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix backend run build",
+    "start": "node --env-file-if-exists=.env.local --env-file-if-exists=.env backend/src/server.js",
+    "test": "npm --prefix backend test"
+  }
+}
