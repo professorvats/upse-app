@@ -1,6 +1,9 @@
 // Thin outline icons (16px, 1.5px stroke), drawn in currentColor.
 
 const paths = {
+  filter: 'M3 7h6m4 0h8M3 17h12m4 0h2M9 4v6m6 4v6',
+  chevronDown: 'm6 9 6 6 6-6',
+  chevronUp: 'm6 15 6-6 6 6',
   book: 'M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12',
   plus: 'M12 5v14M5 12h14',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',

@@ -17,7 +17,7 @@ export interface Subject { id: string; title: string; topicCount: number }
 export interface Topic { id: string; title: string; subjectId: string; quizCount: number }
 export interface Profile { id: string; name: string }
 export interface ProfileSession { profile: Profile; token: string }
-export interface LeaderboardEntry { rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
+export interface LeaderboardEntry { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
 export interface LeaderboardScope { subjectId?: string; topicId?: string; quizId?: string }
 
 export class ApiError extends Error {
@@ -66,11 +66,13 @@ export const api = {
   topicQuizzes: (topicId: string) =>
     request<{ quizzes: QuizSummary[] }>(`/topics/${encodeURIComponent(topicId)}/quizzes`).then(r => r.quizzes),
   leaderboard: ({ subjectId, topicId, quizId }: LeaderboardScope = {}) => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ includeDemo: 'true' });
     if (subjectId) params.set('subjectId', subjectId);
     if (topicId) params.set('topicId', topicId);
     if (quizId) params.set('quizId', quizId);
     return request<{ entries: LeaderboardEntry[] }>(`/leaderboard?${params}`).then(r => r.entries);
   },
+  renameProfile: (token: string, name: string) =>
+    request<{ profile: Profile }>('/profiles/me', { method: 'PATCH', token, body: { name } }),
   createProfile: (name: string) => request<ProfileSession>('/profiles', { method: 'POST', body: { name } }),
 };

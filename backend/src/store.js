@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { createMatchmaking, demoPlayers, inviteLifetime } from './multiplayer.js';
-import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge } from './challenges.js';
+import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge, unselectedQuiz } from './challenges.js';
 import { quizSummary } from './catalog.js';
 import { publicQuestion } from './quizzes.js';
 
@@ -156,9 +156,8 @@ export function createStore(database, now) {
       const before = await loadRoom(db, code);
       const time = now();
       if (before.status === 'challenge') {
-        const feedback = challengeAction && await playChallenge(db, before, player, time, challengeAction, body);
-        const state = await challengeState(db, before, player, time);
-        return feedback ? { ...state, feedback } : state;
+        if (challengeAction) await playChallenge(db, before, player, time, challengeAction, body);
+        return challengeState(db, before, player, time);
       }
       await action?.(db, before, player, time);
       return state(db, action ? await db.get(getRoom, code) : before, player, time);
@@ -219,6 +218,17 @@ export function createStore(database, now) {
         return { invited: true };
       });
     },
+    renameProfile(token, name) {
+      return database.transaction('write', async db => {
+        const profile = await requireProfile(db, token);
+        const displayName = name.trim();
+        await db.run('UPDATE profiles SET name = ? WHERE id = ?', displayName, profile.id);
+        await db.run(`UPDATE players SET name = ? WHERE id IN (
+          SELECT player_id FROM room_profiles WHERE profile_id = ?
+        )`, displayName, profile.id);
+        return { id: profile.id, name: displayName };
+      });
+    },
     async createProfile(name) {
       const profile = { id: randomUUID(), name: name.trim() };
       const token = randomBytes(32).toString('base64url');
@@ -230,13 +240,32 @@ export function createStore(database, now) {
       const slots = quizIds.map(() => '?').join(', ');
       return database.transaction('read', db => db.all(rankPlayers(slots), ...quizIds));
     },
-    challenges(filter) {
-      return database.transaction('read', db => listChallenges(db, now(), filter));
+    history(token) {
+      return database.transaction('read', async db => {
+        const profile = await requireProfile(db, token);
+        const rows = await db.all(`SELECT rp.code,r.quiz,a.finished_at,
+          (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id) AS score
+          FROM room_profiles rp JOIN rooms r ON r.code=rp.code JOIN attempts a ON a.player_id=rp.player_id
+          WHERE rp.profile_id=? AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC, rp.code LIMIT 100`, profile.id);
+        return rows.map(row => ({ code: row.code, quiz: quizSummary(JSON.parse(row.quiz)), score: row.score, finishedAt: Number(row.finished_at) }));
+      });
+    },
+    createdRooms(filter, token) {
+      return database.transaction('read', async db => {
+        const profile = await requireProfile(db, token);
+        return listChallenges(db, now(), filter, profile.id, true);
+      });
+    },
+    challenges(filter, token) {
+      return database.transaction('read', async db => listChallenges(db, now(), filter, token && (await requireProfile(db, token)).id));
     },
     manage(code, token, action, body) {
       return roomAction(code, token, () => fail(409, 'This action requires a self-paced room.'), action, body);
     },
     createRoom(quiz, player) {
+      if (player.durationHours && player.quizId === undefined) {
+        quiz = unselectedQuiz;
+      }
       if (!quiz) fail(404, 'Quiz not found.');
       if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
         fail(400, 'Global invites and demo players require multiplayer.');
@@ -248,8 +277,8 @@ export function createStore(database, now) {
             if (player.durationHours) {
               const time = now();
               await db.run("UPDATE rooms SET status='challenge' WHERE code=?", code);
-              await db.run('INSERT INTO challenges VALUES (?,?,?,?,?,?,?)', code, quiz.id, quizSummary(quiz).subjectId,
-                player.visibility, time, time + player.durationHours * 3600000, Number(player.demoPlayers !== false));
+              await db.run('INSERT INTO challenges VALUES (?,?,?,?,?,?,?)', code, quiz.id, quizSummary(quiz).subjectId ?? '',
+                player.visibility, time, time + player.durationHours * 3600000, Number(player.demoPlayers === true));
               return admitChallenge(db, await db.get(getRoom, code), player.profileToken, true, time, tokenHash);
             }
             if (player.mode === 'multiplayer') {

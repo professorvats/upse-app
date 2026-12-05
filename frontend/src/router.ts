@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 
 export type Route =
   | { name: 'home' }
+  | { name: 'solo' }
+  | { name: 'history' }
   | { name: 'quiz'; quizId: string }
   | { name: 'room'; code: string };
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#/, '').split('?')[0].split('/').filter(Boolean);
+  if (parts[0] === 'results') return { name: 'history' };
+  if (parts[0] === 'solo-quiz') return { name: 'solo' };
   if ((parts[0] === 'quiz' || parts[0] === 'play') && parts[1]) return { name: 'quiz', quizId: decodeURIComponent(parts[1]) };
   if (parts[0] === 'room' && parts[1]) return { name: 'room', code: parts[1].toUpperCase() };
   return { name: 'home' };
@@ -16,9 +20,11 @@ export function useRoute(): Route {
   const [route, setRoute] = useState(() => parse(window.location.hash));
   useEffect(() => {
     const onChange = () => {
+      if (window.location.hash === '#/create-room') window.history.replaceState(null, '', '#/');
       setRoute(parse(window.location.hash));
       window.scrollTo(0, 0);
     };
+    if (window.location.hash === '#/create-room') onChange();
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -27,6 +33,8 @@ export function useRoute(): Route {
 
 export const href = {
   home: () => '#/',
+  history: () => '#/results',
+  soloQuiz: () => '#/solo-quiz',
   quiz: (quizId: string) => `#/quiz/${encodeURIComponent(quizId)}`,
   room: (code: string) => `#/room/${code}`,
 };
