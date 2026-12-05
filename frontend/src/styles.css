@@ -215,3 +215,12 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
   .code { font-size: 44px; line-height: 48px; }
   .card--hero { padding: var(--space-5); }
 }
+
+.catalog-filters {
+  gap: 12px;
+  align-items: end;
+}
+
+.catalog-filters select {
+  min-width: 10rem;
+}

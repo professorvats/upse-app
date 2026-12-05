@@ -13,6 +13,7 @@ export function useRoom(code: string, token: string | null) {
   const [busy, setBusy] = useState(false);
   // serverTime − local time, so the countdown follows the server's clock.
   const offset = useRef(0);
+  const actionRevision = useRef(0);
 
   const accept = useCallback((next: Room) => {
     offset.current = next.serverTime - Date.now();
@@ -25,11 +26,14 @@ export function useRoom(code: string, token: string | null) {
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
+      const beforeAction = actionRevision.current;
       try {
         const next = await api.room(code, token);
         if (stopped) return;
-        accept(next);
-        if (next.status === 'finished') return;
+        if (beforeAction === actionRevision.current) {
+          accept(next);
+          if (next.status === 'finished') return;
+        }
       } catch (error) {
         if (stopped) return;
         if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
@@ -51,6 +55,7 @@ export function useRoom(code: string, token: string | null) {
   const run = useCallback(
     async (action: (token: string) => Promise<Room>) => {
       if (!token) return;
+      actionRevision.current += 1;
       setBusy(true);
       setActionError(null);
       try {
@@ -58,6 +63,7 @@ export function useRoom(code: string, token: string | null) {
       } catch (error) {
         setActionError(error instanceof Error ? error.message : 'Something went wrong.');
       } finally {
+        actionRevision.current += 1;
         setBusy(false);
       }
     },

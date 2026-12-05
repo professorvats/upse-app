@@ -1,3 +1,5 @@
+import type { ProfileSession } from './api';
+
 // Guest tokens live in sessionStorage: one tab is one player, so two tabs
 // (or two browser profiles) can play against each other.
 
@@ -22,4 +24,20 @@ export function saveName(name: string) {
 
 export function loadName(): string {
   try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; }
+}
+
+const PROFILE_KEY = 'upsc-prep:profile';
+
+export function saveProfile(profile: ProfileSession) {
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* storage unavailable */ }
+}
+
+export function loadProfile(): ProfileSession | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null') as ProfileSession | null;
+    return typeof value?.token === 'string' && typeof value?.profile?.id === 'string' &&
+      typeof value.profile.name === 'string' ? value : null;
+  } catch {
+    return null;
+  }
 }

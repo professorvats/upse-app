@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type Mode, type QuizSummary } from '../api';
+import { api, ApiError, type Mode, type QuizSummary } from '../api';
 import { href, navigate } from '../router';
 import { loadName, saveName, saveToken } from '../session';
 import { Icon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
+import { LeaderboardOptIn, useLeaderboardProfile } from '../components/LeaderboardOptIn';
 
 const modes: { id: Mode; title: string; desc: string }[] = [
   { id: 'solo', title: 'Solo practice', desc: 'Just you, at your own pace. You move to the next question when you are ready.' },
@@ -29,11 +30,18 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
   const [name, setName] = useState(loadName);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const leaderboard = useLeaderboardProfile();
 
   useEffect(() => {
-    api.quizzes()
-      .then(list => setQuiz(list.find(q => q.id === quizId) ?? null))
-      .catch((e: Error) => setError(e.message));
+    let live = true;
+    api.quiz(quizId)
+      .then(result => { if (live) setQuiz(result); })
+      .catch((e: Error) => {
+        if (!live) return;
+        if (e instanceof ApiError && e.status === 404) setQuiz(null);
+        else setError(e.message);
+      });
+    return () => { live = false; };
   }, [quizId]);
 
   async function submit(e: FormEvent) {
@@ -42,10 +50,13 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
     setBusy(true);
     setError(null);
     try {
-      const { token, room } = await api.createRoom(quizId, name.trim(), mode);
+      const profileToken = await leaderboard.tokenFor(name.trim());
+      const { token, room } = await api.createRoom(quizId, name.trim(), mode, profileToken);
       saveToken(room.code, token);
       saveName(name.trim());
-      if (mode === 'solo') await api.start(room.code, token);
+      if (mode === 'solo') {
+        try { await api.start(room.code, token); } catch { /* the room can retry from its lobby */ }
+      }
       navigate(href.room(room.code));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the room.');
@@ -96,10 +107,12 @@ export function Setup({ quizId, initialMode }: { quizId: string; initialMode: Mo
             <span className="field__hint">{mode === 'solo' ? 'Shown on your results.' : 'Other players see this in the lobby and scoreboard.'}</span>
           </label>
 
+          <LeaderboardOptIn profile={leaderboard} />
+
           {error && <Alert onClose={() => setError(null)}>{error}</Alert>}
 
           <div className="spread push-bottom" style={{ paddingTop: 20, borderTop: '1px solid var(--hairline)' }}>
-            <span className="small">No account needed. Your name only lasts for this game.</span>
+            <span className="small">No account needed.</span>
             <button className="btn btn--primary btn--lg" disabled={busy || !quiz}>
               {busy ? 'Setting up…' : <>{mode === 'solo' ? 'Start practice' : 'Create room'}<Icon name="arrowRight" /></>}
             </button>

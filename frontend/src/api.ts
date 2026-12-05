@@ -10,8 +10,17 @@ export interface QuizSummary {
   id: string;
   title: string;
   subject: string;
+  subjectId: string | null;
+  topicId: string | null;
   questionCount: number;
 }
+
+export interface Subject { id: string; title: string; topicCount: number }
+export interface Topic { id: string; title: string; subjectId: string; quizCount: number }
+export interface Profile { id: string; name: string }
+export interface ProfileSession { profile: Profile; token: string }
+export interface LeaderboardEntry { rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
+export interface LeaderboardScope { subjectId?: string; topicId?: string; quizId?: string }
 
 export interface Option {
   id: string;
@@ -50,6 +59,7 @@ export interface Room {
   question: Question | null;
   roundClosed: boolean;
   reveal: { correctOptionId: string; explanation: string } | null;
+  result: { score: number; maxScore: number; answeredCount: number } | null;
   review: ReviewItem[] | null;
 }
 
@@ -68,6 +78,7 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
     response = await fetch(`${API_BASE}${path}`, {
       method: init.method ?? 'GET',
       headers,
+      signal: AbortSignal.timeout(15_000),
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
@@ -81,11 +92,26 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
 }
 
 export const api = {
+  subjects: () => request<{ subjects: Subject[] }>('/subjects').then(r => r.subjects),
+  topics: (subjectId: string) =>
+    request<{ topics: Topic[] }>(`/subjects/${encodeURIComponent(subjectId)}/topics`).then(r => r.topics),
   quizzes: () => request<{ quizzes: QuizSummary[] }>('/quizzes').then(r => r.quizzes),
-  createRoom: (quizId: string, name: string, mode: Mode) =>
-    request<{ token: string; room: Room }>('/rooms', { method: 'POST', body: { quizId, name, mode } }),
-  joinRoom: (code: string, name: string) =>
-    request<{ token: string; room: Room }>(`/rooms/${encodeURIComponent(code)}/join`, { method: 'POST', body: { name } }),
+  quiz: (quizId: string) =>
+    request<{ quiz: QuizSummary }>(`/quizzes/${encodeURIComponent(quizId)}`).then(r => r.quiz),
+  topicQuizzes: (topicId: string) =>
+    request<{ quizzes: QuizSummary[] }>(`/topics/${encodeURIComponent(topicId)}/quizzes`).then(r => r.quizzes),
+  leaderboard: ({ subjectId, topicId, quizId }: LeaderboardScope = {}) => {
+    const params = new URLSearchParams();
+    if (subjectId) params.set('subjectId', subjectId);
+    if (topicId) params.set('topicId', topicId);
+    if (quizId) params.set('quizId', quizId);
+    return request<{ entries: LeaderboardEntry[] }>(`/leaderboard?${params}`).then(r => r.entries);
+  },
+  createProfile: (name: string) => request<ProfileSession>('/profiles', { method: 'POST', body: { name } }),
+  createRoom: (quizId: string, name: string, mode: Mode, profileToken?: string) =>
+    request<{ token: string; room: Room }>('/rooms', { method: 'POST', body: { quizId, name, mode, profileToken } }),
+  joinRoom: (code: string, name: string, profileToken?: string) =>
+    request<{ token: string; room: Room }>(`/rooms/${encodeURIComponent(code)}/join`, { method: 'POST', body: { name, profileToken } }),
   room: (code: string, token: string) => request<Room>(`/rooms/${encodeURIComponent(code)}`, { token }),
   start: (code: string, token: string) =>
     request<Room>(`/rooms/${encodeURIComponent(code)}/start`, { method: 'POST', token }),

@@ -2,6 +2,7 @@ import type { Room } from '../api';
 import { href } from '../router';
 import { Icon } from '../components/Icon';
 import { AppBar, Avatar } from '../components/ui';
+import { Leaderboard } from '../components/Leaderboard';
 
 function ordinal(n: number) {
   const s = ['th', 'st', 'nd', 'rd'];
@@ -11,11 +12,12 @@ function ordinal(n: number) {
 
 export function Results({ room }: { room: Room }) {
   const review = room.review ?? [];
-  const total = room.quiz.questionCount;
+  const total = room.result?.maxScore ?? room.quiz.questionCount;
   const me = room.players.find(p => p.id === room.you.id);
-  const myScore = me?.score ?? 0;
+  const myScore = room.result?.score ?? me?.score ?? 0;
   // Players with a higher score rank ahead; ties share a place.
   const place = room.players.filter(p => p.score > myScore).length + 1;
+  const tied = room.players.filter(p => p.score === myScore).length > 1;
   const solo = room.mode === 'solo';
   const accuracy = total ? Math.round((myScore / total) * 100) : 0;
   const missed = review.filter(r => r.selectedOptionId !== r.correctOptionId);
@@ -31,7 +33,7 @@ export function Results({ room }: { room: Room }) {
       </AppBar>
 
       <section className="page-head">
-        <h1 className="display">{solo ? `You scored ${myScore} of ${total}` : place === 1 ? 'You won' : `You finished ${ordinal(place)}`}</h1>
+        <h1 className="display">{solo ? `You scored ${myScore} of ${total}` : place === 1 && !tied ? 'You won' : `You ${tied ? 'tied for' : 'finished'} ${ordinal(place)}`}</h1>
         <p className="sub">{room.quiz.title}{solo ? ' · Solo practice' : ` · Room ${room.code} · ${room.players.length} players`}</p>
       </section>
 
@@ -43,11 +45,12 @@ export function Results({ room }: { room: Room }) {
               <span className="badge badge--neutral">Out of {total}</span>
             </div>
             <ol className="list">
-              {room.players.map((p, i) => {
+              {room.players.map(p => {
+                const rank = room.players.filter(other => other.score > p.score).length + 1;
                 const you = p.id === room.you.id;
                 return (
                   <li key={p.id} className={`li li--lg${you ? ' li--you' : ''}`} style={{ background: you ? undefined : '#fff', flexWrap: 'nowrap' }}>
-                    <span style={{ width: 20, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: you ? undefined : 'var(--ink-subtle)' }}>{i + 1}</span>
+                    <span style={{ width: 20, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: you ? undefined : 'var(--ink-subtle)' }}>{rank}</span>
                     <Avatar id={p.id} name={p.name} large />
                     <span className="li__name" style={{ fontSize: 15 }}>{p.name}{you && ' (you)'}</span>
                     <div className="bar" aria-hidden="true"><div className="bar__fill" style={{ width: `${(p.score / Math.max(total, 1)) * 100}%` }} /></div>
@@ -106,6 +109,8 @@ export function Results({ room }: { room: Room }) {
           })}
         </ol>
       </section>
+
+      <Leaderboard quizId={room.quiz.id} />
     </div>
   );
 }

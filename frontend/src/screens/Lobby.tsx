@@ -15,6 +15,21 @@ export function Lobby({ room, game, banner }: { room: Room; game: ReturnType<typ
   const inviteUrl = `${window.location.origin}${window.location.pathname}${href.room(room.code)}`;
   const open = MAX_PLAYERS - room.players.length;
 
+  if (room.mode === 'solo') {
+    return (
+      <div className="container">
+        <AppBar />
+        {banner}
+        <section className="card center-card">
+          <h1 className="card__title">{room.quiz.title}</h1>
+          <button className="btn btn--primary" onClick={game.start} disabled={game.busy}>
+            {game.busy ? 'Starting…' : 'Start practice'}
+          </button>
+        </section>
+      </div>
+    );
+  }
+
   async function copy(text: string, what: 'code' | 'link') {
     try {
       await navigator.clipboard.writeText(text);

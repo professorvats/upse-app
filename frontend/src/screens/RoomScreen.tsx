@@ -5,6 +5,7 @@ import { loadName, loadToken, saveName, saveToken } from '../session';
 import { useRoom } from '../useRoom';
 import { Icon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
+import { LeaderboardOptIn, useLeaderboardProfile } from '../components/LeaderboardOptIn';
 import { Lobby } from './Lobby';
 import { Round } from './Round';
 import { Review } from './Review';
@@ -62,6 +63,7 @@ function JoinFromLink({ code, onJoined }: { code: string; onJoined: (token: stri
   const [name, setName] = useState(loadName);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const leaderboard = useLeaderboardProfile();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -69,7 +71,8 @@ function JoinFromLink({ code, onJoined }: { code: string; onJoined: (token: stri
     setBusy(true);
     setError(null);
     try {
-      const result = await api.joinRoom(code, name.trim());
+      const profileToken = await leaderboard.tokenFor(name.trim());
+      const result = await api.joinRoom(code, name.trim(), profileToken);
       saveToken(code, result.token);
       saveName(name.trim());
       onJoined(result.token);
@@ -92,6 +95,7 @@ function JoinFromLink({ code, onJoined }: { code: string; onJoined: (token: stri
         <label className="field">Your name
           <input className="input" value={name} maxLength={32} autoFocus placeholder="Shown to other players" onChange={e => setName(e.target.value)} />
         </label>
+        <LeaderboardOptIn profile={leaderboard} />
         {error && <Alert>{error}</Alert>}
         <button className="btn btn--accent btn--lg btn--block" disabled={busy}>{busy ? 'Joining…' : <>Join room<Icon name="arrowRight" /></>}</button>
       </form>
