@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError, type Room } from './api';
+import { ApiError, rooms, type Room, type RoomsClient, type Visibility } from './rooms';
 import { clearToken } from './session';
 
-const POLL_MS = 1000;
+const POLL_MS = 2000;
 
-/** Polls room state about once a second until the game finishes. */
-export function useRoom(code: string, token: string | null) {
+/** Keeps a room fresh (polling every 2 s) and exposes the player's actions. */
+export function useRoom(code: string, token: string) {
   const [room, setRoom] = useState<Room | null>(null);
   const [offline, setOffline] = useState(false);
   const [lost, setLost] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // serverTime − local time, so the countdown follows the server's clock.
-  const offset = useRef(0);
-  const actionRevision = useRef(0);
+  const offset = useRef(0); // server time − local time, so countdowns follow the server's clock
+  const revision = useRef(0); // ignores a poll that started before an action landed
 
   const accept = useCallback((next: Room) => {
     offset.current = next.serverTime - Date.now();
@@ -22,18 +21,17 @@ export function useRoom(code: string, token: string | null) {
   }, []);
 
   useEffect(() => {
-    if (!token) return;
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
-      const beforeAction = actionRevision.current;
+      const before = revision.current;
       try {
-        const next = await api.room(code, token);
+        const client = await rooms();
+        const next = await client.get(code, token);
         if (stopped) return;
-        if (beforeAction === actionRevision.current) {
-          accept(next);
-          if (next.status === 'finished') return;
-        }
+        if (before === revision.current) accept(next);
+        // Once the room has closed and nobody is still playing, nothing else can change.
+        if (next.status === 'closed' && next.you.attempt !== 'playing' && (next.standings?.playing.length ?? 0) === 0) return;
       } catch (error) {
         if (stopped) return;
         if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
@@ -46,43 +44,37 @@ export function useRoom(code: string, token: string | null) {
       timer = window.setTimeout(tick, POLL_MS);
     };
     tick();
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
+    return () => { stopped = true; window.clearTimeout(timer); };
   }, [code, token, accept]);
 
-  const run = useCallback(
-    async (action: (token: string) => Promise<Room>) => {
-      if (!token) return;
-      actionRevision.current += 1;
-      setBusy(true);
-      setActionError(null);
-      try {
-        accept(await action(token));
-      } catch (error) {
-        setActionError(error instanceof Error ? error.message : 'Something went wrong.');
-      } finally {
-        actionRevision.current += 1;
-        setBusy(false);
-      }
-    },
-    [token, accept],
-  );
+  const run = useCallback(async (action: (c: RoomsClient) => Promise<Room>) => {
+    revision.current += 1;
+    setBusy(true);
+    setActionError(null);
+    try {
+      accept(await action(await rooms()));
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Something went wrong.');
+    } finally {
+      revision.current += 1;
+      setBusy(false);
+    }
+  }, [accept]);
 
   return {
-    room,
-    offline,
-    lost,
-    busy,
-    actionError,
+    room, offline, lost, busy, actionError,
     clearActionError: () => setActionError(null),
     serverNow: () => Date.now() + offset.current,
-    start: () => run(t => api.start(code, t)),
-    answer: (questionId: string, optionId: string) => run(t => api.answer(code, t, questionId, optionId)),
-    advance: (questionId: string) => run(t => api.advance(code, t, questionId)),
+    refresh: () => run(c => c.get(code, token)),
+    start: () => run(c => c.start(code, token)),
+    answer: (questionId: string, optionId: string) => run(c => c.answer(code, token, questionId, optionId)),
+    advance: (questionId: string) => run(c => c.advance(code, token, questionId)),
+    setVisibility: (v: Visibility) => run(c => c.setVisibility(code, token, v)),
+    close: () => run(c => c.close(code, token)),
   };
 }
+
+export type RoomGame = ReturnType<typeof useRoom>;
 
 /** Re-renders every `ms` milliseconds while `active` is true. */
 export function useTicker(active: boolean, ms = 250) {
@@ -92,4 +84,15 @@ export function useTicker(active: boolean, ms = 250) {
     const id = window.setInterval(() => setTick(t => t + 1), ms);
     return () => window.clearInterval(id);
   }, [active, ms]);
+}
+
+/** "Closes in 23 h", "Closes in 45 min", "Closed". */
+export function closesIn(closesAt: number, now = Date.now()) {
+  const ms = closesAt - now;
+  if (ms <= 0) return 'Closed';
+  const min = Math.round(ms / 60000);
+  if (min < 60) return `Closes in ${Math.max(min, 1)} min`;
+  const h = Math.round(min / 60);
+  if (h < 48) return `Closes in ${h} h`;
+  return `Closes in ${Math.round(h / 24)} days`;
 }

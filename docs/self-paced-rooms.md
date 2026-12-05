@@ -36,7 +36,7 @@ Everything stays under `/api/v1`. Room requests keep using the room token return
 | --- | --- | --- |
 | `POST /rooms` | `{ quizId, profileToken, durationHours, visibility }` | `mode` and `name` are removed: the name comes from the profile. `durationHours` is `1`, `24`, `72` or `168`. `visibility` is `private` or `public`. |
 | `PATCH /rooms/:code` | `{ visibility }` | **New.** Creator only, while open. |
-| `GET /rooms/public` | `?quizId=&subjectId=&limit=` | **New.** Open public rooms, soonest closing or most players first: `{ rooms: [publicRoom] }`. No token needed. |
+| `GET /rooms/public` | `?quizId=&subjectId=&limit=` | Open public rooms, most players first: `{ selfPaced: true, rooms: [publicRoom] }`. No token needed. The frontend uses self-paced rooms only when `selfPaced` is true, and uses its local stand-in until then. |
 | `POST /rooms/:code/join` | `{ profileToken }` | Allowed any time before `closesAt`, for private and public rooms. Joining a room you are already in returns your existing room token. |
 | `POST /rooms/:code/close` | | **New.** Creator only. Closes the room now. |
 | `POST /rooms/:code/start` | | Starts **the caller's** attempt. Any player. |
