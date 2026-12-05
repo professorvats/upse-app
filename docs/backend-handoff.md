@@ -1,10 +1,10 @@
 # UPSC Prep backend handoff
 
-The first release will support two ways to play the same UPSC quiz. A learner can practice solo or host a timed room that other learners join with a code. The frontend can build against the [quiz API contract](quiz-api.md) while the backend is being implemented.
+The first release supports two ways to play the same UPSC quiz. A learner can practice solo or host a timed room that other learners join with a code. The frontend can build against the [quiz API contract](quiz-api.md).
 
 ## Backend design
 
-The planned stack is Node.js 24+, Fastify, and SQLite in `backend/`. The backend owns the quiz catalog, room membership, question timers, accepted answers, and scores. SQLite keeps room state on disk for local development and a single API instance. Players enter with a display name. Creating or joining a room returns a guest bearer token scoped to that room and player.
+The stack is Node.js 24+, Fastify, and SQLite in `backend/`. The backend owns the quiz catalog, room membership, question timers, accepted answers, and scores. SQLite keeps room state on disk for local development and a single API instance. Players enter with a display name. Creating or joining a room returns a guest bearer token scoped to that room and player.
 
 In multiplayer, the host shares the room code and starts the game once at least two players have joined. Rooms support up to eight players. In solo practice, the learner also acts as host. Every player sees the same sequence of questions. A round closes when everyone answers or the 30-second server deadline passes. Each player can lock one choice per round. At close, the API reveals the correct choice and explanation and awards one point per correct answer. The host advances to the next round. After the last round, the API returns the scoreboard and each player's own answer review.
 
@@ -32,14 +32,4 @@ cd upse-app
 
 Push frontend changes to `codex/frontend` and open a pull request into `main`. Leave API questions on the handoff PR so both developers can refer to the same discussion.
 
-Once `codex/backend` is published, run these commands from the repository root to start the API alongside your frontend checkout.
-
-```sh
-git fetch origin
-git worktree add --detach ../upse-backend origin/codex/backend
-cd ../upse-backend/backend
-npm ci
-npm start
-```
-
-Use `http://127.0.0.1:3000/api/v1` as the local API base URL. For a physical device, use a development host the device can reach.
+Use the hosted API base URL `https://upsc-prep.2.24.61.239.nip.io/api/v1` for shared frontend testing. To run the API locally, use Node.js 24 or later and run `cd backend && npm ci && npm start` from the repository root. The local base URL is `http://127.0.0.1:3000/api/v1`.
