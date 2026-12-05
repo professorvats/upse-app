@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { href } from '../router';
-import { Icon } from './Icon';
 import { ProfileChip } from '../profile';
+import logo from '../assets/logo.svg';
 
 export function AppBar({ children }: { children?: ReactNode }) {
   return (
     <header className="appbar">
       <a className="brand" href={href.home()}>
-        <span className="brand__mark"><Icon name="book" strokeWidth={2} /></span>
+        <img className="brand__logo" src={logo} alt="" width={62} height={28} />
         UPSC Prep
       </a>
       <div className="appbar__end">

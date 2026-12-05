@@ -65,7 +65,7 @@ ol, ul { padding: 0; list-style: none; }
 .appbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-size: 17px; font-weight: 500; }
 .brand:hover { color: var(--ink); }
-.brand__mark { width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--primary); color: var(--on-primary); display: grid; place-items: center; }
+.brand__logo { display: block; height: 28px; width: auto; }
 .progress { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 260px; max-width: 420px; }
 .progress__bar { flex: 1; display: grid; gap: 4px; }
 .progress__seg { height: 6px; border-radius: var(--radius-pill); background: var(--hairline); }
