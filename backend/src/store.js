@@ -219,6 +219,17 @@ export function createStore(database, now) {
         return { invited: true };
       });
     },
+    renameProfile(token, name) {
+      return database.transaction('write', async db => {
+        const profile = await requireProfile(db, token);
+        const displayName = name.trim();
+        await db.run('UPDATE profiles SET name = ? WHERE id = ?', displayName, profile.id);
+        await db.run(`UPDATE players SET name = ? WHERE id IN (
+          SELECT player_id FROM room_profiles WHERE profile_id = ?
+        )`, displayName, profile.id);
+        return { id: profile.id, name: displayName };
+      });
+    },
     async createProfile(name) {
       const profile = { id: randomUUID(), name: name.trim() };
       const token = randomBytes(32).toString('base64url');

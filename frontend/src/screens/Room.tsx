@@ -53,6 +53,8 @@ function InRoom({ code, token }: { code: string; token: string }) {
 
   const banner = (
     <>
+      {room.you.isCreator && room.status === 'open' && room.you.attempt !== 'notStarted' &&
+        <RoomInvitations room={room} token={token} game={game} />}
       {game.offline && <Alert tone="warn">Connection lost. Reconnecting…</Alert>}
       {game.actionError && <Alert onClose={game.clearActionError}>{game.actionError}</Alert>}
     </>
@@ -61,6 +63,17 @@ function InRoom({ code, token }: { code: string; token: string }) {
   if (room.you.attempt === 'playing') return <Play room={room} game={game} banner={banner} />;
   if (room.you.attempt === 'finished') return <Finished room={room} game={game} banner={banner} />;
   return <Ready room={room} game={game} banner={banner} token={token} />;
+}
+
+function RoomInvitations({ room, token, game }: { room: RoomState; token: string; game: RoomGame }) {
+  const [open, setOpen] = useState(false);
+  return <details onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary className="btn btn--secondary">Invite players</summary>
+    {open && <div className="row">
+      {room.you.attempt === 'playing' && <InviteCard room={room} game={game} />}
+      <InvitePanel code={room.code} token={token} />
+    </div>}
+  </details>;
 }
 
 function Shell({ children }: { children: ReactNode }) {

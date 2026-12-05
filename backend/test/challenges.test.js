@@ -37,6 +37,10 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual((await call('GET', pub)).rooms, []);
     await call('PATCH', path, { token: host.token, body: { visibility: 'public' } });
     assert.equal((await call('GET', pub)).rooms[0].code, host.room.code);
+    await call('PATCH', '/profiles/me', { body: { name: 'Invalid' }, token: host.token, status: 401 });
+    const renamed = await call('PATCH', '/profiles/me', { body: { name: 'Ananya S' }, token: a.token });
+    assert.equal(renamed.profile.id, a.profile.id);
+    assert.equal((await call('GET', pub)).rooms[0].creatorName, 'Ananya S');
     const online = () => call('POST', '/global/presence', { token: b.token, body: { available: true } });
     await online();
     await call('POST', path + '/invites', { token: host.token, body: { profileId: b.profile.id } });
@@ -63,7 +67,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     }
     assert.equal(room.result.score, 4);
     assert.equal(room.standings.finished.find(r => r.playerId === guest.room.you.id).totalTimeMs, 4000);
-    assert.deepEqual(room.standings.notStarted.map(p => p.name), ['Ananya']);
+    assert.deepEqual(room.standings.notStarted.map(p => p.name), ['Ananya S']);
     assert.deepEqual((await call('GET', '/leaderboard')).entries.map(e => e.name), ['Meera']);
     const listed = (await call('GET', pub)).rooms[0];
     assert.equal(listed.finishedCount, 1);

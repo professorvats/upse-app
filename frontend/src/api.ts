@@ -72,5 +72,7 @@ export const api = {
     if (quizId) params.set('quizId', quizId);
     return request<{ entries: LeaderboardEntry[] }>(`/leaderboard?${params}`).then(r => r.entries);
   },
+  renameProfile: (token: string, name: string) =>
+    request<{ profile: Profile }>('/profiles/me', { method: 'PATCH', token, body: { name } }),
   createProfile: (name: string) => request<ProfileSession>('/profiles', { method: 'POST', body: { name } }),
 };

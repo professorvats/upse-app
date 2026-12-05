@@ -7,7 +7,7 @@ interface ProfileApi {
   profile: ProfileSession | null;
   /** Resolves with the saved profile, asking for a name first if there isn't one. Rejects if the person cancels. */
   requireProfile: () => Promise<ProfileSession>;
-  /** Asks for a new name and replaces the saved profile. */
+  /** Edits the display name on the current profile. */
   changeName: () => void;
 }
 
@@ -48,14 +48,14 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ profile, requireProfile, changeName }}>
       {children}
-      {asking && <NameDialog current={profile?.profile.name ?? ''} onDone={done} />}
+      {asking && <NameDialog current={profile} onDone={done} />}
     </Ctx.Provider>
   );
 }
 
-function NameDialog({ current, onDone }: { current: string; onDone: (p: ProfileSession | null) => void }) {
+function NameDialog({ current, onDone }: { current: ProfileSession | null; onDone: (p: ProfileSession | null) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState(current);
+  const [name, setName] = useState(current?.profile.name ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -67,7 +67,12 @@ function NameDialog({ current, onDone }: { current: string; onDone: (p: ProfileS
     if (!clean) return setError('Enter a name.');
     setBusy(true);
     try {
-      onDone(await api.createProfile(clean));
+      if (current) {
+        const { profile } = await api.renameProfile(current.token, clean);
+        onDone({ profile, token: current.token });
+      } else {
+        onDone(await api.createProfile(clean));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your profile. Try again.');
       setBusy(false);

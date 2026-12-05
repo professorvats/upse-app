@@ -44,7 +44,7 @@ function RoomLinks({ rooms }: { rooms: GlobalRoom[] }) {
 }
 
 export function GlobalLobby() {
-  const { requireProfile } = useProfile();
+  const { requireProfile, profile } = useProfile();
   const [identity, setIdentity] = useState<ProfileSession | null>(null);
   const available = identity !== null;
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ export function GlobalLobby() {
   return (
     <section className="card">
       <h2 className="card__title">Global players</h2>
-      {available && <p className="small">Hosts can invite {identity.profile.name} while this screen is open.</p>}
+      {available && <p className="small">Hosts can invite {profile?.profile.name ?? identity.profile.name} while this screen is open.</p>}
       <button className="btn btn--secondary" disabled={busy} onClick={changeAvailability}>
         {available ? 'Stop receiving invites' : 'Receive quiz invites'}
       </button>

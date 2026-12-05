@@ -59,6 +59,8 @@ New multiplayer rooms include two automated practice opponents, Riya and Arjun, 
 
 Create an optional guest profile with `POST /profiles` and `{ name }`. The 201 response contains `{ profile: { id, name }, token }`. Keep this token private and reuse it as `profileToken` whenever that player creates or joins a room. The room still issues its own token for gameplay. The profile name is public on the leaderboard, and the profile ID lets the frontend identify its own entry. Players can continue to play anonymously by omitting `profileToken`.
 
+To change a display name, send `PATCH /profiles/me` with `{ name }` and the profile bearer token. The response contains `{ profile: { id, name } }`. Room rosters and leaderboard entries use the updated name.
+
 Call `GET /leaderboard` for the global top 50, or add any combination of `subjectId`, `topicId`, and `quizId` as query parameters. For example, `GET /leaderboard?subjectId=polity` returns a subject leaderboard. The response is `{ scope, entries: [{ rank, playerId, name, score, quizzesCompleted }] }`.
 
 The board totals each profile's best score per quiz in that scope. Linked players who answered at least one question become eligible when the room finishes. Replays can improve a best score. Players with equal totals share a rank. Existing anonymous games keep their room results.

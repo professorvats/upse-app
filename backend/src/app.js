@@ -102,6 +102,9 @@ export function buildApp({
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));
     });
+    api.patch('/profiles/me', { schema: { body: object({ name }) }, config: admissionLimit }, async request => ({
+      profile: await store.renameProfile(bearer(request), request.body.name),
+    }));
     api.get('/rooms/public', { schema: { querystring: object({
       pace: { enum: ['self', 'live'] }, subjectId: identifier, quizId: identifier,
       limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
