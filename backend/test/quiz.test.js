@@ -25,12 +25,11 @@ test('two players share a timed game, with private answers until scoring and sta
 
   const { profile, token: profileToken } = await request('POST', '/profiles', { body: { name: 'Asha' }, status: 201 });
   const host = await request('POST', '/rooms', {
-    body: { quizId: quizzes[0].id, name: ' Asha ', mode: 'multiplayer', profileToken }, status: 201,
+    body: { quizId: quizzes[0].id, name: ' Asha ', mode: 'multiplayer', demoPlayers: false, profileToken }, status: 201,
   });
   assert.equal(host.room.players[0].name, 'Asha');
   const room = '/rooms/' + host.room.code;
   await request('GET', room, { status: 401 });
-  await request('POST', room + '/start', { token: host.token, status: 409 });
   await request('POST', room + '/join', { body: { name: 'Duplicate', profileToken }, status: 409 });
   await request('POST', room + '/join', { body: { name: 'Invalid', profileToken: host.token }, status: 401 });
   const ravi = await request('POST', '/profiles', { body: { name: 'Ravi' }, status: 201 });
@@ -46,7 +45,6 @@ test('two players share a timed game, with private answers until scoring and sta
   assert.equal(active.question.correctOptionId, undefined);
   assert.equal(active.reveal, null);
   assert.equal(active.review, null);
-  await request('POST', room + '/join', { body: { name: 'Late guest' }, status: 409 });
   const first = { questionId: active.question.id, optionId: '3' };
   await request('POST', room + '/advance', { token: host.token, body: { questionId: first.questionId }, status: 409 });
   await request('POST', room + '/answers', { token: host.token, body: first });
@@ -224,4 +222,66 @@ test('leaderboard keeps personal bests, supports scopes and ties, and persists a
   } finally {
     await restarted.close();
   }
+});
+
+test('global invite and friend link work together before and after an immediate start', async t => {
+  let time = 1000;
+  const app = buildApp({ now: () => time });
+  t.after(() => app.close());
+  const request = quizClient(app);
+  const profile = await request('POST', '/profiles', { body: { name: 'Meera' }, status: 201 });
+  const create = visibility => request('POST', '/rooms', {
+    body: { quizId: 'indian-polity', mode: 'multiplayer', name: 'Kabir', visibility }, status: 201,
+  });
+  const presence = available => request('POST', '/global/presence', { token: profile.token, body: { available } });
+  await create('private');
+  const { room, token } = await create('public');
+  const path = '/rooms/' + room.code;
+  const directory = () => request('GET', path + '/global-players', { token });
+  assert.deepEqual((await request('GET', '/rooms/public')).rooms.map(r => r.code), [room.code]);
+  assert.deepEqual((await directory()).players, []);
+  await presence(true);
+  assert.deepEqual((await directory()).players, [{ ...profile.profile, invited: false }]);
+  assert.deepEqual(room.players.filter(p => p.isDemo).map(p => p.name), ['Arjun', 'Riya']);
+  const active = await request('POST', path + '/start', { token });
+  assert.ok(active.players.every(p => !p.hasAnswered));
+  const body = { profileId: profile.profile.id };
+  await request('POST', path + '/invites', { token: profile.token, body, status: 401 });
+  await request('POST', path + '/invites', { token, body });
+  await request('POST', path + '/invites', { token, body });
+  assert.deepEqual((await presence(true)).invites.map(r => [r.code, r.status]), [[room.code, 'active']]);
+  time += 5000;
+  const state = await request('GET', path, { token });
+  assert.ok(state.players.filter(p => p.isDemo).every(p => p.hasAnswered));
+  const answer = { questionId: active.question.id, optionId: '3' };
+  const friend = await request('POST', path + '/join', { body: { name: 'Ira' }, status: 201 });
+  assert.equal(friend.room.question.id, answer.questionId);
+  await request('GET', path + '/global-players', { token: friend.token, status: 403 });
+  await request('POST', path + '/answers', { token: friend.token, body: answer });
+  assert.equal((await request('POST', path + '/answers', { token, body: answer })).roundClosed, true);
+  const late = await request('POST', path + '/join', {
+    body: { name: 'Meera', profileToken: profile.token }, status: 201,
+  });
+  assert.equal(late.room.roundClosed, true);
+  await request('POST', path + '/answers', { token: late.token, body: answer, status: 409 });
+  assert.deepEqual((await presence(true)).invites, []);
+  let next = await request('POST', path + '/advance', { token, body: { questionId: answer.questionId } });
+  assert.equal(next.roundClosed, false);
+  await request('POST', path + '/answers', {
+    token: late.token, body: { questionId: next.question.id, optionId: next.question.options[0].id },
+  });
+  while (next.status === 'active') {
+    time = next.deadlineAt;
+    next = await request('POST', path + '/advance', { token, body: { questionId: next.question.id } });
+  }
+  assert.deepEqual((await request('GET', '/leaderboard')).entries.map(e => e.name), ['Meera']);
+  assert.deepEqual((await request('GET', '/rooms/public')).rooms, []);
+  await request('POST', path + '/join', { body: { name: 'Ira' }, status: 409 });
+  const second = await create('private');
+  const secondPlayers = () => request('GET', '/rooms/' + second.room.code + '/global-players', { token: second.token });
+  assert.deepEqual((await secondPlayers()).players, []);
+  await presence(true);
+  assert.equal((await secondPlayers()).players.length, 1);
+  await presence(false);
+  assert.deepEqual((await secondPlayers()).players, []);
 });

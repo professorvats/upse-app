@@ -19,6 +19,10 @@ const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9
 const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier }, []);
 const catalog = quizzes.map(quizSummary);
 
+function bearer(request) {
+  return /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(request.headers.authorization ?? '')?.[1] ?? null;
+}
+
 const localhostOrigins = [
   'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000',
 ];
@@ -97,11 +101,18 @@ export function buildApp({
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));
     });
+    api.get('/rooms/public', async () => ({ rooms: await store.publicRooms() }));
+    api.post('/global/presence', {
+      schema: { body: object({ available: { type: 'boolean' } }) }, config: admissionLimit,
+    }, request => store.presence(bearer(request), request.body.available));
+
     api.post('/rooms', {
       schema: {
         body: object({
           quizId: identifier,
           mode: { type: 'string', enum: ['solo', 'multiplayer'] },
+          visibility: { type: 'string', enum: ['public', 'private'] },
+          demoPlayers: { type: 'boolean' },
           ...playerBody,
         }, ['quizId', 'mode', 'name']),
       },
@@ -120,11 +131,17 @@ export function buildApp({
     api.register(async function roomApi(room) {
       room.addHook('preHandler', async (request) => {
         request.roomCode = request.params.code.toUpperCase();
-        request.playerToken = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(request.headers.authorization ?? '')?.[1] ?? null;
+        request.playerToken = bearer(request);
       });
       room.decorateRequest('roomCode', '');
       room.decorateRequest('playerToken', null);
 
+      room.get('/global-players', { schema: { params } }, async request => ({
+        players: await store.globalPlayers(request.roomCode, request.playerToken),
+      }));
+      room.post('/invites', {
+        schema: { params, body: object({ profileId: { type: 'string', format: 'uuid' } }) }, config: admissionLimit,
+      }, request => store.invite(request.roomCode, request.playerToken, request.body.profileId));
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });

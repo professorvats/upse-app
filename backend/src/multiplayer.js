@@ -1,0 +1,55 @@
+import { createHash } from 'node:crypto';
+import { quizSummary } from './catalog.js';
+
+export const inviteLifetime = 60 * 60 * 1000;
+const presenceLifetime = 60_000;
+
+// Reconstruct the simulated choices from the room and round, including after restart.
+// Demo players take no human seats and have no profile or leaderboard record.
+export function demoPlayers(room, quiz, scoredRounds, closed, time, duration) {
+  return ['Riya', 'Arjun'].map((name, i) => {
+    let score = 0;
+    for (const question of quiz.questions.slice(0, scoredRounds)) {
+      const seed = createHash('sha256').update([room.code, name, question.id].join('/')).digest();
+      const choice = seed[0] % 3 ? question.correctOptionId : question.options[seed[1] % question.options.length].id;
+      if (choice === question.correctOptionId) score++;
+    }
+    const elapsed = time - (Number(room.deadline_at) - duration);
+    return {
+      id: 'demo-' + name.toLowerCase(), name, isDemo: true, score,
+      hasAnswered: room.status === 'active' && (closed || elapsed >= 2500 + 2200 * i),
+    };
+  });
+}
+
+export function createMatchmaking(database, now, requireProfile) {
+  const roomSummary = `
+    SELECT r.code, r.quiz, r.status, host.name AS "creatorName",
+      (SELECT CAST(COUNT(*) AS INTEGER) FROM players WHERE code = r.code) AS "playerCount"
+    FROM rooms r JOIN players host ON host.code = r.code AND host.is_host = 1`;
+  const joinable = `r.status IN ('lobby', 'active')
+    AND (SELECT COUNT(*) FROM players WHERE code = r.code) < 8`;
+  const summaries = rows => rows.map(row => ({ ...row, quiz: quizSummary(JSON.parse(row.quiz)) }));
+
+  return {
+    publicRooms: () => database.transaction('read', async db => summaries(await db.all(
+      roomSummary + ` JOIN multiplayer_settings m ON m.code = r.code
+      WHERE m.public_until > ? AND ` + joinable + ' ORDER BY m.public_until DESC, r.code LIMIT 50', now(),
+    ))),
+    presence: (token, available) => database.transaction('write', async db => {
+      const profile = await requireProfile(db, token);
+      if (!available) {
+        await db.run('DELETE FROM global_presence WHERE profile_id = ?', profile.id);
+        return { invites: [] };
+      }
+      const time = now();
+      await db.run(`INSERT INTO global_presence VALUES (?, ?) ON CONFLICT(profile_id)
+        DO UPDATE SET expires_at = excluded.expires_at`, profile.id, time + presenceLifetime);
+      const rows = await db.all(roomSummary + ` JOIN room_invites i ON i.code = r.code
+        WHERE i.profile_id = ? AND i.expires_at > ? AND ` + joinable + `
+        AND NOT EXISTS (SELECT 1 FROM room_profiles WHERE code = r.code AND profile_id = i.profile_id)
+        ORDER BY i.expires_at DESC, r.code LIMIT 50`, profile.id, time);
+      return { invites: summaries(rows) };
+    }),
+  };
+}

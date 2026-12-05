@@ -10,6 +10,12 @@ const tables = [
   ['quiz_bests', ['profile_id', 'quiz_id', 'points']],
 ];
 
+const multiplayerTables = [
+  ['multiplayer_settings', ['code', 'demos', 'public_until', 'revealed_round']],
+  ['global_presence', ['profile_id', 'expires_at']],
+  ['room_invites', ['profile_id', 'code', 'expires_at']],
+];
+
 const filename = process.argv[2];
 const databaseUrl = process.env.DATABASE_URL?.trim();
 if (!filename || !databaseUrl) {
@@ -29,6 +35,9 @@ try {
   }
   await destination.init();
   source.exec('BEGIN');
+  for (const entry of multiplayerTables) {
+    if (source.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(entry[0])) tables.push(entry);
+  }
   const counts = await destination.transaction('write', async db => {
     const names = tables.map(([table]) => table).join(', ');
     await db.run('LOCK TABLE ' + names + ' IN ACCESS EXCLUSIVE MODE');

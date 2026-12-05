@@ -24,7 +24,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
     return {
       init() {
         db.exec('PRAGMA journal_mode = WAL;');
-        db.exec(schema.replace('deadline_at BIGINT', 'deadline_at INTEGER').replaceAll('\n);', '\n) STRICT;'));
+        db.exec(schema.replaceAll('BIGINT', 'INTEGER').replaceAll('\n);', '\n) STRICT;'));
       },
       transaction(mode, work) {
         const result = tail.then(async () => {
