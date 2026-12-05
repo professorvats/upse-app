@@ -1,0 +1,42 @@
+name: upsc-prep
+
+services:
+  api:
+    build: .
+    image: upsc-prep-api:${UPSC_API_REVISION:-local}
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 128
+    environment:
+      FRONTEND_ORIGINS: "${UPSC_FRONTEND_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081,http://127.0.0.1:8081}"
+    volumes:
+      - quiz-data:/data
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => { if (!r.ok) process.exitCode = 1; }).catch(() => { process.exitCode = 1; });"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.upsc-prep.entrypoints: websecure
+      traefik.http.routers.upsc-prep.rule: "Host(`${UPSC_API_HOST:?Set UPSC_API_HOST}`)"
+      traefik.http.routers.upsc-prep.tls.certresolver: letsencrypt
+      traefik.http.routers.upsc-prep.service: upsc-prep
+      traefik.http.services.upsc-prep.loadbalancer.server.port: "3000"
+
+volumes:
+  quiz-data:
+
+networks:
+  proxy:
+    name: dokploy-network
+    external: true
