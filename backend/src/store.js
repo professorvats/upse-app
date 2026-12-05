@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { publicQuestion, quizSummary } from './quizzes.js';
+import { quizSummary } from './catalog.js';
+import { publicQuestion } from './quizzes.js';
 
 const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const roundDuration = 30_000;
@@ -40,6 +41,23 @@ export function createStore(filename, now) {
       points INTEGER NOT NULL CHECK (points IN (0, 1)),
       PRIMARY KEY (player_id, round_index)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS profiles (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS room_profiles (
+      player_id TEXT PRIMARY KEY REFERENCES players(id),
+      code TEXT NOT NULL REFERENCES rooms(code),
+      profile_id TEXT NOT NULL REFERENCES profiles(id),
+      UNIQUE (code, profile_id)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS quiz_bests (
+      profile_id TEXT NOT NULL REFERENCES profiles(id),
+      quiz_id TEXT NOT NULL,
+      points INTEGER NOT NULL CHECK (points >= 0),
+      PRIMARY KEY (quiz_id, profile_id)
+    ) STRICT;
   `);
 
   const getRoom = db.prepare('SELECT * FROM rooms WHERE code = ?');
@@ -62,6 +80,33 @@ export function createStore(filename, now) {
   const listAnswers = db.prepare('SELECT round_index, option_id FROM answers WHERE player_id = ?');
   const startRound = db.prepare("UPDATE rooms SET status = 'active', round_index = ?, deadline_at = ? WHERE code = ?");
   const finishRoom = db.prepare("UPDATE rooms SET status = 'finished', deadline_at = NULL WHERE code = ?");
+  const addProfile = db.prepare('INSERT INTO profiles (id, name, token_hash) VALUES (?, ?, ?)');
+  const getProfile = db.prepare('SELECT id FROM profiles WHERE token_hash = ?');
+  const linkProfile = db.prepare(`
+    INSERT INTO room_profiles (player_id, code, profile_id) VALUES (?, ?, ?)
+    ON CONFLICT (code, profile_id) DO NOTHING
+  `);
+  const recordBestScores = db.prepare(`
+    INSERT INTO quiz_bests (profile_id, quiz_id, points)
+    SELECT rp.profile_id, ?, SUM(a.points)
+    FROM room_profiles AS rp JOIN answers AS a ON a.player_id = rp.player_id
+    WHERE rp.code = ?
+    GROUP BY rp.profile_id
+    ON CONFLICT (quiz_id, profile_id) DO UPDATE SET points = excluded.points
+    WHERE excluded.points > quiz_bests.points
+  `);
+  const rankPlayers = db.prepare(`
+    WITH totals AS (
+      SELECT profile_id AS playerId, SUM(points) AS score, COUNT(*) AS quizzesCompleted
+      FROM quiz_bests
+      WHERE quiz_id IN (SELECT value FROM json_each(?))
+      GROUP BY profile_id
+    )
+    SELECT RANK() OVER (ORDER BY score DESC) AS rank, playerId, name, score, quizzesCompleted
+    FROM totals JOIN profiles ON profiles.id = totals.playerId
+    ORDER BY score DESC, name COLLATE NOCASE, playerId
+    LIMIT 50
+  `);
 
   function transaction(operation, mode = 'IMMEDIATE') {
     db.exec(`BEGIN ${mode}`);
@@ -112,6 +157,11 @@ export function createStore(filename, now) {
       question: active ? publicQuestion(current, room.round_index) : null,
       roundClosed: closed,
       reveal: closed ? { correctOptionId: current.correctOptionId, explanation: current.explanation } : null,
+      result: choices && {
+        score: players.find(row => row.id === player.id).score,
+        maxScore: quiz.questions.length,
+        answeredCount: choices.size,
+      },
       review: choices && quiz.questions.map((item, index) => ({
         ...publicQuestion(item, index),
         correctOptionId: item.correctOptionId,
@@ -121,10 +171,17 @@ export function createStore(filename, now) {
     };
   }
 
-  function issueGuest(code, name, isHost) {
+  function issueGuest(code, { name, profileToken }, isHost) {
     const token = randomBytes(32).toString('base64url');
     const id = randomUUID();
     addPlayer.run(id, code, name.trim(), Number(isHost), tokenHash(token));
+    if (profileToken) {
+      const profile = getProfile.get(tokenHash(profileToken));
+      if (!profile) fail(401, 'A valid profile token is required.');
+      if (!linkProfile.run(id, code, profile.id).changes) {
+        fail(409, 'This profile is already in the room.');
+      }
+    }
     return { token, room: state(getRoom.get(code), { id, is_host: isHost }, now()) };
   }
 
@@ -141,24 +198,34 @@ export function createStore(filename, now) {
 
   function currentQuestion(room, questionId) {
     if (room.status !== 'active') fail(409, 'There is no active round.');
-    const current = JSON.parse(room.quiz).questions[room.round_index];
+    const quiz = JSON.parse(room.quiz);
+    const current = quiz.questions[room.round_index];
     if (questionId !== current.id) fail(409, 'This request is for a different round.');
-    return current;
+    return { quiz, current };
   }
 
   return {
     close: () => db.close(),
-    createRoom(quiz, { name, mode }) {
+    createProfile(name) {
+      const profile = { id: randomUUID(), name: name.trim() };
+      const token = randomBytes(32).toString('base64url');
+      addProfile.run(profile.id, profile.name, tokenHash(token));
+      return { profile, token };
+    },
+    leaderboard(quizIds) {
+      return rankPlayers.all(JSON.stringify(quizIds));
+    },
+    createRoom(quiz, player) {
       if (!quiz) fail(404, 'Quiz not found.');
       return transaction(() => {
         for (let attempt = 0; attempt < 10; attempt++) {
           const code = Array.from({ length: 6 }, () => roomAlphabet[randomInt(roomAlphabet.length)]).join('');
-          if (addRoom.run(code, mode, JSON.stringify(quiz)).changes) return issueGuest(code, name, true);
+          if (addRoom.run(code, player.mode, JSON.stringify(quiz)).changes) return issueGuest(code, player, true);
         }
         fail(503, 'Could not create a room. Try again.');
       });
     },
-    join(code, name) {
+    join(code, player) {
       return transaction(() => {
         const room = getRoom.get(code);
         if (!room) fail(404, 'Room not found.');
@@ -166,7 +233,7 @@ export function createStore(filename, now) {
           fail(409, 'This room is closed to new players.');
         }
         if (countPlayers.get(code).count >= 8) fail(409, 'This room is full.');
-        return issueGuest(code, name, false);
+        return issueGuest(code, player, false);
       });
     },
     read(code, token) {
@@ -184,7 +251,7 @@ export function createStore(filename, now) {
     },
     answer(code, token, { questionId, optionId }) {
       return roomAction(code, token, (room, player, time) => {
-        const current = currentQuestion(room, questionId);
+        const { current } = currentQuestion(room, questionId);
         const previous = getAnswer.get(player.id, room.round_index);
         if (previous?.option_id === optionId) return;
         if (previous) fail(409, 'Your answer has already been submitted.');
@@ -196,11 +263,12 @@ export function createStore(filename, now) {
     advance(code, token, questionId) {
       return roomAction(code, token, (room, player, time) => {
         if (!player.is_host) fail(403, 'Only the host can advance the quiz.');
-        currentQuestion(room, questionId);
+        const { quiz } = currentQuestion(room, questionId);
         if (!roundClosed(room, time)) fail(409, 'The round is still open.');
         const next = room.round_index + 1;
-        if (next === JSON.parse(room.quiz).questions.length) {
+        if (next === quiz.questions.length) {
           finishRoom.run(code);
+          recordBestScores.run(quiz.id, code);
           return;
         }
         startRound.run(next, time + roundDuration, code);

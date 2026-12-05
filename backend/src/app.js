@@ -1,11 +1,12 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
+import { quizSummary, subjects, topics } from './catalog.js';
 import { createStore } from './store.js';
-import { quizzes, quizSummary } from './quizzes.js';
+import { quizzes } from './quizzes.js';
 
-function object(properties) {
-  return { type: 'object', required: Object.keys(properties), additionalProperties: false, properties };
+function object(properties, required = Object.keys(properties)) {
+  return { type: 'object', required, additionalProperties: false, properties };
 }
 
 const name = { type: 'string', maxLength: 32, pattern: '\\S' };
@@ -13,6 +14,9 @@ const identifier = { type: 'string', pattern: '^[a-z0-9-]{1,64}$' };
 const params = object({ code: { type: 'string', pattern: '^[A-HJ-NP-Za-hj-np-z2-9]{6}$' } });
 const questionBody = { questionId: identifier };
 const admissionLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } };
+const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } };
+const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier }, []);
+const catalog = quizzes.map(quizSummary);
 
 const localhostOrigins = [
   'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000',
@@ -42,9 +46,58 @@ export function buildApp({ filename = ':memory:', now = Date.now, origins = loca
 
   app.get('/health', async () => ({ status: 'ok' }));
   app.register(async function quizApi(api) {
-    api.get('/quizzes', async () => ({ quizzes: quizzes.map(quizSummary) }));
+    api.get('/subjects', async () => ({
+      subjects: subjects.map(subject => ({
+        ...subject, topicCount: topics.filter(topic => topic.subjectId === subject.id).length,
+      })),
+    }));
+    api.get('/subjects/:subjectId/topics', { schema: { params: object({ subjectId: identifier }) } }, async (request, reply) => {
+      const { subjectId } = request.params;
+      if (!subjects.some(subject => subject.id === subjectId)) return reply.code(404).send({ message: 'Subject not found.' });
+      return {
+        topics: topics.filter(topic => topic.subjectId === subjectId).map(topic => ({
+          ...topic, quizCount: catalog.filter(quiz => quiz.topicId === topic.id).length,
+        })),
+      };
+    });
+    api.get('/topics/:topicId/quizzes', { schema: { params: object({ topicId: identifier }) } }, async (request, reply) => {
+      const { topicId } = request.params;
+      if (!topics.some(topic => topic.id === topicId)) return reply.code(404).send({ message: 'Topic not found.' });
+      return { quizzes: catalog.filter(quiz => quiz.topicId === topicId) };
+    });
+    api.get('/quizzes', async () => ({ quizzes: catalog }));
+    api.get('/quizzes/:quizId', { schema: { params: object({ quizId: identifier }) } }, async (request, reply) => {
+      const quiz = catalog.find(item => item.id === request.params.quizId);
+      if (!quiz) return reply.code(404).send({ message: 'Quiz not found.' });
+      return { quiz };
+    });
+    api.get('/leaderboard', { schema: { querystring: scopeSchema } }, async (request, reply) => {
+      const { subjectId, topicId, quizId } = request.query;
+      if (
+        (subjectId && !subjects.some(subject => subject.id === subjectId)) ||
+        (topicId && !topics.some(topic => topic.id === topicId)) ||
+        (quizId && !catalog.some(quiz => quiz.id === quizId))
+      ) {
+        return reply.code(404).send({ message: 'Leaderboard scope not found.' });
+      }
+      const quizIds = catalog.filter(quiz => (
+        (!subjectId || quiz.subjectId === subjectId) &&
+        (!topicId || quiz.topicId === topicId) &&
+        (!quizId || quiz.id === quizId)
+      )).map(quiz => quiz.id);
+      return { scope: request.query, entries: store.leaderboard(quizIds) };
+    });
+    api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
+      return reply.code(201).send(store.createProfile(request.body.name));
+    });
     api.post('/rooms', {
-      schema: { body: object({ quizId: identifier, name, mode: { type: 'string', enum: ['solo', 'multiplayer'] } }) },
+      schema: {
+        body: object({
+          quizId: identifier,
+          mode: { type: 'string', enum: ['solo', 'multiplayer'] },
+          ...playerBody,
+        }, ['quizId', 'mode', 'name']),
+      },
       config: admissionLimit,
     }, async (request, reply) => {
       const quiz = quizzes.find(item => item.id === request.body.quizId);
@@ -52,9 +105,9 @@ export function buildApp({ filename = ':memory:', now = Date.now, origins = loca
     });
 
     api.post('/rooms/:code/join', {
-      schema: { params, body: object({ name }) }, config: admissionLimit,
+      schema: { params, body: object(playerBody, ['name']) }, config: admissionLimit,
     }, async (request, reply) => {
-      return reply.code(201).send(store.join(request.params.code.toUpperCase(), request.body.name));
+      return reply.code(201).send(store.join(request.params.code.toUpperCase(), request.body));
     });
 
     api.register(async function roomApi(room) {
