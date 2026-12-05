@@ -2,6 +2,19 @@
 
 Build the client in this directory on `codex/frontend`. The [quiz API contract](../docs/quiz-api.md) describes the screens and requests needed for solo practice and multiplayer.
 
+## Run it
+
+React 18, Vite 5 and TypeScript. From this directory:
+
+```sh
+npm install
+npm run dev
+```
+
+The app opens at `http://localhost:5173` and talks to the hosted API by default. Set `VITE_API_BASE` in `.env.local` to point it elsewhere (see `.env.example`). `npm run build` typechecks and builds to `dist/`.
+
+To test multiplayer on one machine, open the room in a second tab or browser profile: each tab keeps its own guest token.
+
 ## Hosted API
 
 Use `https://upsc-prep.2.24.61.239.nip.io/api/v1` as your API base URL. The backend runs on the VPS. Check availability at the [health endpoint](https://upsc-prep.2.24.61.239.nip.io/health).
