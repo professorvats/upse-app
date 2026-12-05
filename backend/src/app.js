@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { quizSummary, subjects, topics } from './catalog.js';
+import { createDatabase } from './database.js';
 import { createStore } from './store.js';
 import { quizzes } from './quizzes.js';
 
@@ -22,14 +23,20 @@ const localhostOrigins = [
   'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000',
 ];
 
-export function buildApp({ filename = ':memory:', now = Date.now, origins = localhostOrigins, logger = false } = {}) {
+export function buildApp({
+  filename = ':memory:', databaseUrl, now = Date.now, origins = localhostOrigins, logger = false,
+} = {}) {
   const app = Fastify({
     logger,
     bodyLimit: 4096,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
-  const store = createStore(filename, now);
-  app.addHook('onClose', () => store.close());
+  const database = createDatabase({
+    filename, databaseUrl, onError: error => app.log.warn({ code: error.code }, 'Database connection closed'),
+  });
+  const store = createStore(database, now);
+  app.addHook('onReady', async () => database.init());
+  app.addHook('onClose', async () => database.close());
   app.register(cors, { origin: origins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.register(rateLimit, { global: false });
   app.addHook('onRequest', async (_request, reply) => {
@@ -85,10 +92,10 @@ export function buildApp({ filename = ':memory:', now = Date.now, origins = loca
         (!topicId || quiz.topicId === topicId) &&
         (!quizId || quiz.id === quizId)
       )).map(quiz => quiz.id);
-      return { scope: request.query, entries: store.leaderboard(quizIds) };
+      return { scope: request.query, entries: await store.leaderboard(quizIds) };
     });
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
-      return reply.code(201).send(store.createProfile(request.body.name));
+      return reply.code(201).send(await store.createProfile(request.body.name));
     });
     api.post('/rooms', {
       schema: {
@@ -101,13 +108,13 @@ export function buildApp({ filename = ':memory:', now = Date.now, origins = loca
       config: admissionLimit,
     }, async (request, reply) => {
       const quiz = quizzes.find(item => item.id === request.body.quizId);
-      return reply.code(201).send(store.createRoom(quiz, request.body));
+      return reply.code(201).send(await store.createRoom(quiz, request.body));
     });
 
     api.post('/rooms/:code/join', {
       schema: { params, body: object(playerBody, ['name']) }, config: admissionLimit,
     }, async (request, reply) => {
-      return reply.code(201).send(store.join(request.params.code.toUpperCase(), request.body));
+      return reply.code(201).send(await store.join(request.params.code.toUpperCase(), request.body));
     });
 
     api.register(async function roomApi(room) {
