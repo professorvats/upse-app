@@ -48,7 +48,15 @@ export async function request<T>(path: string, init: { method?: string; body?: u
   return data as T;
 }
 
+export interface GlobalPlayer extends Profile { invited: boolean }
+export interface GlobalRoom { code: string; quiz: QuizSummary; creatorName: string }
 export const api = {
+  presence: (token: string, available: boolean) =>
+    request<{ invites: GlobalRoom[] }>('/global/presence', { method: 'POST', token, body: { available } }).then(r => r.invites),
+  globalPlayers: (code: string, token: string) =>
+    request<{ players: GlobalPlayer[] }>(`/rooms/${code}/global-players`, { token }).then(r => r.players),
+  invite: (code: string, token: string, profileId: string) =>
+    request(`/rooms/${code}/invites`, { method: 'POST', token, body: { profileId } }),
   subjects: () => request<{ subjects: Subject[] }>('/subjects').then(r => r.subjects),
   topics: (subjectId: string) =>
     request<{ topics: Topic[] }>(`/subjects/${encodeURIComponent(subjectId)}/topics`).then(r => r.topics),

@@ -1,3 +1,4 @@
+import { InvitePanel } from '../components/GlobalInvites';
 import { useState, type ReactNode } from 'react';
 import type { Room as RoomState, RoomPlayer } from '../rooms';
 import { href, inviteLink } from '../router';
@@ -45,8 +46,14 @@ function InRoom({ code, token }: { code: string; token: string }) {
     );
   }
 
+  if (!room.you.attempt) return <Shell><section className="card">
+    <h1>This room uses the earlier live quiz format</h1>
+    <a className="btn btn--primary" href={href.quiz(room.quiz.id)}>Start a self-paced room</a>
+  </section></Shell>;
+
   const banner = (
     <>
+      {room.you.isCreator && room.status === 'open' && <InvitePanel code={code} token={token} />}
       {game.offline && <Alert tone="warn">Connection lost. Reconnecting…</Alert>}
       {game.actionError && <Alert onClose={game.clearActionError}>{game.actionError}</Alert>}
     </>
@@ -131,6 +138,7 @@ export function PlayerStatusList({ room }: { room: RoomState }) {
         <li key={p.id} className="li">
           <Avatar id={p.id} name={p.name} />
           <span className="li__name">{p.name}{p.id === room.you.id && ' (you)'}</span>
+          {p.isDemo && <span className="badge badge--neutral">Practice</span>}
           {p.isCreator && <span className="badge badge--dark">Creator</span>}
           {p.attempt === 'finished' && <span className="badge badge--success"><Icon name="check" size={12} strokeWidth={2.5} />Finished</span>}
           {p.attempt === 'playing' && <span className="badge badge--accent">Playing</span>}

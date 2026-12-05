@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, ApiError, type ProfileSession } from './api';
+import { api, type ProfileSession } from './api';
 import { loadProfile, saveProfile } from './session';
 import { Alert, Avatar } from './components/ui';
 
@@ -20,7 +20,7 @@ export function useProfile() {
 }
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState(loadProfile);
+  const [profile, setProfile] = useState(() => { const saved = loadProfile(); return saved?.token ? saved : null; });
   const [asking, setAsking] = useState(false);
   const pending = useRef<{ resolve: (p: ProfileSession) => void; reject: (e: Error) => void } | null>(null);
 
@@ -69,13 +69,8 @@ function NameDialog({ current, onDone }: { current: string; onDone: (p: ProfileS
     try {
       onDone(await api.createProfile(clean));
     } catch (err) {
-      // Offline or the profile service is down: keep playing with a local-only name.
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
-        setError(err.message);
-        setBusy(false);
-        return;
-      }
-      onDone({ profile: { id: `local-${Date.now().toString(36)}`, name: clean }, token: '' });
+      setError(err instanceof Error ? err.message : 'Could not save your profile. Try again.');
+      setBusy(false);
     }
   }
 

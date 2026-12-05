@@ -12,6 +12,7 @@ const durationLabel: Record<DurationHours, string> = { 1: '1 hour', 24: '24 hour
 export function QuizPage({ quizId }: { quizId: string }) {
   const [quiz, setQuiz] = useState<QuizSummary | null | undefined>(undefined);
   const [visibility, setVisibility] = useState<Visibility>('private');
+  const [demos, setDemos] = useState(true);
   const [hours, setHours] = useState<DurationHours>(24);
   const open = usePublicRooms({ quizId });
   const actions = useRoomActions();
@@ -88,8 +89,9 @@ export function QuizPage({ quizId }: { quizId: string }) {
               </div>
             </fieldset>
 
+            <label><input type="checkbox" checked={demos} onChange={e => setDemos(e.target.checked)} /> Include Riya and Arjun as practice opponents</label>
             <button className="btn btn--primary btn--lg btn--block push-bottom" disabled={!quiz || actions.busy !== null}
-              onClick={() => actions.create(quizId, hours, visibility)}>
+              onClick={() => actions.create(quizId, hours, visibility, demos)}>
               {actions.busy === 'create' ? 'Creating…' : <>Create room<Icon name="arrowRight" /></>}
             </button>
           </section>

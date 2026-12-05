@@ -35,9 +35,9 @@ export function useRoomActions() {
       const profile = await requireProfile();
       return (await rooms()).join(code, profile);
     }),
-    create: (quizId: string, hours: DurationHours, visibility: Visibility) => go('create', async () => {
+    create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean) => go('create', async () => {
       const profile = await requireProfile();
-      return (await rooms()).create(quizId, profile, hours, visibility);
+      return (await rooms()).create(quizId, profile, hours, visibility, demos);
     }),
   };
 }

@@ -1,3 +1,4 @@
+import { GlobalLobby } from '../components/GlobalInvites';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, type QuizSummary, type Subject, type Topic } from '../api';
 import { ROOM_CODE } from '../rooms';
@@ -107,6 +108,7 @@ export function Home() {
         </div>
 
         <aside className="col-side">
+          <GlobalLobby />
           <JoinCard busy={actions.busy} onJoin={actions.join} />
           <Leaderboard subjectId={subject || undefined} topicId={topic || undefined} />
         </aside>

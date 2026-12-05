@@ -43,7 +43,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
         <h1 className="display">{headline}</h1>
         <p className="sub">
           {room.quiz.title} · {others === 0 ? 'First to finish in this room' : `${standings.finished.length} finished`}
-          {' · '}{closed ? 'Room closed, final standings' : closesIn(room.closesAt, game.serverNow())}
+          {' · '}{closed ? (standings.playing.length ? 'Room closed to new starts' : 'Room closed, final standings') : closesIn(room.closesAt, game.serverNow())}
         </p>
       </section>
 
@@ -62,7 +62,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
                 <li key={s.playerId} className={`li li--lg${you ? ' li--you' : ' li--white'}`} style={{ flexWrap: 'nowrap' }}>
                   <span className="rank">{s.rank}</span>
                   <Avatar id={s.playerId} name={s.name} large />
-                  <span className="li__name" style={{ fontSize: 15 }}>{s.name}{you && ' (you)'}</span>
+                  <span className="li__name" style={{ fontSize: 15 }}>{s.name}{you && ' (you)'}{s.isDemo && ' (practice)'}</span>
                   <span className="small time">{seconds(s.totalTimeMs)}</span>
                   <div className="bar" aria-hidden="true"><div className="bar__fill" style={{ width: `${(s.score / Math.max(result.maxScore, 1)) * 100}%` }} /></div>
                   <span className="score" aria-label={`${s.score} points`}>{s.score}</span>
