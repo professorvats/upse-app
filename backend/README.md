@@ -21,7 +21,7 @@ The VPS deployment uses [compose.yaml](compose.yaml), on the existing Traefik ne
 
 ```sh
 export UPSC_API_HOST=upsc-prep.2.24.61.239.nip.io
-export UPSC_API_REVISION=<git-revision>
+export UPSC_API_REVISION=your-git-revision
 docker compose up -d --build --wait
 ```
 
