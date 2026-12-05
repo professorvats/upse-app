@@ -58,7 +58,7 @@ test('PostgreSQL imports an active ranked room and records one score from concur
   ], { env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' });
   assert.deepEqual(JSON.parse(output), {
     rooms: 1, players: 1, answers: 0, profiles: 1, room_profiles: 1, quiz_bests: 0,
-    challenges: 0, attempts: 0, multiplayer_settings: 0, global_presence: 0, room_invites: 0,
+    challenges: 0, attempts: 0, multiplayer_settings: 0, global_presence: 0, room_invites: 0, practice_invites: 0,
   });
 
   const postgres = buildApp({ databaseUrl });

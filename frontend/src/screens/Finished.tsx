@@ -25,7 +25,11 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
   const missed = review.filter(r => r.selectedOptionId !== r.correctOptionId);
   const accuracy = result.maxScore ? Math.round((result.score / result.maxScore) * 100) : 0;
   const closed = room.status === 'closed';
-  const waiting = standings.playing.length + standings.notStarted.length;
+  const pending = [
+    ...standings.playing.map(p => ({ id: p.playerId, name: p.name, status: `Playing · Q${p.questionNumber}` })),
+    ...standings.notStarted.map(p => ({ id: p.playerId, name: p.name, status: closed ? 'Did not start' : 'Waiting to start' })),
+    ...(standings.invited ?? []).map(p => ({ id: p.profileId, name: p.name, status: 'Invited · Waiting to join' })),
+  ];
 
   const headline = others === 0 ? `You scored ${result.score} of ${result.maxScore}`
     : mine?.rank === 1 ? `You’re 1st with ${result.score} of ${result.maxScore}`
@@ -105,7 +109,7 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
           {room.mode !== 'solo' && <section className="card" style={{ gap: 16 }}>
             <div className="spread">
               <h2 className="card__title">Room standings</h2>
-              {!closed && waiting > 0 && <span className="badge badge--neutral"><span className="dot" />Updates live</span>}
+              {(!closed || standings.playing.length > 0) && <span className="badge badge--neutral"><span className="dot" />Updates live</span>}
             </div>
             <ol className="list">
               {standings.finished.map(s => {
@@ -122,18 +126,21 @@ export function Finished({ room, game, banner }: { room: Room; game: RoomGame; b
                 );
               })}
             </ol>
-            {waiting > 0 && (
-              <div className="waiting">
-                {standings.playing.map(p => (
-                  <span key={p.playerId} className="badge badge--accent">{p.name} · question {p.questionNumber}</span>
+            {pending.length > 0 && (
+              <ul className="list" aria-label="Unranked players">
+                {pending.map(p => (
+                  <li key={p.id} className="li">
+                    <Avatar id={p.id} name={p.name} />
+                    <span className="li__name">{p.name}</span>
+                    <span className="badge badge--neutral">{p.status}</span>
+                  </li>
                 ))}
-                {standings.notStarted.map(p => (
-                  <span key={p.playerId} className="badge badge--neutral" style={{ color: 'var(--ink-muted)' }}>{p.name} · not started</span>
-                ))}
-              </div>
+              </ul>
             )}
-            {others === 0 && waiting === 0 && (
-              <p className="sub">Nobody else has played yet. Share the room and see how others do.</p>
+            {!closed && others === 0 && pending.length === 0 && (
+              <div className="standings-opening">
+                <Icon name="users" /><span>Waiting for other players</span>
+              </div>
             )}
           </section>}
         </aside>

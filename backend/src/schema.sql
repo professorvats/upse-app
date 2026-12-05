@@ -72,3 +72,10 @@ CREATE TABLE IF NOT EXISTS attempts (
   finished_at BIGINT,
   total_ms INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS practice_invites (
+  code TEXT NOT NULL REFERENCES challenges(code),
+  demo_id TEXT NOT NULL,
+  joins_at BIGINT NOT NULL,
+  starts_at BIGINT,
+  PRIMARY KEY (code, demo_id)
+);

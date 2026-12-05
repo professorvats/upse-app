@@ -1,7 +1,8 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { quizSummary } from './catalog.js';
 import { publicQuestion, quizzes } from './quizzes.js';
-import { demoPlayers } from './multiplayer.js';
+import { practiceNames, practiceId } from './demo-leaderboard.js';
+import { demoPlayers, practiceScore } from './multiplayer.js';
 
 // An unconfigured room can receive invitations and participants before it has questions.
 export const unselectedQuiz = { id: '', title: 'Quiz room', subject: '', questions: [] };
@@ -50,15 +51,45 @@ export async function challengeState(db, room, player, time) {
   const choices = new Map(answers.map(a => [a.round_index, a.option_id]));
   const question = quiz.questions[mine.round_index];
   const selected = choices.get(mine.round_index) ?? null;
+  const open = time < Number(settings.closes_at);
+  let invited = [];
+  if (finished && open && mine.is_host && room.mode === 'multiplayer') {
+    invited = await db.all(`SELECT p.id AS "profileId", p.name FROM room_invites i
+      JOIN profiles p ON p.id=i.profile_id
+      WHERE i.code=? AND i.expires_at>? AND NOT EXISTS (
+        SELECT 1 FROM room_profiles rp WHERE rp.code=i.code AND rp.profile_id=i.profile_id
+      ) ORDER BY p.name, p.id`, room.code, time);
+  }
   if (settings.demos && quiz.id) {
     for (const [i, demo] of demoPlayers(room, quiz, quiz.questions.length, true, time, duration).entries()) {
       rows.push({ ...demo, finished_at: settings.created_at, total_ms: (8+i*3)*1000*quiz.questions.length });
     }
   }
+  if (room.mode === 'multiplayer') {
+    const requests = await db.all('SELECT * FROM practice_invites WHERE code=? ORDER BY joins_at, demo_id', room.code);
+    for (const request of requests) {
+      const name = practiceNames.find(n => practiceId(n) === request.demo_id);
+      if (!name || rows.some(r => r.id === request.demo_id)) continue;
+      const joinedAt = Number(request.joins_at);
+      if (joinedAt >= Number(settings.closes_at)) continue;
+      if (joinedAt > time) {
+        if (finished && mine.is_host && open) invited.push({ profileId: request.demo_id, name });
+        continue;
+      }
+      const stepMs = (8 + practiceNames.indexOf(name)) * 1000;
+      const start = request.starts_at === null ? null : Number(request.starts_at);
+      const rounds = start === null ? 0 : Math.min(quiz.questions.length, Math.floor((time - start) / stepMs));
+      const score = practiceScore(room.code, name, quiz.questions.slice(0, rounds));
+      const done = start !== null && rounds === quiz.questions.length;
+      rows.push({ id: request.demo_id, name, isDemo: true, score, round_index: rounds, total_ms: rounds * stepMs,
+        deadline_at: start === null ? null : start + (rounds + 1) * stepMs,
+        finished_at: done ? start + rounds * stepMs : null });
+    }
+  }
   return {
     code: room.code, mode: room.mode, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
     durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,
-    status: time < Number(settings.closes_at) ? 'open' : 'closed', closesAt: Number(settings.closes_at),
+    status: open ? 'open' : 'closed', closesAt: Number(settings.closes_at),
     serverTime: time, creatorName: rows.find(r => r.is_host).name,
     you: { id: player.id, isCreator: Boolean(mine.is_host), attempt, selectedOptionId: playing ? selected : null },
     players: rows.map(r => ({ id: r.id, name: r.name, isCreator: Boolean(r.is_host), attempt: stage(r), isDemo: Boolean(r.isDemo) })),
@@ -69,7 +100,7 @@ export async function challengeState(db, room, player, time) {
     result: finished ? { score: mine.score, maxScore: quiz.questions.length, answeredCount: answers.length } : null,
     review: finished ? quiz.questions.map((q, i) => ({ ...publicQuestion(q, i), correctOptionId: q.correctOptionId,
       explanation: q.explanation, selectedOptionId: choices.get(i) ?? null })) : null,
-    standings: finished ? standings(rows) : null,
+    standings: finished ? { ...standings(rows), invited } : null,
   };
 }
 
@@ -131,6 +162,10 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
     if (stage(a) !== 'notStarted') return;
     if (!open) fail(409, 'This room is closed.');
     await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + duration, player.id);
+    if (room.mode === 'multiplayer') {
+      await db.run(`UPDATE practice_invites SET starts_at=CASE WHEN joins_at>? THEN joins_at ELSE ? END
+        WHERE code=? AND starts_at IS NULL`, time, time, room.code);
+    }
     return;
   }
   const q = quiz.questions[a.round_index];

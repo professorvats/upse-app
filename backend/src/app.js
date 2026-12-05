@@ -1,4 +1,4 @@
-import { withDemoScores } from './demo-leaderboard.js';
+import { practiceNames, practiceId, withDemoScores } from './demo-leaderboard.js';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
@@ -160,7 +160,7 @@ export function buildApp({
         players: await store.globalPlayers(request.roomCode, request.playerToken),
       }));
       room.post('/invites', {
-        schema: { params, body: object({ profileId: { type: 'string', format: 'uuid' } }) }, config: admissionLimit,
+        schema: { params, body: object({ profileId: { anyOf: [{ type: 'string', format: 'uuid' }, { enum: practiceNames.map(practiceId) }] } }) }, config: admissionLimit,
       }, request => store.invite(request.roomCode, request.playerToken, request.body.profileId));
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);

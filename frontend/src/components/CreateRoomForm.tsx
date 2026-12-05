@@ -10,7 +10,6 @@ export function CreateRoomForm({ quizId, actions }: {
   actions: ReturnType<typeof useRoomActions>;
 }) {
   const [visibility, setVisibility] = useState<Visibility>('private');
-  const [demos, setDemos] = useState(false);
   const [hours, setHours] = useState<DurationHours>(24);
   return (
     <section className="card card--hero" style={{ gap: 20 }}>
@@ -37,9 +36,8 @@ export function CreateRoomForm({ quizId, actions }: {
           </div>
         </fieldset>
 
-        <label><input type="checkbox" checked={demos} onChange={e => setDemos(e.target.checked)} /> Include Riya and Arjun as practice opponents</label>
       <button className="btn btn--primary btn--block" disabled={!quizId || actions.busy !== null}
-        onClick={() => quizId && actions.create(quizId, hours, visibility, demos)}>
+        onClick={() => quizId && actions.create(quizId, hours, visibility, false)}>
         {actions.busy === 'create' ? 'Creating…' : <>Create room<Icon name="arrowRight" /></>}
       </button>
     </section>

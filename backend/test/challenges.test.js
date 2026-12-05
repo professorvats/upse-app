@@ -44,12 +44,28 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual((await call('GET', '/rooms/public?pace=self')).rooms, []);
     const earlyGuest = await call('POST', draftPath + '/join', { status: 201, body: { profileToken: b.token } });
     for (const token of [draft.token, earlyGuest.token]) await call('POST', draftPath + '/start', { token, status: 409 });
+    const directory = () => call('GET', draftPath + '/global-players', { token: draft.token });
+    const demos = (await directory()).players.filter(p => p.isDemo);
+    assert.equal(demos.length, 6);
+    const riya = demos.find(p => p.name === 'Riya');
+    const inviteRiya = () => call('POST', draftPath + '/invites', { token: draft.token, body: { profileId: riya.id } });
+    await inviteRiya();
+    time += 1500;
+    await inviteRiya();
+    assert.equal((await directory()).players.find(p => p.id === riya.id).joined, false);
+    time += 1500;
+    assert.equal((await directory()).players.find(p => p.id === riya.id).joined, true);
+    const readRiya = async () => (await call('GET', draftPath, { token: earlyGuest.token })).players.filter(p => p.id === riya.id);
+    assert.deepEqual((await readRiya()).map(p => p.attempt), ['notStarted']);
     await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: 'indian-geography' } });
     const reset = await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: '' } });
     assert.equal(reset.quiz.questionCount, 0);
     await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: 'indian-geography' } });
     assert.equal((await call('POST', draftPath + '/start', { token: earlyGuest.token })).quiz.id, 'indian-geography');
     await call('PATCH', draftPath, { token: draft.token, body: { visibility: 'private', quizId: '' }, status: 409 });
+    assert.deepEqual((await readRiya()).map(p => p.attempt), ['playing']);
+    time += 60000;
+    assert.deepEqual((await readRiya()).map(p => p.attempt), ['finished']);
     await call('POST', draftPath + '/close', { token: draft.token });
     const host = await call('POST', '/rooms', { status: 201, body: { quizId: 'indian-polity',
       profileToken: a.token, visibility: 'private', durationHours: 1 } });
@@ -108,8 +124,8 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual(room.standings.notStarted.map(p => p.name), ['Ananya S']);
     assert.deepEqual((await call('GET', '/leaderboard')).entries.map(e => e.name), ['Meera']);
     const mixed = (await call('GET', '/leaderboard?quizId=indian-polity&includeDemo=true')).entries;
-    assert.equal(mixed.filter(e => e.isDemo).length, 4);
-    assert.deepEqual(mixed.map(e => e.rank), [1, 1, 3, 3, 5]);
+    assert.equal(mixed.filter(e => e.isDemo).length, 6);
+    assert.deepEqual(mixed.map(e => e.rank), [1, 1, 3, 3, 5, 5, 7]);
     assert.equal(mixed.find(e => e.playerId === b.profile.id).score, 4);
     const listed = (await call('GET', pub)).rooms[0];
     assert.equal(listed.finishedCount, 1);
@@ -150,5 +166,28 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     }
     assert.equal(fast.you.attempt, 'finished');
     assert.deepEqual(fast.result, { score: 3, maxScore: 4, answeredCount: 3 });
+
+    const waitingRoom = await call('POST', '/rooms', { status: 201, body: {
+      quizId: 'indian-polity', profileToken: a.token, visibility: 'private', durationHours: 24,
+    } });
+    const waitingPath = '/rooms/' + waitingRoom.room.code;
+    const token = waitingRoom.token;
+    let hostView = await call('POST', waitingPath + '/start', { token });
+    while (hostView.question) {
+      const { id, options } = hostView.question;
+      hostView = await call('POST', waitingPath + '/answers', { token,
+        body: { questionId: id, optionId: options[0].id, autoAdvance: true } });
+    }
+    const board = async () => (await call('GET', waitingPath, { token })).standings;
+    assert.deepEqual((await board()).invited, []);
+    await online();
+    await call('POST', waitingPath + '/invites', { token, body: { profileId: b.profile.id } });
+    assert.deepEqual((await board()).invited, [{ profileId: b.profile.id, name: 'Meera' }]);
+    const arrival = await call('POST', waitingPath + '/join', { status: 201, body: { profileToken: b.token } });
+    const joinedBoard = await board();
+    assert.deepEqual(joinedBoard.invited, []);
+    assert.deepEqual(joinedBoard.notStarted.map(p => p.name), ['Meera']);
+    await call('POST', waitingPath + '/start', { token: arrival.token });
+    assert.deepEqual((await board()).playing.map(p => p.name), ['Meera']);
   });
 }

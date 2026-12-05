@@ -48,7 +48,7 @@ export async function request<T>(path: string, init: { method?: string; body?: u
   return data as T;
 }
 
-export interface GlobalPlayer extends Profile { invited: boolean }
+export interface GlobalPlayer extends Profile { invited: boolean; isDemo?: boolean; joined?: boolean }
 export interface GlobalRoom { code: string; quiz: QuizSummary; creatorName: string }
 export const api = {
   presence: (token: string, available: boolean) =>

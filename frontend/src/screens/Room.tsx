@@ -125,8 +125,6 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
                       options={DURATIONS.map(h => ({ value: String(h), label: h === 1 ? '1 hour' : h === 24 ? '24 hours' : `${h / 24} days` }))}
                       onChange={h => game.saveSettings(room.quiz.id, room.visibility, Number(h) as DurationHours, demos)} />
                   </div>
-                  <label><input type="checkbox" checked={demos} disabled={game.busy}
-                    onChange={e => game.saveSettings(room.quiz.id, room.visibility, hours, e.target.checked)} /> Include practice opponents</label>
                   {room.quiz.id && !locked && <div><button className="btn btn--secondary btn--sm" disabled={game.busy}
                     onClick={() => game.saveSettings('', room.visibility, hours, demos)}>Clear quiz selection</button></div>}
                   <CloseRoom game={game} />
@@ -134,20 +132,18 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
               </details>}
             </>}
           </section>
-        </main>
-
-        {!solo && <aside className="col-side">
-          {!closed && <InviteCard room={room} game={game} />}
-          {host && !closed && <InvitePanel code={room.code} token={token} />}
-          <section className="card grow">
+          {!solo && <section className="card">
             <div className="spread">
               <h2 className="card__title">In this room</h2>
               <span className="badge badge--accent">{room.players.length} {room.players.length === 1 ? 'player' : 'players'}</span>
             </div>
             <PlayerStatusList room={room} />
+          </section>}
+        </main>
 
-          </section>
-
+        {!solo && !closed && <aside className="col-side">
+          <InviteCard room={room} game={game} />
+          {host && <InvitePanel code={room.code} token={token} />}
         </aside>}
       </div>
     </div>
@@ -158,7 +154,7 @@ export function PlayerStatusList({ room }: { room: RoomState }) {
   const order: Record<RoomPlayer['attempt'], number> = { finished: 0, playing: 1, notStarted: 2 };
   const players = [...room.players].sort((a, b) => order[a.attempt] - order[b.attempt]);
   return (
-    <ul className="list" style={{ gap: 6 }}>
+    <ul className="list roster-window scroll-window" aria-label="Players in this room" tabIndex={room.players.length > 3 ? 0 : undefined}>
       {players.map(p => (
         <li key={p.id} className="li">
           <Avatar id={p.id} name={p.name} />
