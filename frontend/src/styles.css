@@ -62,7 +62,7 @@ ol, ul { padding: 0; list-style: none; }
 .inline { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 
 /* App bar */
-.appbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+.appbar { min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-size: 17px; font-weight: 500; }
 .brand:hover { color: var(--ink); }
 .brand__logo { display: block; height: 28px; width: auto; }
@@ -269,7 +269,7 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .li--white .rank { color: var(--ink-subtle); }
 .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .li--you .time { color: var(--on-accent); }
-.waiting { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.standings-opening { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border: 1px dashed var(--control-edge); border-radius: var(--radius-md); color: var(--ink-muted); font-size: 14px; }
 .stat--wide > .card { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 
@@ -305,7 +305,6 @@ html::-webkit-scrollbar, .dialog::-webkit-scrollbar { display: none; }
 .room-duration input { margin: 0; accent-color: var(--accent); }
 
 .quiz-picker { display: grid; gap: 14px; }
-.results-page .row { align-items: flex-start; }
 .results-page .stats { flex: none; }
 .review-card .badge { white-space: normal; height: auto; }
 .results-page .col-side .li { gap: 8px; }
@@ -376,3 +375,35 @@ html::-webkit-scrollbar, .dialog::-webkit-scrollbar { display: none; }
   .quiz-play .options { grid-auto-rows: minmax(112px, 1fr); }
 }
 @media (max-width: 350px) { .quiz-prompt .question { min-height: 6lh; } }
+
+/* Match the outside edges of desktop card stacks. Stacked layouts use their content height. */
+@media (min-width: 956px) {
+  .container > .row { align-items: stretch; }
+  .container > .row > :is(.col-main, .col-side) > .card:last-child:not(.leaderboard),
+  .col-main:has(> .leaderboard:last-child) > .card:first-child { flex-grow: 1; }
+  .col-side > .invite-directory:last-child { flex-grow: 0; }
+  .col-side:has(> .invite-directory:last-child) > .card:first-child { flex-grow: 1; }
+  .quiz-browser .quiz-panel { flex-grow: 1; }
+  #join > button { margin-top: auto; }
+  .quiz-play .timer:only-child { justify-content: center; }
+}
+.scroll-window { overflow-y: auto; scrollbar-width: none; }
+.scroll-window::-webkit-scrollbar { display: none; }
+.leaderboard, .invite-directory { --player-row: 3.25rem; }
+.ranking-window, .invite-window { block-size: calc(5 * var(--player-row) + 4 * var(--space-2)); }
+.scroll-window .li { min-height: var(--player-row); }
+.ranking-window--fade { mask-image: linear-gradient(to bottom, black calc(100% - var(--player-row)), rgb(0 0 0 / 76%)); }
+.ranking-window > .alert { margin-bottom: var(--space-3); }
+@media (forced-colors: active) { .ranking-window--fade { mask-image: none; } }
+.invite-directory { gap: var(--space-3); }
+.roster-window { block-size: calc(3 * 3.25rem + 2 * var(--space-2)); }
+.roster-window .li { flex-shrink: 0; }
+.invite-window .li { gap: var(--space-2); }
+.invite-window .btn { min-width: 4.5rem; }
+.study-note {
+  display: flex; align-items: center; gap: var(--space-4); margin-top: auto;
+  padding: var(--space-4) var(--space-5); min-height: 6rem;
+  background: var(--surface); border-radius: var(--radius-lg);
+}
+.study-note > svg { flex: none; color: var(--accent); }
+.study-note p { color: var(--ink-muted); font-size: 14px; line-height: 20px; }

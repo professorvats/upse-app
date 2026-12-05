@@ -4,16 +4,22 @@ import { quizSummary } from './catalog.js';
 export const inviteLifetime = 60 * 60 * 1000;
 const presenceLifetime = 60_000;
 
-// Reconstruct the simulated choices from the room and round, including after restart.
-// Demo players take no human seats and have no profile or leaderboard record.
+// Derive practice scores from the room and question so they survive a restart.
+export function practiceScore(code, name, questions) {
+  let score = 0;
+  for (const question of questions) {
+    const seed = createHash('sha256').update([code, name, question.id].join('/')).digest();
+    const choice = seed[0] % 3 ? question.correctOptionId : question.options[seed[1] % question.options.length].id;
+    if (choice === question.correctOptionId) score++;
+  }
+  return score;
+}
+
+// Legacy rooms can include two default opponents.
+export const defaultOpponents = ['Riya', 'Arjun'];
 export function demoPlayers(room, quiz, scoredRounds, closed, time, duration) {
-  return ['Riya', 'Arjun'].map((name, i) => {
-    let score = 0;
-    for (const question of quiz.questions.slice(0, scoredRounds)) {
-      const seed = createHash('sha256').update([room.code, name, question.id].join('/')).digest();
-      const choice = seed[0] % 3 ? question.correctOptionId : question.options[seed[1] % question.options.length].id;
-      if (choice === question.correctOptionId) score++;
-    }
+  return defaultOpponents.map((name, i) => {
+    const score = practiceScore(room.code, name, quiz.questions.slice(0, scoredRounds));
     const elapsed = time - (Number(room.deadline_at) - duration);
     return {
       id: 'demo-' + name.toLowerCase(), name, isDemo: true, score,

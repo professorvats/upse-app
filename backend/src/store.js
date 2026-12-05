@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { createMatchmaking, demoPlayers, inviteLifetime } from './multiplayer.js';
+import { practiceNames, practiceId } from './demo-leaderboard.js';
+import { createMatchmaking, defaultOpponents, demoPlayers, inviteLifetime } from './multiplayer.js';
 import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge, unselectedQuiz } from './challenges.js';
 import { quizSummary } from './catalog.js';
 import { publicQuestion } from './quizzes.js';
@@ -196,19 +197,41 @@ export function createStore(database, now) {
   return {
     ...createMatchmaking(database, now, requireProfile),
     globalPlayers(code, token) {
-      return hostInvites(code, token, 'read', db => db.all(`
+      return hostInvites(code, token, 'read', async (db, room) => {
+        const time = now();
+        const online = await db.all(`
         SELECT p.id, p.name, EXISTS (SELECT 1 FROM room_invites i WHERE i.profile_id = p.id
           AND i.code = ? AND i.expires_at > ?) AS invited
         FROM global_presence g JOIN profiles p ON p.id = g.profile_id
         WHERE g.expires_at > ? AND NOT EXISTS
           (SELECT 1 FROM room_profiles rp WHERE rp.code = ? AND rp.profile_id = p.id)
-        ORDER BY g.expires_at DESC, p.id LIMIT 50`, code, now(), now(), code)
-        .then(rows => rows.map(row => ({ ...row, invited: Boolean(row.invited) }))));
+        ORDER BY g.expires_at DESC, p.id LIMIT 50`, code, time, time, code);
+        const players = online.map(row => ({ ...row, invited: Boolean(row.invited) }));
+        if (room.status !== 'challenge') return players;
+        const { demos } = await db.get('SELECT demos FROM challenges WHERE code=?', code);
+        const requests = await db.all('SELECT demo_id, joins_at FROM practice_invites WHERE code=?', code);
+        const hasDefaultOpponents = Boolean(demos && JSON.parse(room.quiz).id);
+        return players.concat(practiceNames.map(name => {
+          const id = practiceId(name);
+          const request = requests.find(row => row.demo_id === id);
+          const legacy = hasDefaultOpponents && defaultOpponents.includes(name);
+          return { id, name, isDemo: true, invited: Boolean(request), joined: legacy || Boolean(request && time >= Number(request.joins_at)) };
+        }));
+      });
     },
     invite(code, token, profileId) {
       return hostInvites(code, token, 'write', async (db, room) => {
         const time = now();
         if ((await db.get(countPlayers, code)).count >= (room.status === 'challenge' ? challengeCapacity : 8)) fail(409, 'This room is full.');
+        if (practiceNames.some(name => practiceId(name) === profileId)) {
+          if (room.status !== 'challenge') fail(409, 'Practice invitations require a self-paced room.');
+          const joinsAt = time + 3000;
+          const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
+            WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, code);
+          await db.run(`INSERT INTO practice_invites (code, demo_id, joins_at, starts_at) VALUES (?,?,?,?)
+            ON CONFLICT (code, demo_id) DO NOTHING`, code, profileId, joinsAt, started ? joinsAt : null);
+          return { invited: true };
+        }
         const online = await db.get(`SELECT 1 FROM global_presence WHERE profile_id = ? AND expires_at > ?
           AND NOT EXISTS (SELECT 1 FROM room_profiles WHERE profile_id = ? AND code = ?)`,
           profileId, time, profileId, code);

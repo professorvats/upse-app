@@ -48,20 +48,15 @@ export function Home() {
   const shown = (quizzes ?? []).filter(q => (!subject || q.subjectId === subject) && (!topic || q.topicId === topic));
 
   return (
-    <div className="container">
+    <div className="container home-page">
       <AppBar>{profile && <a className="btn btn--secondary" href={href.history()}>Results</a>}</AppBar>
-
-      <section className="page-head">
-        <h1 className="display">Practise for UPSC, together</h1>
-        <p className="sub">Play any quiz at your own pace. Invite friends with a code, or join an open room with players from anywhere.</p>
-      </section>
 
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
 
       <div className="row">
         <div className="col-main">
           <section className="card card--hero">
-            <h2 className="hero__title">Start a quiz</h2>
+            <h1 className="hero__title">Start a quiz</h1>
             <div className="inline">
               <button className="btn btn--primary" disabled={actions.busy !== null}
                 onClick={() => actions.create('', 24, 'private', false)}>
@@ -137,6 +132,12 @@ export function Home() {
           <JoinCard busy={actions.busy} onJoin={actions.join} />
         </aside>
       </div>
+      <footer className="study-note">
+        <Icon name="book" size={22} />
+        <div><h2 className="card__title">Prelims practice tip</h2>
+          <p>Check each statement before comparing answer options.</p>
+        </div>
+      </footer>
     </div>
   );
 }

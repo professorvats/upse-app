@@ -20,30 +20,35 @@ export function Leaderboard({ subjectId, topicId, quizId }: LeaderboardScope) {
   }, [attempt, subjectId, topicId, quizId]);
 
   return (
-    <section className="card grow" aria-label="Leaderboard" aria-busy={entries === null && error === null}>
+    <section className="card leaderboard" aria-label="Leaderboard" aria-busy={entries === null && error === null}>
       <h2 className="card__title">
         {quizId ? 'Quiz leaderboard' : topicId ? 'Topic leaderboard' : subjectId ? 'Subject leaderboard' : 'Global leaderboard'}
       </h2>
-      {error ? (
-        <>
-          <Alert>{error}</Alert>
-          <div><button type="button" className="btn btn--secondary btn--sm" onClick={() => setAttempt(value => value + 1)}>Retry</button></div>
-        </>
-      ) : entries === null ? (
-        <p className="small" role="status">Loading leaderboard…</p>
-      ) : (
-        <ol className="list">
-          {entries.map(entry => (
-            <li className="li" key={entry.playerId}>
-              <span className="well well--sm" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
-              <Avatar id={entry.playerId} name={entry.name} />
-              <span className="li__name">{entry.name}{entry.playerId === profileId && ' (you)'}</span>
-              {entry.isDemo && <span className="small">Demo</span>}
-              <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      <div className={'ranking-window scroll-window' + ((entries?.length ?? 0) >= 5 ? ' ranking-window--fade' : '')}
+        role="region" aria-label="Leaderboard rankings" tabIndex={(entries?.length ?? 0) > 5 ? 0 : undefined}>
+        {error ? (
+          <>
+            <Alert>{error}</Alert>
+            <div><button type="button" className="btn btn--secondary btn--sm" onClick={() => setAttempt(value => value + 1)}>Retry</button></div>
+          </>
+        ) : entries === null ? (
+          <p className="small" role="status">Loading leaderboard…</p>
+        ) : entries.length === 0 ? (
+          <p className="small">No scores yet.</p>
+        ) : (
+          <ol className="list">
+            {entries.map(entry => (
+              <li className="li" key={entry.playerId}>
+                <span className="well well--sm" aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
+                <Avatar id={entry.playerId} name={entry.name} />
+                <span className="li__name">{entry.name}{entry.playerId === profileId && ' (you)'}</span>
+                {entry.isDemo && <span className="small">Demo</span>}
+                <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </section>
   );
 }

@@ -15,6 +15,7 @@ export interface ReviewItem extends Question { correctOptionId: string; explanat
 export interface RoomPlayer { isDemo?: boolean; id: string; name: string; isCreator: boolean; attempt: AttemptState }
 
 export interface Standings {
+  invited?: { profileId: string; name: string }[];
   finished: { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; finishedAt: number; totalTimeMs: number }[];
   playing: { playerId: string; name: string; questionNumber: number }[];
   notStarted: { playerId: string; name: string }[];

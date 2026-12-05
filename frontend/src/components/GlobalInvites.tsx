@@ -57,7 +57,7 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState<string | null>(null);
   const fetchPlayers = useCallback(() => api.globalPlayers(code, token), [code, token]);
-  const players = useList(fetchPlayers, true, 5000);
+  const players = useList(fetchPlayers, true, 2000);
 
   async function invite(id: string) {
     setSending(id);
@@ -70,25 +70,28 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
   }
 
   return (
-    <section className="card" style={{ gap: 12 }}>
+    <section className="card invite-directory">
       <div className="spread">
         <h2 className="card__title">Invite global players</h2>
-        <span className="badge badge--neutral"><span className="dot" />{players.rows.length} online</span>
+        <span className="badge badge--neutral">{players.rows.length} players</span>
       </div>
-      {(error || players.error) && <Alert>{error || players.error}</Alert>}
-      {players.rows.length ? (
-        <ul className="list" style={{ gap: 6 }}>
-          {players.rows.map(p => (
-            <li className="li" key={p.id}>
-              <Avatar id={p.id} name={p.name} />
-              <span className="li__name">{p.name}</span>
-              <button className="btn btn--secondary btn--sm" disabled={p.invited || sending !== null} onClick={() => invite(p.id)}>
-                {p.invited ? 'Invited' : sending === p.id ? 'Sending…' : 'Invite'}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="small">Nobody is waiting for an invite right now. You can start whenever you like.</p>}
+      <div className="invite-window scroll-window" role="region" aria-label="Global player list" tabIndex={0}>
+        {(error || players.error) && <Alert>{error || players.error}</Alert>}
+        {players.rows.length ? (
+          <ul className="list">
+            {players.rows.map(p => (
+              <li className="li" key={p.id}>
+                <Avatar id={p.id} name={p.name} />
+                <span className="li__name">{p.name}</span>
+                {p.isDemo && <span className="small">Demo</span>}
+                <button aria-label={`${p.joined ? 'Joined' : p.invited ? 'Waiting for' : 'Invite'} ${p.name}`} className="btn btn--secondary btn--sm" disabled={p.joined || p.invited || sending !== null} onClick={() => invite(p.id)}>
+                  {p.joined ? 'Joined' : p.invited ? 'Waiting…' : sending === p.id ? 'Sending…' : 'Invite'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="small">Nobody is waiting for an invite right now. You can start whenever you like.</p>}
+      </div>
     </section>
   );
 }
