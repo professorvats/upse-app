@@ -1,0 +1,67 @@
+import { DatabaseSync } from 'node:sqlite';
+import { createDatabase } from './database.js';
+
+const tables = [
+  ['rooms', ['code', 'mode', 'quiz', 'status', 'round_index', 'deadline_at']],
+  ['players', ['id', 'code', 'name', 'is_host', 'token_hash']],
+  ['answers', ['player_id', 'round_index', 'option_id', 'points']],
+  ['profiles', ['id', 'name', 'token_hash']],
+  ['room_profiles', ['player_id', 'code', 'profile_id']],
+  ['quiz_bests', ['profile_id', 'quiz_id', 'points']],
+];
+
+const filename = process.argv[2];
+const databaseUrl = process.env.DATABASE_URL?.trim();
+if (!filename || !databaseUrl) {
+  console.error('Usage: set DATABASE_URL and run node src/migrate-sqlite.js /path/to/quiz.sqlite');
+  process.exit(1);
+}
+
+const source = new DatabaseSync(filename, { readOnly: true, timeout: 5000 });
+const destination = createDatabase({
+  databaseUrl,
+  onError: error => console.error('PostgreSQL connection closed:', error.code),
+});
+
+try {
+  if (source.prepare('PRAGMA quick_check').get().quick_check !== 'ok') {
+    throw new Error('SQLite integrity check failed.');
+  }
+  await destination.init();
+  source.exec('BEGIN');
+  const counts = await destination.transaction('write', async db => {
+    const names = tables.map(([table]) => table).join(', ');
+    await db.run('LOCK TABLE ' + names + ' IN ACCESS EXCLUSIVE MODE');
+
+    for (const [table] of tables) {
+      const { count } = await db.get('SELECT COUNT(*) AS count FROM ' + table);
+      if (Number(count) > 0) throw new Error('The PostgreSQL destination must be empty.');
+    }
+
+    const imported = {};
+    for (const [table, columns] of tables) {
+      const columnList = columns.join(', ');
+      const rows = source.prepare(`SELECT ${columnList} FROM ${table}`).all();
+      const slot = '(' + columns.map(() => '?').join(', ') + ')';
+
+      for (let offset = 0; offset < rows.length; offset += 250) {
+        const batch = rows.slice(offset, offset + 250);
+        const placeholders = batch.map(() => slot).join(', ');
+        const values = batch.flatMap(row => columns.map(column => row[column]));
+        await db.run(`INSERT INTO ${table} (${columnList}) VALUES ${placeholders}`, ...values);
+      }
+
+      const { count } = await db.get('SELECT COUNT(*) AS count FROM ' + table);
+      if (Number(count) !== rows.length) throw new Error(`Row count did not match for ${table}.`);
+      imported[table] = rows.length;
+    }
+    return imported;
+  });
+  console.log(JSON.stringify(counts));
+} catch (error) {
+  console.error('SQLite import failed:', error.message);
+  process.exitCode = 1;
+} finally {
+  source.close();
+  await destination.close();
+}
