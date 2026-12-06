@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, rooms, type Room, type RoomsClient, type Visibility } from './rooms';
-import type { DurationHours } from './rooms';
 import { clearToken } from './session';
 
 const POLL_MS = 2000;
@@ -84,8 +83,8 @@ export function useRoom(code: string, token: string) {
     start: () => run(c => c.start(code, token)),
     answer: (questionId: string, optionId: string) => run(c => c.answer(code, token, questionId, optionId)),
     advance,
-    saveSettings: (quizId: string, visibility: Visibility, durationHours: DurationHours, demoPlayers: boolean) =>
-      run(c => c.saveSettings(code, token, { quizId, visibility, durationHours, demoPlayers })),
+    saveSettings: (quizId: string, visibility: Visibility, demoPlayers: boolean) =>
+      run(c => c.saveSettings(code, token, { quizId, visibility, demoPlayers })),
     setVisibility: (v: Visibility) => run(c => c.setVisibility(code, token, v)),
     close: () => run(c => c.close(code, token)),
   };

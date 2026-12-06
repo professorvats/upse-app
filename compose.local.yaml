@@ -1,0 +1,4 @@
+services:
+  web:
+    ports:
+      - '127.0.0.1:${QUIZBATTEL_PORT:-8080}:8080'

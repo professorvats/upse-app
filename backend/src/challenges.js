@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { quizSummary } from './catalog.js';
-import { publicQuestion, quizzes } from './quizzes.js';
+import { loadQuiz } from './content.js';
+import { publicQuestion } from './quizzes.js';
 import { practiceNames, practiceId } from './demo-leaderboard.js';
 import { demoPlayers, practiceScore } from './multiplayer.js';
 
@@ -138,7 +139,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
         const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
           WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, room.code);
         if (started) fail(409, 'A player has started. Keep this quiz or create another room.');
-        const quiz = body.quizId === '' ? unselectedQuiz : quizzes.find(q => q.id === body.quizId);
+        const quiz = body.quizId === '' ? unselectedQuiz : await loadQuiz(db, body.quizId);
         if (!quiz) fail(404, 'Quiz not found.');
         room.quiz = JSON.stringify(quiz);
         await db.run('UPDATE rooms SET quiz=? WHERE code=?', room.quiz, room.code);
@@ -146,7 +147,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
       }
       if (body.durationHours) {
         const current = await db.get('SELECT created_at FROM challenges WHERE code=?', room.code);
-        const end = Number(current.created_at) + body.durationHours * 3600000;
+        const end = Number(current.created_at) + Math.min(body.durationHours, 24) * 3600000;
         if (end <= time) fail(409, 'Choose a duration that keeps the room open.');
         await db.run('UPDATE challenges SET closes_at=? WHERE code=?', end, room.code);
       }
@@ -220,7 +221,7 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }
   } else {
     filters.push("c.visibility='public' AND c.quiz_id<>''");
   }
-  if (profileId) {
+  if (profileId && !createdOnly) {
     filters.push('NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL)');
     values.push(profileId);
   }
@@ -233,7 +234,7 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }
       FROM answers WHERE player_id=p.id),0) END) AS "topScore"
     FROM challenges c JOIN rooms r ON r.code=c.code JOIN players h ON h.code=c.code AND h.is_host=1
     JOIN players p ON p.code=c.code JOIN attempts a ON a.player_id=p.id WHERE ${filters.join(' AND ')}
-    GROUP BY c.code,r.quiz,c.closes_at,h.name HAVING ${createdOnly ? '' : 'COUNT(*) < ? AND '}COUNT(a.finished_at) < COUNT(*)
+    GROUP BY c.code,r.quiz,c.closes_at,h.name ${createdOnly ? '' : 'HAVING COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*)'}
     ORDER BY "playerCount" DESC,c.closes_at,c.code LIMIT ?`, ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit));
   return rows.map(({ closes_at, quiz, ...rest }) => ({ ...rest, closesAt: Number(closes_at), quiz: quizSummary(JSON.parse(quiz)) }));
 }

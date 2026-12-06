@@ -4,6 +4,8 @@ import pg from 'pg';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
+// `init` creates the schema and, in the same transaction, lets `seed` fill in the content that must
+// always exist. Every later `transaction` hands `work` one connection with `?` placeholders.
 export function createDatabase({ filename, databaseUrl, onError }) {
   if (!databaseUrl) {
     const db = new DatabaseSync(filename, { timeout: 5000 });
@@ -17,14 +19,16 @@ export function createDatabase({ filename, databaseUrl, onError }) {
 
     const queries = {
       rowLock: '',
+      jsonTextList: 'SELECT value FROM json_each(?)',
       get: async (sql, ...params) => prepare(sql).get(...params),
       all: async (sql, ...params) => prepare(sql).all(...params),
       run: async (sql, ...params) => prepare(sql).run(...params).changes,
     };
-    return {
-      init() {
+    const api = {
+      async init(seed) {
         db.exec('PRAGMA journal_mode = WAL;');
         db.exec(schema.replaceAll('BIGINT', 'INTEGER').replaceAll('\n);', '\n) STRICT;'));
+        if (seed) await api.transaction('write', seed);
       },
       transaction(mode, work) {
         const result = tail.then(async () => {
@@ -46,6 +50,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
         db.close();
       },
     };
+    return api;
   }
 
   const pool = new pg.Pool({
@@ -56,13 +61,29 @@ export function createDatabase({ filename, databaseUrl, onError }) {
   });
   pool.on('error', onError);
 
+  // PostgreSQL numbers its placeholders, so the same SQL text serves both engines.
+  function queriesFor(client) {
+    function query(sql, params) {
+      let index = 0;
+      return client.query(sql.replace(/\?/g, () => '$' + ++index), params);
+    }
+    return rowLock => ({
+      rowLock,
+      jsonTextList: 'SELECT json_array_elements_text(CAST(? AS JSON))',
+      get: async (sql, ...params) => (await query(sql, params)).rows[0],
+      all: async (sql, ...params) => (await query(sql, params)).rows,
+      run: async (sql, ...params) => (await query(sql, params)).rowCount,
+    });
+  }
+
   return {
-    async init() {
+    async init(seed) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(63210174)');
         await client.query(schema);
+        if (seed) await seed(queriesFor(client)(''));
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
@@ -73,18 +94,9 @@ export function createDatabase({ filename, databaseUrl, onError }) {
     },
     async transaction(mode, work) {
       const client = await pool.connect();
-      function query(sql, params) {
-        let index = 0;
-        return client.query(sql.replace(/\?/g, () => '$' + ++index), params);
-      }
       try {
         await client.query(mode === 'write' ? 'BEGIN' : 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-        const result = await work({
-          rowLock: mode === 'write' ? ' FOR UPDATE' : '',
-          get: async (sql, ...params) => (await query(sql, params)).rows[0],
-          all: async (sql, ...params) => (await query(sql, params)).rows,
-          run: async (sql, ...params) => (await query(sql, params)).rowCount,
-        });
+        const result = await work(queriesFor(client)(mode === 'write' ? ' FOR UPDATE' : ''));
         await client.query('COMMIT');
         return result;
       } catch (error) {

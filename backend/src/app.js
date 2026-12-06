@@ -2,10 +2,9 @@ import { practiceNames, practiceId, withDemoScores } from './demo-leaderboard.js
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
-import { quizSummary, subjects, topics } from './catalog.js';
 import { createDatabase } from './database.js';
 import { createStore } from './store.js';
-import { quizzes } from './quizzes.js';
+import { createContent } from './content.js';
 
 function object(properties, required = Object.keys(properties)) {
   return { type: 'object', required, additionalProperties: false, properties };
@@ -18,8 +17,18 @@ const visibility = { type: 'string', enum: ['public', 'private'] };
 const questionBody = { questionId: identifier };
 const admissionLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } };
 const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } };
-const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier, includeDemo: { enum: ['true', 'false'] } }, []);
-const catalog = quizzes.map(quizSummary);
+const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier,
+  period: { enum: ['weekly', 'monthly'] }, includeDemo: { enum: ['true', 'false'] } }, []);
+const quizPage = {
+  limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
+  offset: { type: 'string', pattern: '^(?:0|[1-9][0-9]{0,8})$' },
+};
+
+function quizList(quizzes, { limit, offset }) {
+  if (limit === undefined && offset === undefined) return { quizzes };
+  const start = Number(offset ?? 0);
+  return { quizzes: quizzes.slice(start, start + Number(limit ?? 24)), total: quizzes.length };
+}
 
 function bearer(request) {
   return /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(request.headers.authorization ?? '')?.[1] ?? null;
@@ -30,10 +39,11 @@ const localhostOrigins = [
 ];
 
 export function buildApp({
-  filename = ':memory:', databaseUrl, now = Date.now, origins = localhostOrigins, logger = false,
+  filename = ':memory:', databaseUrl, now = Date.now, origins = localhostOrigins, logger = false, trustProxy = false,
 } = {}) {
   const app = Fastify({
     logger,
+    trustProxy,
     bodyLimit: 4096,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
@@ -41,7 +51,8 @@ export function buildApp({
     filename, databaseUrl, onError: error => app.log.warn({ code: error.code }, 'Database connection closed'),
   });
   const store = createStore(database, now);
-  app.addHook('onReady', async () => database.init());
+  const content = createContent(database, now);
+  app.addHook('onReady', async () => database.init(content.seed));
   app.addHook('onClose', async () => database.close());
   app.register(cors, { origin: origins, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.register(rateLimit, { global: false });
@@ -58,48 +69,55 @@ export function buildApp({
   });
 
   app.get('/health', async () => ({ status: 'ok' }));
+  app.get('/ready', async (request, reply) => {
+    try {
+      await database.transaction('read', db => db.get('SELECT 1'));
+      return { status: 'ready' };
+    } catch (error) {
+      request.log.warn({ code: error.code }, 'Database readiness check failed');
+      return reply.code(503).send({ status: 'unavailable' });
+    }
+  });
   app.register(async function quizApi(api) {
-    api.get('/subjects', async () => ({
-      subjects: subjects.map(subject => ({
-        ...subject, topicCount: topics.filter(topic => topic.subjectId === subject.id).length,
-      })),
+    api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
+      question: await content.warmup(request.query.after),
     }));
+    api.post('/warmup/answer', { schema: { body: object({ questionId: identifier, optionId: identifier }) }, config: admissionLimit },
+      request => content.answerWarmup(request.body.questionId, request.body.optionId));
+    api.get('/subjects', async () => ({ subjects: await content.subjects() }));
     api.get('/subjects/:subjectId/topics', { schema: { params: object({ subjectId: identifier }) } }, async (request, reply) => {
-      const { subjectId } = request.params;
-      if (!subjects.some(subject => subject.id === subjectId)) return reply.code(404).send({ message: 'Subject not found.' });
-      return {
-        topics: topics.filter(topic => topic.subjectId === subjectId).map(topic => ({
-          ...topic, quizCount: catalog.filter(quiz => quiz.topicId === topic.id).length,
-        })),
-      };
+      const topics = await content.topicsOf(request.params.subjectId);
+      if (!topics) return reply.code(404).send({ message: 'Subject not found.' });
+      return { topics };
     });
-    api.get('/topics/:topicId/quizzes', { schema: { params: object({ topicId: identifier }) } }, async (request, reply) => {
+    api.get('/topics/:topicId/quizzes', { schema: {
+      params: object({ topicId: identifier }), querystring: object(quizPage, []),
+    } }, async (request, reply) => {
       const { topicId } = request.params;
-      if (!topics.some(topic => topic.id === topicId)) return reply.code(404).send({ message: 'Topic not found.' });
-      return { quizzes: catalog.filter(quiz => quiz.topicId === topicId) };
+      if (!await content.known({ topicId })) return reply.code(404).send({ message: 'Topic not found.' });
+      return quizList(await content.quizzes({ topicId }), request.query);
     });
-    api.get('/quizzes', async () => ({ quizzes: catalog }));
+    api.get('/quizzes', { schema: { querystring: object({
+      subjectId: identifier, topicId: identifier, search: { type: 'string', maxLength: 100 }, ...quizPage,
+    }, []) } }, async ({ query }) => {
+      const quizzes = await content.quizzes(query);
+      const term = query.search?.trim().toLowerCase();
+      return quizList(term ? quizzes.filter(quiz => quiz.title.toLowerCase().includes(term)) : quizzes, query);
+    });
     api.get('/quizzes/:quizId', { schema: { params: object({ quizId: identifier }) } }, async (request, reply) => {
-      const quiz = catalog.find(item => item.id === request.params.quizId);
+      const quiz = await content.quiz(request.params.quizId);
       if (!quiz) return reply.code(404).send({ message: 'Quiz not found.' });
       return { quiz };
     });
     api.get('/leaderboard', { schema: { querystring: scopeSchema } }, async (request, reply) => {
-      const { subjectId, topicId, quizId, includeDemo } = request.query;
-      if (
-        (subjectId && !subjects.some(subject => subject.id === subjectId)) ||
-        (topicId && !topics.some(topic => topic.id === topicId)) ||
-        (quizId && !catalog.some(quiz => quiz.id === quizId))
-      ) {
+      const { subjectId, topicId, quizId, period, includeDemo } = request.query;
+      if (!await content.known({ subjectId, topicId, quizId })) {
         return reply.code(404).send({ message: 'Leaderboard scope not found.' });
       }
-      const quizIds = catalog.filter(quiz => (
-        (!subjectId || quiz.subjectId === subjectId) &&
-        (!topicId || quiz.topicId === topicId) &&
-        (!quizId || quiz.id === quizId)
-      )).map(quiz => quiz.id);
-      const entries = await store.leaderboard(quizIds);
-      return { scope: { subjectId, topicId, quizId }, entries: includeDemo === 'true' ? withDemoScores(entries, quizIds) : entries };
+      const quizIds = (await content.quizzes({ subjectId, topicId, quizId })).map(quiz => quiz.id);
+      const since = period ? now() - (period === 'weekly' ? 7 : 30) * 86_400_000 : undefined;
+      const entries = await store.leaderboard(quizIds, since);
+      return { scope: { subjectId, topicId, quizId, period }, entries: !period && includeDemo === 'true' ? withDemoScores(entries, quizIds) : entries };
     });
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));
@@ -138,8 +156,7 @@ export function buildApp({
       },
       config: admissionLimit,
     }, async (request, reply) => {
-      const quiz = quizzes.find(item => item.id === request.body.quizId);
-      return reply.code(201).send(await store.createRoom(quiz, request.body));
+      return reply.code(201).send(await store.createRoom(request.body.quizId, request.body));
     });
 
     api.post('/rooms/:code/join', {

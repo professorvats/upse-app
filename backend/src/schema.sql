@@ -72,10 +72,113 @@ CREATE TABLE IF NOT EXISTS attempts (
   finished_at BIGINT,
   total_ms INTEGER NOT NULL DEFAULT 0
 );
+CREATE INDEX IF NOT EXISTS attempts_finished ON attempts(finished_at) WHERE finished_at IS NOT NULL;
 CREATE TABLE IF NOT EXISTS practice_invites (
   code TEXT NOT NULL REFERENCES challenges(code),
   demo_id TEXT NOT NULL,
   joins_at BIGINT NOT NULL,
   starts_at BIGINT,
   PRIMARY KEY (code, demo_id)
+);
+CREATE TABLE IF NOT EXISTS subjects (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS topics (
+  id TEXT PRIMARY KEY,
+  subject_id TEXT NOT NULL REFERENCES subjects(id),
+  parent_id TEXT REFERENCES topics(id),
+  title TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS topics_subject ON topics(subject_id);
+CREATE TABLE IF NOT EXISTS sources (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('textbook', 'exemplar', 'pyq', 'dataset', 'platform', 'other')),
+  title TEXT NOT NULL,
+  publisher TEXT NOT NULL,
+  code TEXT,
+  class_level INTEGER,
+  year INTEGER,
+  subject_id TEXT REFERENCES subjects(id),
+  language TEXT NOT NULL DEFAULT 'en',
+  priority INTEGER NOT NULL DEFAULT 100,
+  url TEXT,
+  license TEXT NOT NULL,
+  license_url TEXT,
+  reuse TEXT NOT NULL CHECK (reuse IN ('generate', 'reuse', 'reference')),
+  notes TEXT,
+  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS chapters (
+  id TEXT PRIMARY KEY,
+  source_id TEXT NOT NULL REFERENCES sources(id),
+  number INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  topic_id TEXT REFERENCES topics(id),
+  url TEXT,
+  pages INTEGER,
+  word_count INTEGER,
+  status TEXT NOT NULL DEFAULT 'identified' CHECK (status IN ('identified', 'fetched', 'extracted', 'failed')),
+  error TEXT,
+  updated_at BIGINT NOT NULL,
+  UNIQUE (source_id, number)
+);
+CREATE TABLE IF NOT EXISTS questions (
+  id TEXT PRIMARY KEY,
+  wording_hash TEXT NOT NULL UNIQUE,
+  answer_hash TEXT NOT NULL UNIQUE,
+  context TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  options TEXT NOT NULL,
+  answer INTEGER NOT NULL,
+  explanation TEXT NOT NULL,
+  subject_id TEXT NOT NULL REFERENCES subjects(id),
+  topic_id TEXT REFERENCES topics(id),
+  difficulty TEXT CHECK (difficulty IN ('easy', 'medium', 'hard')),
+  tags TEXT NOT NULL,
+  language TEXT NOT NULL DEFAULT 'en',
+  source_id TEXT NOT NULL REFERENCES sources(id),
+  chapter_id TEXT REFERENCES chapters(id),
+  origin TEXT NOT NULL CHECK (origin IN ('curated', 'generated', 'imported')),
+  origin_key TEXT NOT NULL,
+  locator TEXT,
+  excerpt TEXT,
+  near_duplicate_of TEXT REFERENCES questions(id),
+  verification TEXT,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'rejected')),
+  review_note TEXT,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  UNIQUE (source_id, origin_key)
+);
+CREATE INDEX IF NOT EXISTS questions_topic_status ON questions(topic_id, status);
+CREATE INDEX IF NOT EXISTS questions_source ON questions(source_id, chapter_id);
+CREATE INDEX IF NOT EXISTS questions_approved_id ON questions(id) WHERE status = 'approved';
+CREATE TABLE IF NOT EXISTS quizzes (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  subject_id TEXT NOT NULL REFERENCES subjects(id),
+  topic_id TEXT REFERENCES topics(id),
+  origin TEXT NOT NULL DEFAULT 'built' CHECK (origin IN ('starter', 'built', 'manual')),
+  sort_order INTEGER NOT NULL DEFAULT 1000,
+  created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS quiz_questions (
+  quiz_id TEXT NOT NULL REFERENCES quizzes(id),
+  question_id TEXT NOT NULL REFERENCES questions(id),
+  position INTEGER NOT NULL,
+  PRIMARY KEY (quiz_id, position)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS quiz_questions_unique_question ON quiz_questions(quiz_id, question_id);
+CREATE INDEX IF NOT EXISTS quiz_questions_question ON quiz_questions(question_id);
+CREATE TABLE IF NOT EXISTS pipeline_runs (
+  id TEXT PRIMARY KEY,
+  stage TEXT NOT NULL,
+  label TEXT NOT NULL,
+  model TEXT,
+  stats TEXT NOT NULL,
+  started_at BIGINT NOT NULL,
+  finished_at BIGINT NOT NULL
 );

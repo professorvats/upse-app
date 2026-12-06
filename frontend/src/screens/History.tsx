@@ -2,13 +2,17 @@ import { useState, useEffect } from 'react';
 import { useProfile } from '../profile';
 import { rooms, type HistoryEntry } from '../rooms';
 import { useRoomActions } from '../components/OpenRooms';
-import { AppBar, Alert } from '../components/ui';
+import { Alert } from '../components/ui';
+import { Icon } from '../components/Icon';
+import { href } from '../router';
 
 export function History() {
   const { profile } = useProfile();
   const actions = useRoomActions();
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [historyError, setHistoryError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let active = true;
     setHistory(profile ? null : []);
@@ -17,19 +21,32 @@ export function History() {
       .then(data => { if (active) setHistory(data); })
       .catch(err => { if (active) setHistoryError(err.message); });
     return () => { active = false; };
-  }, [profile?.token]);
+  }, [profile, attempt]);
 
-  return <div className="container">
-    <AppBar />
-    <section className="card">
-      <h1 className="hero__title">Quiz results</h1>
-      {(historyError || actions.error) && <Alert>{historyError || actions.error}</Alert>}
-      {!historyError && !history && <p className="small">Loading results…</p>}
-      {history?.length === 0 && <p className="small">Your finished quizzes will appear here.</p>}
-      <ul className="list">{history?.map(entry => <li className="li" key={entry.code}>
-        <div className="li__name">{entry.quiz.title}<div className="small">{entry.score}/{entry.quiz.questionCount} · {new Date(entry.finishedAt).toLocaleDateString()}</div></div>
-        <button className="btn btn--secondary btn--sm" disabled={actions.busy !== null} onClick={() => actions.join(entry.code)}>View results</button>
-      </li>)}</ul>
-    </section>
-  </div>;
+  return <>
+      <section className="page-head">
+        <h1 className="display">Quiz results</h1>
+        <p className="sub">Revisit your scores and review the answers from completed quizzes.</p>
+      </section>
+      {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
+      {historyError ? <div className="card">
+        <Alert>{historyError}</Alert>
+        <div><button className="btn btn--secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
+      </div> : !history ? <p className="small" role="status">Loading results…</p>
+        : !history.length ? <section className="card quiz-state">
+          <span className="library-quiz__icon"><Icon name="target" size={24} /></span>
+          <h2 className="card__title">No completed quizzes yet</h2>
+          <p className="sub">Finish a quiz to see your score and answer explanations here.</p>
+          <div><a className="btn btn--accent" href={href.browse('library')}>Browse quizzes<Icon name="arrowRight" /></a></div>
+        </section> : <ul className="library-list card">
+          {history.map(entry => <li className="history-entry" key={entry.code}>
+            <div className="library-quiz__text">
+              <strong>{entry.quiz.title}</strong>
+              <span className="small">{entry.score} of {entry.quiz.questionCount} correct · {new Date(entry.finishedAt).toLocaleDateString()}</span>
+            </div>
+            <button className="btn btn--secondary" disabled={actions.busy !== null} onClick={() => actions.join(entry.code)}
+              aria-label={`View results for ${entry.quiz.title}`}>{actions.busy === entry.code ? 'Opening…' : 'View results'}</button>
+          </li>)}
+        </ul>}
+  </>;
 }

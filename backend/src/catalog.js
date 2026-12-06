@@ -1,5 +1,6 @@
 import { quizzes } from './quizzes.js';
 
+// The subjects and topics of the starter pack. They also give names to the earliest room snapshots.
 export const subjects = [
   { id: 'polity', title: 'Polity' },
   { id: 'geography', title: 'Geography' },
@@ -22,16 +23,16 @@ export const topics = [
 
 export function quizSummary(quiz) {
   const { id, title, questions } = quiz;
-  // Room snapshots created before topics were introduced still carry only the quiz ID and subject label.
-  const topicId = quiz.topicId ?? quizzes.find(item => item.id === id)?.topicId;
-  const topic = topics.find(item => item.id === topicId);
-  const subject = subjects.find(item => item.id === topic?.subjectId);
+  // Room snapshots carry their subject and topic. Snapshots created before topics were introduced
+  // carry only the quiz ID and subject label, so those are resolved from the starter pack above.
+  const topicId = quiz.topicId ?? quizzes.find(item => item.id === id)?.topicId ?? null;
+  const subjectId = quiz.subjectId ?? topics.find(item => item.id === topicId)?.subjectId ?? null;
   return {
     id,
     title,
-    subject: subject?.title ?? quiz.subject,
-    subjectId: subject?.id ?? null,
-    topicId: topic?.id ?? null,
+    subject: quiz.subject ?? subjects.find(item => item.id === subjectId)?.title,
+    subjectId,
+    topicId,
     questionCount: questions.length,
   };
 }

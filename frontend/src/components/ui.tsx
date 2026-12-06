@@ -1,46 +1,57 @@
-import { Avatar as IllustratedAvatar } from '@avatune/react';
-import avatarTheme from '@avatune/kyute-theme/react';
-import type { ReactNode } from 'react';
-import { activeRoomCode } from '../session';
-import { href, useRoute } from '../router';
+import { lazy, Suspense, type ReactNode } from 'react';
+import { href } from '../router';
 import { ProfileChip } from '../profile';
 import logo from '../assets/logo.svg';
 
-export function AppBar({ children }: { children?: ReactNode }) {
-  const route = useRoute();
-  const recent = activeRoomCode();
-  const library = (route.name === 'home' && route.tab === 'library') || route.name === 'quiz';
+function AvatarInitials({ seed }: { seed: string }) {
+  return <>{seed.slice(0, 2).toUpperCase()}</>;
+}
+
+const AvatarIllustration = lazy(() => import('./AvatarIllustration').catch(() => ({ default: AvatarInitials })));
+
+export function AppBar({ onLeave }: { onLeave?: () => void }) {
+  const playing = Boolean(onLeave);
   return (
     <header className="appbar">
-      <a className="brand" href={href.home()} aria-label="UPSC Prep home">
-        <img className="brand__logo" src={logo} alt="" width={62} height={28} />
-        UPSC Prep
-      </a>
-      <nav className="app-nav" aria-label="Main navigation">
-        <a href={href.browse('library')} aria-current={library ? 'page' : undefined}>Quizzes</a>
-        <a href={href.history()} aria-current={route.name === 'history' ? 'page' : undefined}>Results</a>
-        {recent && (route.name !== 'room' || recent !== route.code) && <a href={href.room(recent)}>Resume room</a>}
-      </nav>
+      <a className="skip-link" href="#main-content" onClick={event => {
+        event.preventDefault();
+        document.getElementById('main-content')?.focus();
+      }}>Skip to content</a>
+      {playing ? <span className="brand"><img className="brand__logo" src={logo} alt="" width={28} height={28} />QuizBattel</span>
+        : <a className="brand" href={href.home()} aria-label="QuizBattel home">
+          <img className="brand__logo" src={logo} alt="" width={28} height={28} />
+          QuizBattel
+        </a>}
       <div className="appbar__end">
-        {children}
-        <ProfileChip />
+        {playing ? <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button> : <ProfileChip />}
       </div>
     </header>
   );
 }
 
-export function Avatar({ id, name, large }: { id: string; name: string; large?: boolean }) {
+export function Avatar({ id, name, large, photo }: { id: string; name: string; large?: boolean; photo?: string }) {
+  const localPortrait = import.meta.env.DEV && id === 'demo-riya' && import.meta.env.VITE_LOCAL_RIYA_PORTRAIT;
+  const portrait = localPortrait || photo;
+  const size = large ? 36 : 32;
+  const seed = name || id;
   return (
     <span className={`avatar${large ? ' avatar--lg' : ''}`} aria-hidden="true">
-      <IllustratedAvatar seed={name || id} size={large ? 36 : 32} theme={avatarTheme} />
+      {portrait
+        ? <><AvatarInitials seed={seed} /><img className="avatar__photo" alt="" src={portrait} width={size} height={size}
+            loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }} /></>
+        : <Suspense fallback={<AvatarInitials seed={seed} />}>
+            <AvatarIllustration seed={seed} size={size} />
+          </Suspense>}
     </span>
   );
 }
 
-export function PlayerName({ name, practice, you }: { name: string; practice?: boolean; you?: boolean }) {
+export function PlayerName({ name, practice, practiceLabel = 'Simulated partner', you }: {
+  name: string; practice?: boolean; practiceLabel?: string; you?: boolean;
+}) {
   return <span className="li__name player-name">
     <span>{name}{you && ' (you)'}</span>
-    {practice && <small>Simulated partner</small>}
+    {practice && <small>{practiceLabel}</small>}
   </span>;
 }
 

@@ -3,6 +3,7 @@ import { practiceNames, practiceId } from './demo-leaderboard.js';
 import { createMatchmaking, defaultOpponents, demoPlayers, inviteLifetime } from './multiplayer.js';
 import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge, unselectedQuiz } from './challenges.js';
 import { quizSummary } from './catalog.js';
+import { loadQuiz } from './content.js';
 import { publicQuestion } from './quizzes.js';
 
 const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -61,12 +62,18 @@ export function createStore(database, now) {
     ON CONFLICT (quiz_id, profile_id) DO UPDATE SET points = excluded.points
     WHERE excluded.points > quiz_bests.points
   `;
-  const rankPlayers = slots => `
+  const rankPlayers = (quizIdList, timed) => `
     WITH totals AS (
       SELECT profile_id AS "playerId", CAST(SUM(points) AS INTEGER) AS score,
         CAST(COUNT(*) AS INTEGER) AS "quizzesCompleted"
-      FROM quiz_bests
-      WHERE quiz_id IN (${slots})
+      FROM ${timed ? `(
+        SELECT rp.profile_id, c.quiz_id,
+          MAX(COALESCE((SELECT SUM(points) FROM answers WHERE player_id=a.player_id), 0)) AS points
+        FROM attempts a JOIN room_profiles rp ON rp.player_id=a.player_id
+        JOIN challenges c ON c.code=rp.code
+        WHERE a.finished_at>=? AND c.quiz_id IN (${quizIdList})
+        GROUP BY rp.profile_id,c.quiz_id
+      ) AS period_bests` : `quiz_bests WHERE quiz_id IN (${quizIdList})`}
       GROUP BY profile_id
     )
     SELECT CAST(RANK() OVER (ORDER BY score DESC) AS INTEGER) AS rank, "playerId", name, score, "quizzesCompleted"
@@ -258,10 +265,11 @@ export function createStore(database, now) {
       await database.transaction('write', db => db.run(addProfile, profile.id, profile.name, tokenHash(token)));
       return { profile, token };
     },
-    async leaderboard(quizIds) {
+    async leaderboard(quizIds, since) {
       if (!quizIds.length) return [];
-      const slots = quizIds.map(() => '?').join(', ');
-      return database.transaction('read', db => db.all(rankPlayers(slots), ...quizIds));
+      const timed = since !== undefined;
+      const args = timed ? [since, JSON.stringify(quizIds)] : [JSON.stringify(quizIds)];
+      return database.transaction('read', db => db.all(rankPlayers(db.jsonTextList, timed), ...args));
     },
     history(token) {
       return database.transaction('read', async db => {
@@ -285,15 +293,14 @@ export function createStore(database, now) {
     manage(code, token, action, body) {
       return roomAction(code, token, () => fail(409, 'This action requires a self-paced room.'), action, body);
     },
-    createRoom(quiz, player) {
-      if (player.durationHours && player.quizId === undefined) {
-        quiz = unselectedQuiz;
-      }
-      if (!quiz) fail(404, 'Quiz not found.');
-      if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
-        fail(400, 'Global invites and demo players require multiplayer.');
-      }
+    createRoom(quizId, player) {
       return database.transaction('write', async db => {
+        // A self-paced room can open before its quiz is chosen.
+        const quiz = player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
+        if (!quiz) fail(404, 'Quiz not found.');
+        if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
+          fail(400, 'Global invites and demo players require multiplayer.');
+        }
         for (let attempt = 0; attempt < 10; attempt++) {
           const code = Array.from({ length: 6 }, () => roomAlphabet[randomInt(roomAlphabet.length)]).join('');
           if (await db.run(addRoom, code, player.mode ?? 'multiplayer', JSON.stringify(quiz))) {
@@ -301,7 +308,7 @@ export function createStore(database, now) {
               const time = now();
               await db.run("UPDATE rooms SET status='challenge' WHERE code=?", code);
               await db.run('INSERT INTO challenges VALUES (?,?,?,?,?,?,?)', code, quiz.id, quizSummary(quiz).subjectId ?? '',
-                player.visibility, time, time + player.durationHours * 3600000, Number(player.demoPlayers === true));
+                player.visibility, time, time + Math.min(player.durationHours, 24) * 3600000, Number(player.demoPlayers === true));
               return admitChallenge(db, await db.get(getRoom, code), player.profileToken, true, time, tokenHash);
             }
             if (player.mode === 'multiplayer') {

@@ -1,6 +1,6 @@
 # Quiz API
 
-Hosted base URL: `https://upsc-prep.2.24.61.239.nip.io/api/v1`. Local base URL: `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`.
+QuizBattel base URL is `https://quizbattel.com/api/v1`. For local development, use `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`.
 
 ## Browse subjects and quizzes
 
@@ -14,7 +14,15 @@ Hosted base URL: `https://upsc-prep.2.24.61.239.nip.io/api/v1`. Local base URL: 
 
 A `quizSummary` contains `{ id, title, subject, subjectId, topicId, questionCount }`. Start a room with its `id` to get the timed questions.
 
+Both quiz lists accept `limit` (1–50) and `offset` (starting at 0). With either argument present, the response includes `total`, the count before pagination. For example, `GET /quizzes?subjectId=polity&limit=6&offset=0` gives the first six polity quizzes. The global quiz list also accepts `topicId` and `search`, which matches quiz titles case-insensitively.
+
 For new self-paced rooms, each player starts and advances independently. See the [self-paced API](self-paced-rooms.md) for creation, invitations, attempts, and standings.
+
+## Quick warm-up
+
+`GET /warmup` returns `{ question }` with an approved question’s `id`, `context`, `prompt`, and options. Pass the current `id` as `after` for the next question. The sequence starts over after the last approved question. An empty bank returns `{ question: null }`.
+
+`POST /warmup/answer` accepts `{ questionId, optionId }` and returns `{ correct: false }` or `{ correct: true, explanation }`. Warm-up answers are separate from scored quiz attempts.
 
 ## Shared-round play and scoring
 
@@ -62,5 +70,7 @@ Create an optional guest profile with `POST /profiles` and `{ name }`. The 201 r
 To change a display name, send `PATCH /profiles/me` with `{ name }` and the profile bearer token. The response contains `{ profile: { id, name } }`. Room rosters and leaderboard entries use the updated name.
 
 Call `GET /leaderboard` for the global top 50, or add any combination of `subjectId`, `topicId`, and `quizId` as query parameters. For example, `GET /leaderboard?subjectId=polity` returns a subject leaderboard. The response is `{ scope, entries: [{ rank, playerId, name, score, quizzesCompleted }] }`.
+
+Use `period=weekly` for the last 7 days or `period=monthly` for the last 30 days. Each player’s best completed self-paced attempt per quiz counts in that period. Dated rankings use recorded attempts.
 
 The board totals each profile's best score per quiz in that scope. Linked players who answered at least one question become eligible when the room finishes. Replays can improve a best score. Players with equal totals share a rank. Existing anonymous games keep their room results.

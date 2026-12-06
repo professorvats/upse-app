@@ -177,14 +177,14 @@ export const mockRooms: RoomsClient = {
     if (room.mode === 'solo' && (settings.visibility === 'public' || settings.demoPlayers)) fail(400, 'Solo quizzes are private.');
     if (settings.quizId !== room.quizId && room.players.some(p => p.startedAt !== null)) fail(409, 'A player has started. Keep this quiz or create another room.');
     quizOf(settings.quizId);
-    const end = room.createdAt + settings.durationHours * HOUR;
+    const end = settings.durationHours === undefined ? room.closesAt : room.createdAt + Math.min(settings.durationHours, 24) * HOUR;
     if (end <= now) fail(409, 'Choose a duration that keeps the room open.');
     Object.assign(room, { quizId: settings.quizId, visibility: settings.visibility, closesAt: end });
     return state(room, me, now);
   }),
 
   createdRooms: (profile, subjectId) => tx((db, now) => Object.values(db.rooms)
-    .filter(room => room.mode !== 'solo' && now < room.closesAt && room.players.some(p => p.id === room.creatorId && p.profileId === profile.profile.id && p.finishedAt === null))
+    .filter(room => room.mode !== 'solo' && now < room.closesAt && room.players.some(p => p.id === room.creatorId && p.profileId === profile.profile.id))
     .map(roomSummary)
     .filter(room => !subjectId || room.quiz.subjectId === subjectId)),
 
@@ -202,7 +202,7 @@ export const mockRooms: RoomsClient = {
     quizOf(quizId);
     const code = newCode(db);
     const me = player(profile, now);
-    db.rooms[code] = { code, quizId, mode, visibility, createdAt: now, closesAt: now + durationHours * HOUR, creatorId: me.id, players: [me] };
+    db.rooms[code] = { code, quizId, mode, visibility, createdAt: now, closesAt: now + Math.min(durationHours, 24) * HOUR, creatorId: me.id, players: [me] };
     return { token: me.token, room: state(db.rooms[code], me, now) };
   }),
 

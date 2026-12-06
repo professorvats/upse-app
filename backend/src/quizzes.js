@@ -1,3 +1,5 @@
+// The hand-written starter pack. content.js seeds it into the question bank at startup, and the
+// rest of the bank arrives through the content pipeline.
 function question(id, prompt, choices, correctOptionId, explanation) {
   return {
     id,
@@ -163,6 +165,10 @@ export const quizzes = [
   },
 ];
 
-export function publicQuestion({ id, prompt, options }, index) {
-  return { id, number: index + 1, prompt, options };
+// A question never leaves the server without its context. A context (a passage, or numbered
+// statements) leads the prompt for clients that render one text field, and is also sent on its own.
+export function publicQuestion({ id, context, prompt, options }, index) {
+  const question = { id, number: index + 1, prompt: context ? context + '\n\n' + prompt : prompt, options };
+  if (context) Object.assign(question, { context, stem: prompt });
+  return question;
 }

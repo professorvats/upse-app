@@ -127,6 +127,9 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal(mixed.filter(e => e.isDemo).length, 6);
     assert.deepEqual(mixed.map(e => e.rank), [1, 1, 3, 3, 5, 5, 7]);
     assert.equal(mixed.find(e => e.playerId === b.profile.id).score, 4);
+    const weekly = await call('GET', '/leaderboard?period=weekly&includeDemo=true');
+    assert.equal(weekly.scope.period, 'weekly');
+    assert.deepEqual(weekly.entries.map(e => [e.name, e.score, e.quizzesCompleted]), [['Meera', 4, 1]]);
     const listed = (await call('GET', pub)).rooms[0];
     assert.equal(listed.finishedCount, 1);
     assert.equal(listed.topScore, 4);
@@ -168,8 +171,9 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual(fast.result, { score: 3, maxScore: 4, answeredCount: 3 });
 
     const waitingRoom = await call('POST', '/rooms', { status: 201, body: {
-      quizId: 'indian-polity', profileToken: a.token, visibility: 'private', durationHours: 24,
+      quizId: 'indian-polity', profileToken: a.token, visibility: 'private', durationHours: 168,
     } });
+    assert.equal(waitingRoom.room.closesAt - time, 86_400_000);
     const waitingPath = '/rooms/' + waitingRoom.room.code;
     const token = waitingRoom.token;
     let hostView = await call('POST', waitingPath + '/start', { token });
@@ -189,5 +193,13 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual(joinedBoard.notStarted.map(p => p.name), ['Meera']);
     await call('POST', waitingPath + '/start', { token: arrival.token });
     assert.deepEqual((await board()).playing.map(p => p.name), ['Meera']);
+    assert.ok((await call('GET', '/profiles/rooms', { token: a.token })).rooms.some(r => r.code === waitingRoom.room.code));
+    time += 8 * 86_400_000;
+    assert.deepEqual((await call('GET', '/profiles/rooms', { token: a.token })).rooms, []);
+    assert.deepEqual((await call('GET', '/leaderboard?period=weekly')).entries, []);
+    assert.equal((await call('GET', '/leaderboard?period=monthly&quizId=indian-polity')).entries[0].score, 4);
+    time += 23 * 86_400_000;
+    assert.deepEqual((await call('GET', '/leaderboard?period=monthly')).entries, []);
+    assert.equal((await call('GET', '/leaderboard')).entries[0].score, 4);
   });
 }

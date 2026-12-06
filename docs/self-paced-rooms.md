@@ -20,7 +20,7 @@ Rooms are no longer played live. A room is a shared challenge: everyone in it pl
 ## Rules
 
 1. **Profile first.** A player picks a name once and gets a guest profile (`POST /profiles`, as now). The app reuses its `profileToken` for every room, so finished quizzes count on the global leaderboard.
-2. **Creating.** A new room can accept guests before the creator selects a quiz. The creator chooses how long the room stays open (1 hour, 24 hours, 3 days or 7 days) and its visibility: `private` (invite only, the default) or `public` (open to everyone).
+2. **Creating.** A new room can accept guests before the creator selects a quiz. The app closes new rooms after 24 hours. The creator chooses invite-only (`private`) or open to everyone (`public`).
 3. **Changing visibility.** The creator can switch a room between private and public at any time while it is open.
 4. **Joining.** Anyone with the code can join a private room. Public rooms are also listed, and anyone can join from the list. Joining is allowed until `closesAt`.
 5. **Playing.** Each player starts whenever they like. Each question gets a 30-second deadline from the moment it is shown to that player. The first answer locks. The app advances immediately. Players review correct answers and explanations after finishing.
@@ -34,8 +34,8 @@ Everything stays under `/api/v1`. Room requests keep using the room token return
 
 | Method and path | Body or query | Change |
 | --- | --- | --- |
-| `POST /rooms` | `{ quizId?, profileToken, durationHours, visibility }` | `mode` and `name` are removed: the name comes from the profile. `durationHours` is `1`, `24`, `72` or `168`. `visibility` is `private` or `public`. |
-| `PATCH /rooms/:code` | `{ visibility, quizId?, durationHours?, demoPlayers? }` | Creator only, while open. Set `quizId` to an empty string to clear the selection. Changing the quiz requires that nobody has started. |
+| `POST /rooms` | `{ quizId?, profileToken, durationHours, visibility }` | The name comes from the profile. The app sends `24`. Legacy requests for a longer duration are capped at 24 hours. `visibility` is `private` or `public`. |
+| `PATCH /rooms/:code` | `{ visibility, quizId?, durationHours?, demoPlayers? }` | Creator only, while open. Set `quizId` to an empty string to clear the selection. Changing the quiz requires that nobody has started. A duration update is capped at 24 hours from creation. |
 | `GET /rooms/public` | `?quizId=&subjectId=&limit=` | Use `pace=self` for a self-paced listing, most players first: `{ selfPaced: true, rooms: [publicRoom] }`. Fully completed rooms are omitted. An optional profile bearer token also hides rooms that player has finished. |
 | `POST /rooms/:code/join` | `{ profileToken }` | Allowed any time before `closesAt`, for private and public rooms. Joining a room you are already in returns your existing room token. |
 | `POST /rooms/:code/close` | | **New.** Creator only. Closes the room now. |

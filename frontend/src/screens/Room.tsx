@@ -1,10 +1,10 @@
 import { QuizPicker } from '../components/QuizPicker';
 import { Dropdown } from '../components/Dropdown';
-import { api, type QuizSummary } from '../api';
+import { RoomInvite } from '../components/RoomInvite';
 import { InvitePanel } from '../components/GlobalInvites';
-import { useEffect, useState, type ReactNode } from 'react';
-import { DURATIONS, type DurationHours, type Visibility, type Room as RoomState, type RoomPlayer } from '../rooms';
-import { href, inviteLink } from '../router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { type Visibility, type Room as RoomState, type RoomPlayer } from '../rooms';
+import { href } from '../router';
 import { loadToken, rememberRoom } from '../session';
 import { useRoom, type RoomGame } from '../useRoom';
 import { Icon } from '../components/Icon';
@@ -36,8 +36,8 @@ function InRoom({ code, token }: { code: string; token: string }) {
           <h1 className="card__title">You’re no longer in this room</h1>
           <p className="sub">{game.lost}</p>
           <div className="inline">
-            <a className="btn btn--primary" href={href.room(code)} onClick={() => window.location.reload()}>Join again</a>
-            <a className="btn btn--secondary" href={href.home()}>Home</a>
+            <button className="btn btn--primary" onClick={() => window.location.reload()}>Join again</button>
+            <a className="btn btn--secondary" href={href.browse('global')}>Browse rooms</a>
           </div>
         </section>
       </Shell>
@@ -47,7 +47,8 @@ function InRoom({ code, token }: { code: string; token: string }) {
   if (!room) {
     return (
       <Shell>
-        <div className="row" aria-busy="true">
+        <p className="small" role="status">{game.offline ? 'Can’t reach the room. Reconnecting…' : 'Loading room…'}</p>
+        <div className="row" aria-hidden="true">
           <div className="col-main"><div className="skeleton" style={{ minHeight: 360 }} /></div>
           <div className="col-side"><div className="skeleton" style={{ minHeight: 360 }} /></div>
         </div>
@@ -68,12 +69,12 @@ function InRoom({ code, token }: { code: string; token: string }) {
   );
 
   if (room.you.attempt === 'playing') return <Play room={room} game={game} banner={banner} />;
-  if (room.you.attempt === 'finished') return <Finished room={room} game={game} banner={banner} />;
+  if (room.you.attempt === 'finished') return <Finished room={room} banner={banner} />;
   return <Ready room={room} game={game} banner={banner} token={token} />;
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="container"><AppBar />{children}</div>;
+  return <div className="container"><AppBar /><main className="home-main" id="main-content" tabIndex={-1}>{children}</main></div>;
 }
 
 function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame; banner: ReactNode; token: string }) {
@@ -81,73 +82,65 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
   const host = room.you.isCreator;
   const solo = room.mode === 'solo';
   const locked = room.players.some(p => !p.isDemo && p.attempt !== 'notStarted');
-  const hours = room.durationHours ?? 24;
+  const canInvite = !solo && !closed && !locked;
   const demos = room.demoPlayers ?? room.players.some(p => p.isDemo);
-  const [catalog, setCatalog] = useState<QuizSummary[]>([]);
-  const [catalogError, setCatalogError] = useState('');
-  useEffect(() => {
-    if (room.you.isCreator && !closed) api.quizzes().then(setCatalog).catch(err => setCatalogError(err.message));
-  }, [room.you.isCreator, closed]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
   return (
     <div className="container room-lobby">
       <AppBar />
-      {banner}
+      <main className="home-main" id="main-content" tabIndex={-1}>
+        {banner}
 
-      <div className="row">
-        <main className="col-main">
-          <section className="card room-setup">
-            <h1 className="hero__title">{closed ? 'Room closed' : solo ? 'Solo quiz' : host ? 'Your room' : `${room.creatorName}’s room`}</h1>
-            {closed ? <a href={href.home()}>Browse quizzes</a> : <>
-              {host && !locked ? <QuizPicker catalog={catalog} value={room.quiz.id} disabled={game.busy}
-                onChange={id => game.saveSettings(id, room.visibility, hours, demos)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
-              {catalogError && <Alert>{catalogError}</Alert>}
-              {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · 30 seconds each</p>}
-              <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>
-                Start quiz<Icon name="arrowRight" />
-              </button></div>
-              {host && !solo && <details className="room-options">
-                <summary>Room options</summary>
-                <div className="room-options__fields">
-                  <div className="field"><label htmlFor="room-access">Who can join</label>
-                    <Dropdown id="room-access" label="Who can join" value={room.visibility} disabled={game.busy}
-                      options={[{ value: 'private', label: 'Invite only' }, { value: 'public', label: 'Open to everyone' }]}
-                      onChange={v => game.setVisibility(v as Visibility)} />
+        <div className={`lobby-grid${canInvite ? ' lobby-grid--invites' : ''}`}>
+          <div className="lobby-stack">
+            <section className="card room-setup">
+              <h1 className="hero__title" tabIndex={-1} ref={heading}>{closed ? 'Room closed' : solo ? 'Solo quiz' : host ? 'Your room' : `${room.creatorName}’s room`}</h1>
+              {closed ? <a href={href.browse('library')}>Browse quizzes</a> : <>
+                {host && !locked ? <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
+                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
+                {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · 30 seconds each</p>}
+                {(host || room.quiz.id) && <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>
+                  Start quiz<Icon name="arrowRight" />
+                </button></div>}
+                {host && !solo && <details className="room-options">
+                  <summary>Room options</summary>
+                  <div className="room-options__fields">
+                    <div className="field"><label htmlFor="room-access">Who can join</label>
+                      <Dropdown id="room-access" label="Who can join" value={room.visibility} disabled={game.busy}
+                        options={[{ value: 'private', label: 'Invite only' }, { value: 'public', label: 'Open to everyone' }]}
+                        onChange={v => game.setVisibility(v as Visibility)} />
+                    </div>
+                    {room.quiz.id && !locked && <div><button className="btn btn--secondary btn--sm" disabled={game.busy}
+                      onClick={() => game.saveSettings('', room.visibility, demos)}>Clear quiz selection</button></div>}
+                    <CloseRoom game={game} />
                   </div>
-                  <div className="field"><label htmlFor="room-duration">Room stays open for</label>
-                    <Dropdown id="room-duration" label="Room stays open for" value={String(hours)} disabled={game.busy}
-                      options={DURATIONS.map(h => ({ value: String(h), label: h === 1 ? '1 hour' : h === 24 ? '24 hours' : `${h / 24} days` }))}
-                      onChange={h => game.saveSettings(room.quiz.id, room.visibility, Number(h) as DurationHours, demos)} />
-                  </div>
-                  {room.quiz.id && !locked && <div><button className="btn btn--secondary btn--sm" disabled={game.busy}
-                    onClick={() => game.saveSettings('', room.visibility, hours, demos)}>Clear quiz selection</button></div>}
-                  <CloseRoom game={game} />
-                </div>
-              </details>}
-            </>}
-          </section>
-          {!solo && <section className="card">
-            <div className="spread">
-              <h2 className="card__title">In this room</h2>
-              <span className="badge badge--accent">{room.players.length} {room.players.length === 1 ? 'player' : 'players'}</span>
-            </div>
-            <PlayerStatusList room={room} />
-          </section>}
-        </main>
-
-        {!solo && !closed && !locked && <aside className="col-side">
-          <InviteCard room={room} />
-          {host && <InvitePanel code={room.code} token={token} />}
-        </aside>}
-      </div>
+                </details>}
+              </>}
+            </section>
+            {!solo && <section className="card lobby-roster">
+              <div className="spread">
+                <h2 className="card__title">In this room</h2>
+                <span className="badge badge--accent">{room.players.length} {room.players.length === 1 ? 'player' : 'players'}</span>
+              </div>
+              <PlayerStatusList room={room} />
+            </section>}
+          </div>
+          {canInvite && <aside className="lobby-stack" aria-label="Invitations">
+            <RoomInvite room={room} />
+            {host && <InvitePanel code={room.code} token={token} />}
+          </aside>}
+        </div>
+      </main>
     </div>
   );
 }
 
-export function PlayerStatusList({ room }: { room: RoomState }) {
+function PlayerStatusList({ room }: { room: RoomState }) {
   const order: Record<RoomPlayer['attempt'], number> = { finished: 0, playing: 1, notStarted: 2 };
   const players = [...room.players].sort((a, b) => order[a.attempt] - order[b.attempt]);
   return (
-    <ul className="list roster-window scroll-window" aria-label="Players in this room" tabIndex={room.players.length > 3 ? 0 : undefined}>
+    <ul className={`list${room.players.length > 3 ? ' roster-window scroll-window' : ''}`} aria-label="Players in this room" tabIndex={room.players.length > 3 ? 0 : undefined}>
       {players.map(p => (
         <li key={p.id} className="li">
           <Avatar id={p.id} name={p.name} />
@@ -159,42 +152,6 @@ export function PlayerStatusList({ room }: { room: RoomState }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function InviteCard({ room }: { room: RoomState }) {
-  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
-  const isPublic = room.visibility === 'public';
-
-  async function copy(text: string, what: 'code' | 'link') {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(what);
-      window.setTimeout(() => setCopied(null), 1800);
-    } catch { /* clipboard blocked: the code stays visible to read out */ }
-  }
-
-  return (
-    <section className="card">
-      <div className="spread">
-        <h2 className="card__title">Invite people</h2>
-        <span className={`badge ${isPublic ? 'badge--accent' : 'badge--neutral'}`}>{isPublic ? 'Open to everyone' : 'Invite only'}</span>
-      </div>
-      <div className="spread" style={{ alignItems: 'flex-end' }}>
-        <div>
-          <span className="small">Room code</span>
-          <div className="code code--md" aria-label={`Room code ${room.code.split('').join(' ')}`}>{room.code}</div>
-        </div>
-        <div className="inline">
-          <button className="btn btn--secondary" onClick={() => copy(room.code, 'code')}>
-            <Icon name={copied === 'code' ? 'check' : 'copy'} />{copied === 'code' ? 'Copied' : 'Copy code'}
-          </button>
-          <button className="btn btn--secondary" onClick={() => copy(inviteLink(room.code), 'link')}>
-            <Icon name={copied === 'link' ? 'check' : 'link'} />{copied === 'link' ? 'Link copied' : 'Copy link'}
-          </button>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -220,8 +177,8 @@ function JoinPrompt({ code }: { code: string }) {
     <Shell>
       <section className="card card--hero center-card" style={{ gap: 20 }}>
         <div>
-          <span className="small" style={{ color: 'var(--ink-muted)' }}>You’re invited to room</span>
-          <div className="code" style={{ fontSize: 44, lineHeight: '48px', marginTop: 4 }}>{code}</div>
+          <h1 className="hero__title">Join a quiz room</h1>
+          <div className="code code--md" aria-label={`Room code ${code.split('').join(' ')}`}>{code}</div>
         </div>
         <p className="sub">Play the quiz at your own pace and see how you rank against everyone in the room.</p>
         {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}

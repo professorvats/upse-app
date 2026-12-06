@@ -56,7 +56,7 @@ export interface PublicRoom {
 export interface Joined { token: string; room: Room }
 
 export interface HistoryEntry { code: string; quiz: QuizSummary; score: number; finishedAt: number }
-export interface RoomSettings { quizId: string; visibility: Visibility; durationHours: DurationHours; demoPlayers: boolean }
+export interface RoomSettings { quizId: string; visibility: Visibility; durationHours?: DurationHours; demoPlayers: boolean }
 
 export interface RoomsClient {
   history(profile: ProfileSession): Promise<HistoryEntry[]>;

@@ -1,41 +1,60 @@
 import { useEffect, useState } from 'react';
 
-export type QuizTab = 'global' | 'mine' | 'library';
+export type QuizTab = 'home' | 'global' | 'mine' | 'library';
 
 export type Route =
   | { name: 'home'; tab: QuizTab }
   | { name: 'solo' }
   | { name: 'history' }
   | { name: 'quiz'; quizId: string }
-  | { name: 'room'; code: string };
+  | { name: 'room'; code: string }
+  | { name: 'missing' };
 
-function parse(hash: string): Route {
-  const parts = hash.replace(/^#/, '').split('?')[0].split('/').filter(Boolean);
-  if (parts[0] === 'results') return { name: 'history' };
-  if (parts[0] === 'solo-quiz') return { name: 'solo' };
-  if ((parts[0] === 'quiz' || parts[0] === 'play') && parts[1]) return { name: 'quiz', quizId: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'room' && parts[1]) return { name: 'room', code: parts[1].toUpperCase() };
-  return { name: 'home', tab: parts[0] === 'quizzes' ? 'library' : parts[0] === 'my-rooms' ? 'mine' : 'global' };
+function readPath(hash: string) {
+  return hash.replace(/^#/, '').split('?')[0] || '/';
 }
 
-export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parse(window.location.hash));
+function parse(hash: string): Route {
+  const parts = readPath(hash).split('/').filter(Boolean);
+  if (parts.length === 2) {
+    if (parts[0] === 'room') return { name: 'room', code: parts[1].toUpperCase() };
+    if (parts[0] === 'quiz' || parts[0] === 'play') {
+      try {
+        return { name: 'quiz', quizId: decodeURIComponent(parts[1]) };
+      } catch {
+        return { name: 'missing' };
+      }
+    }
+  }
+  if (parts.length === 1) {
+    if (parts[0] === 'results') return { name: 'history' };
+    if (parts[0] === 'solo-quiz') return { name: 'solo' };
+    if (parts[0] === 'quizzes') return { name: 'home', tab: 'library' };
+    if (parts[0] === 'rooms') return { name: 'home', tab: 'global' };
+    if (parts[0] === 'my-rooms') return { name: 'home', tab: 'mine' };
+    if (parts[0] === 'create-room') return { name: 'home', tab: 'home' };
+  }
+  return parts.length ? { name: 'missing' } : { name: 'home', tab: 'home' };
+}
+
+export function useRoute() {
+  const [location, setLocation] = useState(() => ({ hash: window.location.hash }));
   useEffect(() => {
-    const onChange = () => {
-      if (window.location.hash === '#/create-room') window.history.replaceState(null, '', '#/');
-      setRoute(parse(window.location.hash));
-      window.scrollTo(0, 0);
-    };
-    if (window.location.hash === '#/create-room') onChange();
+    // Joining an invitation can change the screen without changing its URL.
+    const onChange = () => setLocation({ hash: window.location.hash });
     window.addEventListener('hashchange', onChange);
+    onChange();
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  return route;
+  return { route: parse(location.hash), path: readPath(location.hash), query: new URLSearchParams(location.hash.split('?')[1]) };
 }
 
 export const href = {
   home: () => '#/',
-  browse: (tab: QuizTab) => tab === 'library' ? '#/quizzes' : tab === 'mine' ? '#/my-rooms' : '#/',
+  browse: (tab: QuizTab, query?: URLSearchParams) => {
+    const path = { home: '#/', library: '#/quizzes', mine: '#/my-rooms', global: '#/rooms' }[tab];
+    return query?.size ? `${path}?${query}` : path;
+  },
   history: () => '#/results',
   soloQuiz: () => '#/solo-quiz',
   quiz: (quizId: string) => `#/quiz/${encodeURIComponent(quizId)}`,
@@ -43,7 +62,6 @@ export const href = {
 };
 
 export function navigate(to: string) {
-  // Navigating to the current hash fires no hashchange, so announce it ourselves to re-render.
   if (window.location.hash === to) window.dispatchEvent(new HashChangeEvent('hashchange'));
   else window.location.hash = to;
 }

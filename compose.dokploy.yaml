@@ -1,0 +1,36 @@
+services:
+  api:
+    environment:
+      TRUST_PROXY_HOPS: 2
+      FRONTEND_ORIGINS: https://${QUIZBATTEL_DOMAIN:?Set QUIZBATTEL_DOMAIN},https://www.${QUIZBATTEL_DOMAIN:?Set QUIZBATTEL_DOMAIN}
+
+  web:
+    networks: [default, proxy]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.quizbattel.rule: Host(`${QUIZBATTEL_DOMAIN}`)
+      traefik.http.routers.quizbattel.entrypoints: websecure
+      traefik.http.routers.quizbattel.tls.certresolver: letsencrypt
+      traefik.http.routers.quizbattel.service: quizbattel
+      traefik.http.routers.quizbattel-http.rule: Host(`${QUIZBATTEL_DOMAIN}`) || Host(`www.${QUIZBATTEL_DOMAIN}`)
+      traefik.http.routers.quizbattel-http.entrypoints: web
+      traefik.http.routers.quizbattel-http.middlewares: redirect-to-https@file
+      traefik.http.routers.quizbattel-http.service: quizbattel
+      traefik.http.routers.quizbattel-www.rule: Host(`www.${QUIZBATTEL_DOMAIN}`)
+      traefik.http.routers.quizbattel-www.entrypoints: websecure
+      traefik.http.routers.quizbattel-www.tls.certresolver: letsencrypt
+      traefik.http.routers.quizbattel-www.middlewares: quizbattel-apex
+      traefik.http.routers.quizbattel-www.service: quizbattel
+      traefik.http.middlewares.quizbattel-apex.redirectregex.regex: '^https://www\.(.*)'
+      traefik.http.middlewares.quizbattel-apex.redirectregex.replacement: 'https://$${1}'
+      traefik.http.middlewares.quizbattel-apex.redirectregex.permanent: 'true'
+      traefik.http.services.quizbattel.loadbalancer.server.port: '8080'
+      traefik.http.services.quizbattel.loadbalancer.healthcheck.path: /healthz
+      traefik.http.services.quizbattel.loadbalancer.healthcheck.interval: 30s
+      traefik.http.services.quizbattel.loadbalancer.healthcheck.timeout: 5s
+
+networks:
+  proxy:
+    name: dokploy-network
+    external: true

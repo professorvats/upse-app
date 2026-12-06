@@ -11,20 +11,18 @@ npm install
 npm run dev
 ```
 
-The app opens at `http://localhost:5173` and talks to the hosted API by default. Set `VITE_API_BASE` in `.env.local` to point it elsewhere (see `.env.example`). `npm run build` typechecks and builds to `dist/`.
+The app opens at `http://localhost:5173` and proxies `/api/v1` to the local backend on port 3000. Set `VITE_API_BASE` in `.env.local` to use a separate API host. `npm run build` typechecks and builds to `dist/`.
 
 
 ## Hosted API
 
-Use `https://upsc-prep.2.24.61.239.nip.io/api/v1` as your API base URL. The backend runs on the VPS. Check availability at the [health endpoint](https://upsc-prep.2.24.61.239.nip.io/health).
+The production frontend and API share an origin. See the [Docker deployment guide](../docs/deployment.md) for routing and health checks.
 
 Browse `GET /subjects`, then `GET /subjects/:subjectId/topics` and `GET /topics/:topicId/quizzes`. Use the [leaderboard contract](../docs/quiz-api.md#leaderboard) to save a guest profile across rooms and fetch rankings after a game finishes.
 
 Browser requests are allowed from localhost and 127.0.0.1 on ports 3000, 5173, and 8081. If you deploy the frontend to a web host, share its origin so it can be added to the API's CORS allowlist.
 
-To run the backend locally, use Node.js 24 or later and run `cd backend && npm ci && npm start` from this checkout. Set the client to `http://127.0.0.1:3000/api/v1`.
-
-The hosted browser client uses the same-origin `/api/v1` path. Its Nginx container proxies those requests to the existing HTTPS API, so frontend deployments can leave the API's CORS allowlist alone. Local Vite development can use the API URL in `.env.example`.
+To run the backend locally, use Node.js 24 or later and run `cd backend && npm ci && npm start` from this checkout.
 
 ## Self-paced rooms
 

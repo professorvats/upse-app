@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Port 5173 is on the API's CORS allowlist.
+const proxy = { '/api/v1': 'http://127.0.0.1:3000' };
+
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
+  server: { port: 5173, strictPort: true, proxy },
+  preview: { proxy },
 });

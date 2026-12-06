@@ -1,0 +1,181 @@
+import { fingerprint } from './wording.js';
+import { quizzes as starterQuizzes } from './quizzes.js';
+import { subjects as starterSubjects, topics as starterTopics } from './catalog.js';
+
+// The question bank lives in the database. This module seeds the starter pack that ships with the
+// app, reads the catalog of playable quizzes, and loads a quiz's questions for a room snapshot.
+
+const questionColumns = ['id', 'wording_hash', 'answer_hash', 'context', 'prompt', 'options', 'answer', 'explanation',
+  'subject_id', 'topic_id', 'tags', 'source_id', 'origin', 'origin_key', 'status', 'created_at', 'updated_at'];
+
+// A quiz is playable once every one of its questions is approved, so a rejected question can never
+// reach a player. `count` is the number of those approved questions.
+const playableQuizzes = `SELECT q.id, q.title, q.subject_id, q.topic_id, CAST(COUNT(*) AS INTEGER) AS count
+  FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
+  LEFT JOIN questions x ON x.id = qq.question_id AND x.status = 'approved'
+  GROUP BY q.id, q.title, q.subject_id, q.topic_id
+  HAVING COUNT(*) = COUNT(x.id)
+  ORDER BY q.sort_order, q.id`;
+
+async function insertRows(db, table, columns, rows) {
+  const names = columns.join(', ');
+  const slot = '(' + columns.map(() => '?').join(', ') + ')';
+  for (let offset = 0; offset < rows.length; offset += 100) {
+    const batch = rows.slice(offset, offset + 100);
+    await db.run(`INSERT INTO ${table} (${names}) VALUES ${batch.map(() => slot).join(', ')} ON CONFLICT DO NOTHING`,
+      ...batch.flat());
+  }
+}
+
+const questionOptions = options => JSON.parse(options).map((text, index) => ({ id: String(index + 1), text }));
+
+/** Adds the hand-written starter catalog, topics, quizzes and questions unless they are already there. */
+export async function seedStarter(db, now = Date.now) {
+  const time = now();
+  const subjectId = new Map(starterTopics.map(topic => [topic.id, topic.subjectId]));
+  await insertRows(db, 'sources', ['id', 'kind', 'title', 'publisher', 'license', 'reuse', 'created_at'], [[
+    'starter-pack', 'other', 'Starter question set', 'QuizBattel', 'Original work', 'reuse', time,
+  ]]);
+  await insertRows(db, 'subjects', ['id', 'title', 'sort_order'],
+    starterSubjects.map((subject, order) => [subject.id, subject.title, order]));
+  await insertRows(db, 'topics', ['id', 'subject_id', 'title', 'sort_order'],
+    starterTopics.map((topic, order) => [topic.id, topic.subjectId, topic.title, order]));
+  await insertRows(db, 'quizzes', ['id', 'title', 'subject_id', 'topic_id', 'origin', 'sort_order', 'created_at'],
+    starterQuizzes.map((quiz, order) => [quiz.id, quiz.title, subjectId.get(quiz.topicId), quiz.topicId, 'starter', order, time]));
+  await insertRows(db, 'questions', questionColumns, starterQuizzes.flatMap(quiz => quiz.questions.map(question => {
+    const options = question.options.map(option => option.text);
+    const answer = Number(question.correctOptionId) - 1;
+    const { wordingHash, answerHash } = fingerprint({ prompt: question.prompt, options, answer });
+    return [
+      question.id, wordingHash, answerHash, '', question.prompt, JSON.stringify(options),
+      answer, question.explanation, subjectId.get(quiz.topicId), quiz.topicId, '[]',
+      'starter-pack', 'curated', question.id, 'approved', time, time,
+    ];
+  })));
+  await insertRows(db, 'quiz_questions', ['quiz_id', 'question_id', 'position'],
+    starterQuizzes.flatMap(quiz => quiz.questions.map((question, position) => [quiz.id, question.id, position])));
+}
+
+/** The quiz with its questions, in the shape rooms snapshot, or null when it is unknown or not playable. */
+export async function loadQuiz(db, id) {
+  const questions = await db.all(`SELECT x.id, x.context, x.prompt, x.options, x.answer, x.explanation, x.status,
+    q.title, q.subject_id, q.topic_id, s.title AS subject_title
+    FROM quizzes q JOIN subjects s ON s.id = q.subject_id
+    JOIN quiz_questions qq ON qq.quiz_id = q.id JOIN questions x ON x.id = qq.question_id
+    WHERE q.id = ? ORDER BY qq.position`, id);
+  if (!questions.length || questions.some(question => question.status !== 'approved')) return null;
+  const quiz = questions[0];
+  return {
+    id,
+    title: quiz.title,
+    subject: quiz.subject_title,
+    subjectId: quiz.subject_id,
+    topicId: quiz.topic_id ?? null,
+    questions: questions.map(question => ({
+      id: question.id,
+      context: question.context,
+      prompt: question.prompt,
+      options: questionOptions(question.options),
+      correctOptionId: String(question.answer + 1),
+      explanation: question.explanation,
+    })),
+  };
+}
+
+export function createContent(database, now = Date.now, cacheFor = 5_000) {
+  let cached = null;
+  let expires = 0;
+  let refreshing;
+
+  async function catalog() {
+    if (cached && now() < expires) return cached;
+    // Concurrent requests share the same refresh after a publish or cache expiry.
+    refreshing ??= database.transaction('read', async db => {
+      const subjects = await db.all('SELECT id, title FROM subjects ORDER BY sort_order, id');
+      const topics = await db.all('SELECT id, subject_id, title FROM topics ORDER BY sort_order, id');
+      const subjectTitles = new Map(subjects.map(subject => [subject.id, subject.title]));
+      const quizzes = (await db.all(playableQuizzes)).map(row => ({
+        id: row.id, title: row.title, subject: subjectTitles.get(row.subject_id),
+        subjectId: row.subject_id, topicId: row.topic_id ?? null, questionCount: row.count,
+      }));
+      const quizzesBySubject = Map.groupBy(quizzes, quiz => quiz.subjectId);
+      const quizzesByTopic = Map.groupBy(quizzes, quiz => quiz.topicId);
+      const topicsBySubject = Map.groupBy(topics
+        .filter(topic => quizzesByTopic.has(topic.id))
+        .map(topic => ({
+          id: topic.id, subjectId: topic.subject_id, title: topic.title, quizCount: quizzesByTopic.get(topic.id).length,
+        })), topic => topic.subjectId);
+      return {
+        subjectTitles,
+        topicIds: new Set(topics.map(topic => topic.id)),
+        quizzes,
+        quizById: new Map(quizzes.map(quiz => [quiz.id, quiz])),
+        subjects: subjects.filter(subject => quizzesBySubject.has(subject.id)).map(subject => ({
+          ...subject, topicCount: topicsBySubject.get(subject.id)?.length ?? 0,
+        })),
+        topicsBySubject,
+        quizzesBySubject,
+        quizzesByTopic,
+      };
+    }).then(snapshot => {
+      cached = snapshot;
+      expires = now() + cacheFor;
+      return snapshot;
+    }).finally(() => { refreshing = undefined; });
+    return refreshing;
+  }
+
+  async function known({ subjectId, topicId, quizId }) {
+    const { subjectTitles, topicIds, quizById } = await catalog();
+    return (!subjectId || subjectTitles.has(subjectId)) &&
+      (!topicId || topicIds.has(topicId)) &&
+      (!quizId || quizById.has(quizId));
+  }
+
+  async function summaries({ subjectId, topicId, quizId } = {}) {
+    const { quizzes, quizById, quizzesBySubject, quizzesByTopic } = await catalog();
+    if (quizId) {
+      const quiz = quizById.get(quizId);
+      return quiz && (!subjectId || quiz.subjectId === subjectId) && (!topicId || quiz.topicId === topicId) ? [quiz] : [];
+    }
+    if (topicId) {
+      const items = quizzesByTopic.get(topicId) ?? [];
+      return subjectId ? items.filter(quiz => quiz.subjectId === subjectId) : items;
+    }
+    return subjectId ? quizzesBySubject.get(subjectId) ?? [] : quizzes;
+  }
+
+  return {
+    seed: db => seedStarter(db, now),
+    warmup(after = '') {
+      return database.transaction('read', async db => {
+        const next = cursor => db.get(`SELECT id, context, prompt, options FROM questions
+          WHERE status='approved' AND id>? ORDER BY id LIMIT 1`, cursor);
+        const question = (await next(after)) ?? (after ? await next('') : null);
+        return question ? { ...question, options: questionOptions(question.options) } : null;
+      });
+    },
+    async answerWarmup(id, optionId) {
+      const row = await database.transaction('read', db => db.get(`SELECT options, answer, explanation FROM questions
+        WHERE id=? AND status='approved'`, id));
+      if (!row) throw Object.assign(new Error('This warm-up question is no longer available.'), { statusCode: 404 });
+      if (!questionOptions(row.options).some(option => option.id === optionId)) {
+        throw Object.assign(new Error('Invalid option.'), { statusCode: 400 });
+      }
+      return optionId === String(row.answer + 1) ? { correct: true, explanation: row.explanation } : { correct: false };
+    },
+    async subjects() {
+      return (await catalog()).subjects;
+    },
+    // Returns null for a subject the bank does not know, and skips topics without a playable quiz.
+    async topicsOf(subjectId) {
+      const { subjectTitles, topicsBySubject } = await catalog();
+      return subjectTitles.has(subjectId) ? topicsBySubject.get(subjectId) ?? [] : null;
+    },
+    quizzes: summaries,
+    async quiz(id) {
+      return (await catalog()).quizById.get(id) ?? null;
+    },
+    known,
+  };
+}

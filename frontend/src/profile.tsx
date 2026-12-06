@@ -80,10 +80,10 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
   }
 
   return (
-    <dialog ref={ref} className="dialog" onCancel={e => { e.preventDefault(); onDone(null); }}>
+    <dialog ref={ref} className="dialog" aria-labelledby="profile-dialog-title" onCancel={e => { e.preventDefault(); onDone(null); }}>
       <form className="card" style={{ gap: 20 }} onSubmit={submit} noValidate>
         <div className="page-head">
-          <h2 className="hero__title">{current ? 'Change your name' : 'What should we call you?'}</h2>
+          <h2 className="hero__title" id="profile-dialog-title">{current ? 'Change your name' : 'What should we call you?'}</h2>
           <p className="sub">Other players see it in rooms and on leaderboards. You only need to pick it once.</p>
         </div>
         <label className="field">Your name

@@ -1,37 +1,27 @@
-import { useEffect, useState } from 'react';
-import { api, type QuizSummary } from '../api';
+import { useState } from 'react';
+import type { QuizSummary } from '../api';
 import { QuizPicker } from '../components/QuizPicker';
 import { Icon } from '../components/Icon';
 import { useRoomActions } from '../components/OpenRooms';
+import { href } from '../router';
 import { Alert, AppBar } from '../components/ui';
 
 export function SoloQuiz() {
   const actions = useRoomActions();
-  const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
-  const [quizId, setQuizId] = useState('');
-  const selected = quizzes.find(q => q.id === quizId);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    api.quizzes()
-      .then(list => { if (active) setQuizzes(list); })
-      .catch(err => { if (active) setError(err.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+  const [selected, setSelected] = useState<QuizSummary>();
 
   return (
     <div className="container">
       <AppBar />
-      <main className="card room-setup solo-setup">
+      <main className="card room-setup solo-setup" id="main-content" tabIndex={-1}>
+        <a className="back-link" href={href.browse('library')}><Icon name="arrowLeft" />Quiz library</a>
         <h1 className="hero__title">Solo quiz</h1>
-        {(error || actions.error) && <Alert>{error || actions.error}</Alert>}
-        <QuizPicker catalog={quizzes} value={quizId} onChange={setQuizId} disabled={loading || actions.busy !== null} />
-        <p className="small quiz-info" role="status">{loading ? 'Loading quizzes…' : selected && `${selected.questionCount} questions · 30 seconds each`}</p>
+        {actions.error && <Alert>{actions.error}</Alert>}
+        <QuizPicker selected={selected} onChange={setSelected} disabled={actions.busy !== null}
+          onSubjectChange={id => { if (id && id !== selected?.subjectId) setSelected(undefined); }} />
+        {selected && <p className="small quiz-info" role="status">{selected.questionCount} questions · 30 seconds each</p>}
         <div><button className="btn btn--accent btn--lg" disabled={!selected || actions.busy !== null}
-          onClick={() => actions.startSolo(quizId)}>{actions.busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button></div>
+          onClick={() => selected && actions.startSolo(selected.id)}>{actions.busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button></div>
       </main>
     </div>
   );
