@@ -16,23 +16,24 @@ const practicePhotos: Record<string, string> = {
 
 export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }: LeaderboardScope & { periodToggle?: boolean }) {
   const [period, setPeriod] = useState<LeaderboardPeriod>('weekly');
-  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; entries?: LeaderboardEntry[]; error?: string }>();
   const profileId = loadProfile()?.profile.id;
+  const key = JSON.stringify([subjectId, topicId, quizId, periodToggle, period, attempt]);
+  const current = result?.key === key ? result : undefined;
+  const entries = current?.entries;
+  const error = current?.error;
 
   useEffect(() => {
     let current = true;
-    setEntries(null);
-    setError(null);
     api.leaderboard({ subjectId, topicId, quizId, period: periodToggle ? period : undefined })
-      .then(data => { if (current) setEntries(data); })
-      .catch((err: Error) => { if (current) setError(err.message); });
+      .then(entries => { if (current) setResult({ key, entries }); })
+      .catch((err: Error) => { if (current) setResult({ key, error: err.message }); });
     return () => { current = false; };
-  }, [attempt, subjectId, topicId, quizId, period, periodToggle]);
+  }, [key, subjectId, topicId, quizId, period, periodToggle]);
 
   return (
-    <section className="card leaderboard" aria-label="Leaderboard" aria-busy={entries === null && error === null}>
+    <section className={`card leaderboard${periodToggle ? ' home-tile leaderboard--periods' : ''}`} aria-label="Leaderboard" aria-busy={!current}>
       <div className="spread">
         <h2 className="card__title">
           {quizId ? 'Quiz leaderboard' : topicId ? 'Topic leaderboard' : subjectId ? 'Subject leaderboard' : 'Leaderboard'}
@@ -51,8 +52,13 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
             <Alert>{error}</Alert>
             <div><button type="button" className="btn btn--secondary btn--sm" onClick={() => setAttempt(value => value + 1)}>Retry</button></div>
           </>
-        ) : entries === null ? (
-          <p className="small" role="status">Loading leaderboard…</p>
+        ) : !entries ? (
+          <>
+            <p className="sr-only" role="status">Loading leaderboard…</p>
+            <div className="list" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map(index => <div className="skeleton ranking-placeholder" key={index} />)}
+            </div>
+          </>
         ) : entries.length === 0 ? (
           <p className="small">{periodToggle ? `No scores in the last ${period === 'weekly' ? 7 : 30} days.` : 'No scores yet.'}</p>
         ) : (
@@ -68,7 +74,9 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
           </ol>
         )}
       </div>
-      {entries?.some(entry => entry.isDemo) && <p className="small">Practice profiles use stock portraits.</p>}
+      {(periodToggle || entries?.some(entry => entry.isDemo)) && <div className="ranking-note small">
+        {entries?.some(entry => entry.isDemo) && 'Practice profiles use stock portraits.'}
+      </div>}
     </section>
   );
 }

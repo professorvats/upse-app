@@ -2,6 +2,7 @@
 
 const paths = {
   filter: 'M3 7h6m4 0h8M3 17h12m4 0h2M9 4v6m6 4v6',
+  search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0zm-2 4 6 6',
   chevronDown: 'm6 9 6 6 6-6',
   chevronUp: 'm6 15 6-6 6 6',
   book: 'M4 19V6a2 2 0 0 1 2-2h12v13H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12',

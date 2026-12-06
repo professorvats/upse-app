@@ -45,6 +45,7 @@ export interface Room {
 
 export interface PublicRoom {
   code: string;
+  owned?: 0 | 1;
   quiz: QuizSummary;
   creatorName: string;
   playerCount: number;
@@ -63,7 +64,7 @@ export interface RoomsClient {
   saveSettings(code: string, token: string, settings: RoomSettings): Promise<Room>;
   kind: 'api' | 'mock';
   createdRooms(profile: ProfileSession, subjectId?: string): Promise<PublicRoom[]>;
-  publicRooms(filter?: { quizId?: string; subjectId?: string; limit?: number }): Promise<PublicRoom[]>;
+  publicRooms(filter?: { quizId?: string; subjectId?: string; limit?: number; offset?: number; feed?: 'home' }): Promise<PublicRoom[]>;
   create(quizId: string, profile: ProfileSession, durationHours: DurationHours, visibility: Visibility, demoPlayers?: boolean, mode?: 'solo'): Promise<Joined>;
   join(code: string, profile: ProfileSession): Promise<Joined>;
   get(code: string, token: string): Promise<Room>;
@@ -84,11 +85,13 @@ const apiRooms: RoomsClient = {
     const query = subjectId ? '?subjectId=' + enc(subjectId) : '';
     return request<{ rooms: PublicRoom[] }>(`/profiles/rooms${query}`, { token: profile.token }).then(r => r.rooms);
   },
-  publicRooms: ({ quizId, subjectId, limit } = {}) => {
+  publicRooms: ({ quizId, subjectId, limit, offset, feed } = {}) => {
     const q = new URLSearchParams({ pace: 'self' });
     if (quizId) q.set('quizId', quizId);
     if (subjectId) q.set('subjectId', subjectId);
     if (limit) q.set('limit', String(limit));
+    if (offset) q.set('offset', String(offset));
+    if (feed) q.set('feed', feed);
     return request<{ rooms: PublicRoom[] }>(`/rooms/public?${q}`, { token: loadProfile()?.token }).then(r => r.rooms);
   },
   create: (quizId, profile, durationHours, visibility, demoPlayers = false, mode) =>

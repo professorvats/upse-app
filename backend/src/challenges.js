@@ -212,29 +212,35 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
 
 }
 
-export async function listChallenges(db, time, { quizId, subjectId, limit = 50 }, profileId, createdOnly = false) {
+export async function listChallenges(db, time, { quizId, subjectId, limit = 50, offset = 0, feed }, profileId, createdOnly = false) {
+  const home = feed === 'home';
+  const owner = home ? 'host.profile_id IS NOT NULL' : 'FALSE';
   const filters = ['c.closes_at>?', "r.mode='multiplayer'"];
   const values = [time];
   if (createdOnly) {
     filters.push('EXISTS (SELECT 1 FROM room_profiles host WHERE host.player_id=h.id AND host.profile_id=?)');
     values.push(profileId);
   } else {
-    filters.push("c.visibility='public' AND c.quiz_id<>''");
+    filters.push(`(${owner} OR (c.visibility='public' AND c.quiz_id<>''))`);
   }
   if (profileId && !createdOnly) {
-    filters.push('NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL)');
+    filters.push(`(${owner} OR NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL))`);
     values.push(profileId);
   }
   if (quizId) { filters.push('c.quiz_id=?'); values.push(quizId); }
   if (subjectId) { filters.push('c.subject_id=?'); values.push(subjectId); }
   const rows = await db.all(`SELECT c.code, r.quiz, c.closes_at, h.name AS "creatorName",
+    ${home ? `CASE WHEN ${owner} THEN 1 ELSE 0 END AS owned,` : ''}
     CAST(COUNT(*) AS INTEGER) AS "playerCount",
     CAST(COUNT(a.finished_at) AS INTEGER) AS "finishedCount",
     MAX(CASE WHEN a.finished_at IS NOT NULL THEN COALESCE((SELECT CAST(SUM(points) AS INTEGER)
       FROM answers WHERE player_id=p.id),0) END) AS "topScore"
     FROM challenges c JOIN rooms r ON r.code=c.code JOIN players h ON h.code=c.code AND h.is_host=1
+    ${home ? 'LEFT JOIN room_profiles host ON host.player_id=h.id AND host.profile_id=?' : ''}
     JOIN players p ON p.code=c.code JOIN attempts a ON a.player_id=p.id WHERE ${filters.join(' AND ')}
-    GROUP BY c.code,r.quiz,c.closes_at,h.name ${createdOnly ? '' : 'HAVING COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*)'}
-    ORDER BY "playerCount" DESC,c.closes_at,c.code LIMIT ?`, ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit));
+    GROUP BY c.code,r.quiz,c.closes_at,h.name${home ? ',host.profile_id,c.created_at' : ''}
+    ${createdOnly ? '' : `HAVING ${owner} OR (COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*))`}
+    ORDER BY ${home ? 'owned DESC,c.created_at DESC' : '"playerCount" DESC,c.closes_at'},c.code LIMIT ? OFFSET ?`,
+  ...(home ? [profileId ?? null] : []), ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit), Number(offset));
   return rows.map(({ closes_at, quiz, ...rest }) => ({ ...rest, closesAt: Number(closes_at), quiz: quizSummary(JSON.parse(quiz)) }));
 }

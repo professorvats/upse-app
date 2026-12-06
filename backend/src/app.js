@@ -131,7 +131,7 @@ export function buildApp({
     }));
     api.get('/rooms/public', { schema: { querystring: object({
       pace: { enum: ['self', 'live'] }, subjectId: identifier, quizId: identifier,
-      limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
+      feed: { const: 'home' }, ...quizPage,
     }, []) } }, async request => {
       const filter = request.query;
       if (filter.pace === 'live' || !Object.keys(filter).length) return { rooms: await store.publicRooms() };

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { type Joined, type Visibility } from '../rooms';
 import { Icon } from './Icon';
 import type { useRoomActions } from './OpenRooms';
@@ -9,17 +9,17 @@ const accessOptions = [
   { value: 'public', title: 'Open to everyone', description: 'Anyone can find and join the room.' },
 ] as const;
 
-export function QuizSetup({ quiz, actions, inline = false, publicRooms, onCreated }: {
+export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo', onCreated }: {
   quiz: QuizSummary;
   actions: ReturnType<typeof useRoomActions>;
   inline?: boolean;
-  publicRooms?: ReactNode;
+  initialMode?: 'solo' | 'friends';
   onCreated?: (joined: Joined) => void;
 }) {
-  const [mode, setMode] = useState<'solo' | 'friends'>('solo');
+  const [mode, setMode] = useState(initialMode);
   const [visibility, setVisibility] = useState<Visibility>('private');
 
-  const form = (
+  return (
     <form aria-label={`Play ${quiz.title}`} className={inline ? 'inline-quiz-form' : 'card room-create-card'} onSubmit={event => {
       event.preventDefault();
       if (mode === 'solo') void actions.startSolo(quiz.id);
@@ -60,5 +60,4 @@ export function QuizSetup({ quiz, actions, inline = false, publicRooms, onCreate
       </button>
     </form>
   );
-  return inline ? <div className="inline-quiz-setup">{form}{mode === 'friends' && publicRooms}</div> : form;
 }

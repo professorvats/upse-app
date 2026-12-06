@@ -53,6 +53,7 @@ ol, ul { padding: 0; list-style: none; }
 .display { font-size: 36px; line-height: 40px; font-weight: 400; letter-spacing: -0.02em; }
 .sub { font-size: 15px; line-height: 22px; color: var(--ink-muted); }
 .small { font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
 .col-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .col-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
@@ -404,7 +405,6 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .back-link { align-self: flex-start; }
 .display { font-weight: 650; overflow-wrap: anywhere; }
 .page-head > .sub { max-width: 65ch; }
-.home-page--landing .ranking-window:not(:has(.list)) { block-size: auto; }
 
 /* Quiz library and history */
 .library-filters {
@@ -436,14 +436,9 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .quiz-disclosure[aria-expanded="true"] { background: var(--accent-soft); color: var(--on-accent-soft); }
 .quiz-disclosure-panel { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-2); }
 .inline-room-invite { display: grid; gap: var(--space-3); max-width: 32rem; }
-.inline-quiz-setup, .inline-quiz-form, .inline-quiz-rooms { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
+.inline-quiz-form { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
 .inline-quiz-form { justify-items: start; width: min(100%, 30rem); }
 .inline-quiz-form .fieldset { width: 100%; }
-.inline-quiz-rooms { border-top: 1px solid var(--hairline); padding-top: var(--space-4); }
-@media (min-width: 820px) {
-  .inline-quiz-setup:has(.inline-quiz-rooms) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inline-quiz-rooms { border-top: 0; border-left: 1px solid var(--hairline); padding: 0 0 0 var(--space-4); }
-}
 .library-quiz__icon {
   display: grid;
   place-items: center;

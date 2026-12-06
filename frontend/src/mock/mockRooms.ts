@@ -188,14 +188,29 @@ export const mockRooms: RoomsClient = {
     .map(roomSummary)
     .filter(room => !subjectId || room.quiz.subjectId === subjectId)),
 
-  publicRooms: ({ quizId, subjectId, limit = 20 } = {}) => tx((db, now) => {
+  publicRooms: ({ quizId, subjectId, limit = 20, offset = 0, feed } = {}) => tx((db, now) => {
+    const profileId = loadProfile()?.profile.id;
+    if (feed === 'home') {
+      return Object.values(db.rooms)
+        .filter(room => room.mode !== 'solo' && room.closesAt > now)
+        .map(room => ({
+          room, owned: Boolean(profileId && room.players.some(player => player.id === room.creatorId && player.profileId === profileId)),
+        }))
+        .filter(({ room, owned }) => owned || (room.quizId && room.visibility === 'public'
+          && room.players.length < MAX_PLAYERS && room.players.some(player => player.finishedAt === null)
+          && !room.players.some(player => player.profileId === profileId && player.finishedAt !== null)))
+        .sort((a, b) => Number(b.owned) - Number(a.owned) || b.room.createdAt - a.room.createdAt
+          || a.room.code.localeCompare(b.room.code))
+        .slice(offset, offset + limit)
+        .map(({ room, owned }) => ({ ...roomSummary(room), owned: owned ? 1 : 0 }));
+    }
     const list: PublicRoom[] = Object.values(db.rooms)
       .filter(r => r.quizId && r.visibility === 'public' && now < r.closesAt && r.players.some(p => p.finishedAt === null)
-        && !r.players.some(p => p.profileId === loadProfile()?.profile.id && p.finishedAt !== null))
+        && !r.players.some(p => p.profileId === profileId && p.finishedAt !== null))
       .map(roomSummary)
       .filter(r => (!quizId || r.quiz.id === quizId) && (!subjectId || r.quiz.subjectId === subjectId))
       .sort((a, b) => b.playerCount - a.playerCount || a.closesAt - b.closesAt);
-    return list.slice(0, limit);
+    return list.slice(offset, offset + limit);
   }),
 
   create: (quizId: string, profile: ProfileSession, durationHours: DurationHours, visibility: Visibility, _demos, mode) => tx((db, now): Joined => {

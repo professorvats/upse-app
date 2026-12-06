@@ -87,6 +87,18 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual((await call('GET', pub)).rooms, []);
     await call('PATCH', path, { token: host.token, body: { visibility: 'public' } });
     assert.equal((await call('GET', pub)).rooms[0].code, host.room.code);
+    const privateRoom = await call('POST', '/rooms', { status: 201, body: { quizId: 'indian-polity',
+      profileToken: b.token, visibility: 'private', durationHours: 24 } });
+    const feed = '/rooms/public?pace=self&feed=home&limit=1';
+    const readFeed = async (token, offset) => (await call('GET', `${feed}&offset=${offset}`, { token })).rooms
+      .map(({ code, owned }) => ({ code, owned }));
+    assert.deepEqual(await readFeed(b.token, 0), [{ code: privateRoom.room.code, owned: 1 }]);
+    assert.deepEqual(await readFeed(b.token, 1), [{ code: host.room.code, owned: 0 }]);
+    assert.deepEqual(await readFeed(b.token, 2), []);
+    assert.deepEqual(await readFeed(undefined, 0), [{ code: host.room.code, owned: 0 }]);
+    assert.deepEqual(await readFeed(a.token, 0), [{ code: host.room.code, owned: 1 }]);
+    await call('POST', '/rooms/' + privateRoom.room.code + '/close', { token: privateRoom.token });
+    assert.deepEqual(await readFeed(b.token, 0), [{ code: host.room.code, owned: 0 }]);
     await call('PATCH', '/profiles/me', { body: { name: 'Invalid' }, token: host.token, status: 401 });
     const renamed = await call('PATCH', '/profiles/me', { body: { name: 'Ananya S' }, token: a.token });
     assert.equal(renamed.profile.id, a.profile.id);
