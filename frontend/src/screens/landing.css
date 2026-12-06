@@ -132,7 +132,7 @@
 .home-tile-title { font-size: 1.45rem; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; scroll-margin-block-start: 16px; }
 .home-tile-title + .small { margin-top: var(--space-1); }
 .home-bento .library-filters,
-.home-bento .library-filters:not(:has(#browse-topic)) { grid-template-columns: minmax(0, 1.8fr) minmax(114px, 1fr); gap: var(--space-2); }
+.home-bento .library-filters:not(:has(#browse-topic)) { grid-template-columns: minmax(0, 1.8fr) minmax(132px, 1fr); gap: var(--space-2); }
 .home-bento .library-filters > .field:has(#browse-topic) { grid-column: 1 / -1; }
 .home-bento .library-filters .field { min-width: 0; }
 .home-bento .library-filters .field:has(#browse-subject) > label { position: absolute; clip-path: inset(50%); }
