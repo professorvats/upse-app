@@ -37,6 +37,7 @@ function Warmup() {
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
+  const [showFullText, setShowFullText] = useState(false);
   const [error, setError] = useState('');
   const [direction, setDirection] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -52,8 +53,10 @@ function Warmup() {
     return () => window.clearInterval(timer);
   }, [deadline, solved]);
   const seconds = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 30;
-  const face = useRef<HTMLElement>(null);
+  const face = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLParagraphElement>(null);
+  const fullHeading = useRef<HTMLHeadingElement>(null);
+  const fullToggle = useRef<HTMLButtonElement>(null);
   const touch = useRef<{x: number; y: number} | null>(null);
   const suppressClickUntil = useRef(0);
   const busy = useRef(false);
@@ -72,6 +75,10 @@ function Warmup() {
     if (!direction) return;
     heading.current?.focus({ preventScroll: true });
   }, [index, direction]);
+
+  useLayoutEffect(() => {
+    if (showFullText) fullHeading.current?.focus();
+  }, [showFullText]);
 
   function updateCard(patch: Partial<WarmupCard>) {
     setCards(current => current.map((card, i) => i === index ? {...card, ...patch} : card));
@@ -100,6 +107,7 @@ function Warmup() {
         ], { duration: 145, easing: 'ease-in', fill: 'forwards' }).finished;
       }
       if (!cards[target]) setCards(current => [...current, next]);
+      setShowFullText(false);
       setDirection(step);
       setIndex(target);
     } catch (err) {
@@ -129,70 +137,93 @@ function Warmup() {
     }
   }
 
+  const feedback = error || (loading && question ? 'Loading question…' : checking ? 'Checking your answer…'
+    : answer?.correct ? `Correct! ${answer.explanation}` : seconds === 0 ? 'Time’s up. Restart the timer or try the next card.'
+      : answer ? 'Try another answer.' : question ? 'Pick an answer to reveal the explanation.' : '');
+
+  function renderChoices(options: WarmupQuestion['options'], labelId: string) {
+    return <div className="warmup-answers" role="group" aria-labelledby={labelId}>
+      {options.map((option, position) => (
+        <button key={option.id} type="button" disabled={loading || checking || unavailable || seconds === 0}
+          aria-pressed={answer?.optionId === option.id} aria-disabled={answer?.correct || undefined}
+          data-result={answer?.optionId === option.id ? (answer.correct ? 'correct' : 'incorrect') : undefined}
+          onClick={() => void checkAnswer(option.id)}>
+          <span className="warmup-letter" aria-hidden="true">{String.fromCharCode(65 + position)}</span>
+          <span className="warmup-answer-text">{option.text}</span>
+          {answer?.optionId === option.id && <Icon name={answer.correct ? 'check' : 'x'} size={18} />}
+        </button>
+      ))}
+    </div>;
+  }
+
   return (
-    <section className="warmup-stack" aria-labelledby="warmup-title" aria-busy={loading || checking}>
-      <article className="landing-warmup" key={index} ref={face} data-direction={direction}
-        onTouchStart={event => {
-          const point = event.touches[0];
-          touch.current = event.touches.length === 1 ? {x:point.clientX, y:point.clientY} : null;
-        }}
-        onTouchCancel={() => { touch.current = null; }}
-        onTouchEnd={event => {
-          const start = touch.current;
-          touch.current = null;
-          if (!start || event.touches.length) return;
-          const point = event.changedTouches[0];
-          const dx = point.clientX - start.x;
-          if (Math.abs(dx) < 55 || Math.abs(dx) < 1.5 * Math.abs(point.clientY - start.y)) return;
-          suppressClickUntil.current = Date.now() + 350;
-          void move(dx < 0 ? 1 : -1);
-        }}
-        onClickCapture={event => {
-          if (event.detail && Date.now() < suppressClickUntil.current) {event.preventDefault(); event.stopPropagation();}
-        }}>
-      <div className="warmup-top">
-        <h2 id="warmup-title">{question ? <SubjectIcon {...question} /> : <Icon name="bulb" size={18} />}Quick warm-up</h2>
-      </div>
-      <div className="warmup-body" role="region" aria-label="Warm-up question">
-        {question ? <>
-          {question.context && <p className="warmup-context">{question.context}</p>}
-          <p className="warmup-question" id="warmup-question" ref={heading} tabIndex={-1}>{question.prompt}</p>
-          {!solved && <div className="warmup-timer">
-            {deadline && seconds > 0 ? <span role="timer"><Icon name="clock" /> {seconds}s left</span> :
-              <button className="btn btn--secondary btn--sm" disabled={checking || loading} onClick={() => {
-                const time = Date.now();
-                setNow(time);
-                updateCard({ deadline: time + 30000 });
-              }}>{deadline ? 'Restart 30s timer' : 'Start 30s timer'}</button>}
-          </div>}
-          <div className="warmup-answers" role="group" aria-labelledby="warmup-question">
-            {question.options.map((option, index) => (
-              <button key={option.id} type="button" disabled={loading || checking || unavailable || seconds === 0}
-                aria-pressed={answer?.optionId === option.id} aria-disabled={answer?.correct || undefined}
-                data-result={answer?.optionId === option.id ? (answer.correct ? 'correct' : 'incorrect') : undefined}
-                onClick={() => void checkAnswer(option.id)}>
-                <span className="warmup-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span>
-                <span>{option.text}</span>
-                {answer?.optionId === option.id && <Icon name={answer.correct ? 'check' : 'x'} size={18} />}
-              </button>
-            ))}
+    <section className="warmup" aria-labelledby="warmup-title" aria-busy={loading || checking}>
+      <div className="warmup-stack">
+        <article className="landing-warmup"
+          onTouchStart={event => {
+            const point = event.touches[0];
+            touch.current = event.touches.length === 1 ? {x:point.clientX, y:point.clientY} : null;
+          }}
+          onTouchCancel={() => { touch.current = null; }}
+          onTouchEnd={event => {
+            const start = touch.current;
+            touch.current = null;
+            if (!start || event.touches.length) return;
+            const point = event.changedTouches[0];
+            const dx = point.clientX - start.x;
+            if (Math.abs(dx) < 55 || Math.abs(dx) < 1.5 * Math.abs(point.clientY - start.y)) return;
+            suppressClickUntil.current = Date.now() + 350;
+            void move(dx < 0 ? 1 : -1);
+          }}
+          onClickCapture={event => {
+            if (event.detail && Date.now() < suppressClickUntil.current) {event.preventDefault(); event.stopPropagation();}
+          }}>
+          <div className="warmup-top">
+            <h2 id="warmup-title"><span className="warmup-topic-icon" aria-hidden="true">{question ? <SubjectIcon {...question} /> : <Icon name="bulb" size={18} />}</span>Quick warm-up</h2>
+            <button type="button" className="btn btn--secondary btn--sm" ref={fullToggle} disabled={!question || loading}
+              aria-expanded={showFullText} aria-controls="warmup-full-text" onClick={() => setShowFullText(value => !value)}>
+              Full text
+            </button>
           </div>
-        </> : <p className="warmup-question">{loading ? 'Loading a question…' : error ? 'Question unavailable' : 'No warm-up questions are available yet.'}</p>}
+          <div className="warmup-body" key={index} ref={face} data-direction={direction} role="region" aria-label="Warm-up question">
+            <div className="warmup-prompt-slot">
+              <p className="warmup-question" id="warmup-question" ref={heading} tabIndex={-1}>
+                {question?.prompt ?? (loading ? 'Loading a question…' : error ? 'Question unavailable' : 'No warm-up questions are available yet.')}
+              </p>
+            </div>
+            <div className="warmup-timer">
+              {question && !solved && (deadline && seconds > 0 ? <span role="timer"><Icon name="clock" /> {seconds}s left</span> :
+                <button className="btn btn--secondary btn--sm" disabled={checking || loading} onClick={() => {
+                  const time = Date.now();
+                  setNow(time);
+                  updateCard({ deadline: time + 30000 });
+                }}>{deadline ? 'Restart 30s timer' : 'Start 30s timer'}</button>)}
+            </div>
+            {renderChoices(question?.options.slice(0, 4) ?? [], 'warmup-question')}
+          </div>
+          <div className="warmup-feedback" role="status"><span>{feedback}</span></div>
+          <nav className="warmup-controls" aria-label="Warm-up cards">
+            <button type="button" className="btn btn--secondary" aria-label="Previous card" disabled={!index || loading || checking} onClick={() => void move(-1)}>
+              <Icon name="arrowLeft" /> Previous
+            </button>
+            <button type="button" className="btn btn--primary" disabled={loading || checking} onClick={() => void move(1)}>
+              {question ? 'Next' : 'Try again'} <Icon name="arrowRight" />
+            </button>
+          </nav>
+        </article>
       </div>
-      <div className="warmup-feedback" role="status">
-        {error || (loading && question ? 'Loading question…' : checking ? 'Checking your answer…'
-          : answer?.correct ? `Correct! ${answer.explanation}` : seconds === 0 ? 'Time’s up. Restart the timer or try the next card.' : answer ? 'Try another answer.'
-          : question ? 'Pick an answer to reveal the explanation.' : '')}
-      </div>
-      <nav className="warmup-controls" aria-label="Warm-up cards">
-        <button type="button" className="btn btn--secondary" aria-label="Previous card" disabled={!index || loading || checking} onClick={() => void move(-1)}>
-          <Icon name="arrowLeft" /> Previous
-        </button>
-        <button type="button" className="btn btn--primary" disabled={loading || checking} onClick={() => void move(1)}>
-          {question ? 'Next' : 'Try again'} <Icon name="arrowRight" />
-        </button>
-      </nav>
-      </article>
+      <section id="warmup-full-text" className="card warmup-full-text" aria-labelledby="warmup-full-question" hidden={!showFullText}>
+        {question && showFullText && <>
+          {question.context && <p className="warmup-context">{question.context}</p>}
+          <h3 id="warmup-full-question" ref={fullHeading} tabIndex={-1}>{question.prompt}</h3>
+          {renderChoices(question.options, 'warmup-full-question')}
+          <p className="small">{feedback}</p>
+          <div><button type="button" className="btn btn--secondary btn--sm" onClick={() => {
+            setShowFullText(false);
+            fullToggle.current?.focus();
+          }}>Back to card</button></div>
+        </>}
+      </section>
     </section>
   );
 }
