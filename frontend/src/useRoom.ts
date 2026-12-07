@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, rooms, type Room, type RoomsClient, type Visibility } from './rooms';
-import { clearToken } from './session';
+import { clearToken, recentAdmission } from './session';
 
 const POLL_MS = 2000;
 
 /** Keeps a room fresh (polling every 2 s) and exposes the player's actions. */
 export function useRoom(code: string, token: string) {
-  const [room, setRoom] = useState<Room | null>(null);
+  const [admission] = useState(() => recentAdmission(code, token));
+  const [room, setRoom] = useState<Room | null>(admission?.room ?? null);
   const [offline, setOffline] = useState(false);
   const [lost, setLost] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const offset = useRef(0); // server time − local time, so countdowns follow the server's clock
+  const offset = useRef(admission ? admission.room.serverTime - admission.receivedAt : 0); // server time − local time, so countdowns follow the server's clock
   const revision = useRef(0); // ignores a poll that started before an action landed
 
   const actionPending = useRef(false);
@@ -45,7 +46,7 @@ export function useRoom(code: string, token: string) {
         if (stopped) return;
         if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
           clearToken(code);
-          setLost(error.message);
+          setLost('Reconnect to this quiz.');
           return;
         }
         setOffline(true);
@@ -66,13 +67,16 @@ export function useRoom(code: string, token: string) {
       const next = await action(await rooms());
       accept(next);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Something went wrong.');
+      if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+        clearToken(code);
+        setLost('Reconnect to this quiz.');
+      } else setActionError(error instanceof Error ? error.message : 'Something went wrong.');
     } finally {
       actionPending.current = false;
       revision.current += 1;
       setBusy(false);
     }
-  }, [accept]);
+  }, [accept, code]);
 
   const advance = useCallback((questionId: string) => run(c => c.advance(code, token, questionId)), [run, code, token]);
   return {

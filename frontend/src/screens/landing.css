@@ -250,8 +250,7 @@
 .workspace-nav a[aria-current="page"] { background: #eae2f8; color: #432574; font-weight: 700; }
 .workspace-pane { min-width: 0; }
 .workspace-content { min-width: 0; padding: clamp(20px, 3vw, 44px); display: grid; gap: 20px; }
-.workspace-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.workspace-heading h1, .workspace .display { font-size: 30px; line-height: 1.2; letter-spacing: -.04em; font-weight: 650; }
+.workspace .display { font-size: 30px; line-height: 1.2; letter-spacing: -.04em; font-weight: 650; }
 .workspace .home-tile { border: 1px solid #e2dfe8; }
 .workspace .landing-intro {
   position: relative; isolation: isolate; overflow: hidden;
@@ -281,4 +280,13 @@
   .workspace-nav a { flex-direction: column; gap: 2px; justify-content: center; padding: 6px 0; font-size: 12px; line-height: 16px; }
   .workspace-pane { overflow: visible; }
   .workspace-content { padding: 20px 14px 32px; gap: 16px; }
+}
+
+.warmup-question { min-block-size: 2lh; }
+.warmup-answers { grid-auto-rows: 1fr; }
+.warmup-answers button { line-height: 1.35; min-block-size: calc(2lh + 14px); }
+.warmup-feedback { min-block-size: 2lh; }
+@media (max-width: 740px) {
+  .workspace-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .workspace-nav a { padding-inline: 2px; text-align: center; }
 }

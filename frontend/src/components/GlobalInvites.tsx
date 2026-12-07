@@ -27,14 +27,41 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
   return { rows, setRows, error };
 }
 
-export function InviteInbox({ currentRoom }: { currentRoom?: string }) {
+export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: string; showPractice: boolean }) {
   const { profile } = useProfile();
   const actions = useRoomActions();
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [practiceReady, setPracticeReady] = useState(false);
+  const practiceKey = 'quizbattel:practice-invite';
+  useEffect(() => {
+    if (!showPractice) { setPracticeReady(false); return; }
+    try { if (localStorage.getItem(practiceKey)) return; } catch { /* Stay available during this visit. */ }
+    const timeout = window.setTimeout(() => setPracticeReady(true), 10000);
+    return () => window.clearTimeout(timeout);
+  }, [showPractice]);
+
+  function dismissPractice() {
+    setPracticeReady(false);
+    try { localStorage.setItem(practiceKey, 'seen'); } catch { /* Dismiss for this visit. */ }
+  }
   const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
   const inbox = useList(checkInbox, Boolean(profile), 5000);
-  const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code));
-  if (!profile || !invite) return null;
+  const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code) && !actions.unavailable.includes(item.code));
+  if (currentRoom) return null;
+  if (!invite) return showPractice && practiceReady ? <aside className="card invite-inbox" aria-label="Practice challenge">
+    <div role="status">
+      <h2 className="card__title">Practice challenge</h2>
+      <p className="small">Play 10 questions against Riya and Arjun, simulated opponents.</p>
+    </div>
+    {actions.error && <Alert>{actions.error}</Alert>}
+    <div className="inline">
+      <button className="btn btn--accent btn--sm" disabled={actions.busy !== null} onClick={() => {
+        try { localStorage.setItem(practiceKey, 'seen'); } catch { /* Keep the prompt usable. */ }
+        void actions.startPracticeChallenge();
+      }}>{actions.busy ? 'Starting…' : 'Play challenge'}</button>
+      <button className="btn btn--secondary btn--sm" onClick={dismissPractice}>Dismiss</button>
+    </div>
+  </aside> : null;
 
   return <aside className="card invite-inbox" aria-label="Quiz invitation">
     <div className="invite-sender" role="status">
@@ -45,7 +72,7 @@ export function InviteInbox({ currentRoom }: { currentRoom?: string }) {
     {actions.error && <Alert>{actions.error}</Alert>}
     <div className="inline">
       <button className="btn btn--accent btn--sm" disabled={actions.busy !== null}
-        onClick={() => actions.join(invite.code)}>Join room</button>
+        onClick={() => actions.join(invite.code, true)}>Join room</button>
       <button className="btn btn--secondary btn--sm" onClick={() => {
         actions.clearError();
         setDismissed(previous => [...previous, invite.code]);

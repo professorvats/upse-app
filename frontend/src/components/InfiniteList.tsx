@@ -9,7 +9,7 @@ export function useInfiniteList<T>(load: (offset: number) => Promise<{ items: T[
   useEffect(() => {
     let active = true;
     load(request.offset).then(({ items, next }) => {
-      if (active) setResult(previous => ({ request, items: [...(previous?.items ?? []), ...items], next }));
+      if (active) setResult(previous => ({ request, items: request.offset ? [...(previous?.items ?? []), ...items] : items, next }));
     }).catch((error: Error) => {
       if (active) setResult(previous => ({
         request, items: previous?.items ?? [], next: previous?.next ?? null, error: error.message,
@@ -27,6 +27,7 @@ export function useInfiniteList<T>(load: (offset: number) => Promise<{ items: T[
     next: () => {
       if (!pending && result.next !== null) setRequest({ offset: result.next });
     },
+    refreshFirst: () => { if (!pending && request.offset === 0) setRequest({ offset: 0 }); },
     retry: () => { if (!pending) setRequest({ offset: request.offset }); },
   };
 }

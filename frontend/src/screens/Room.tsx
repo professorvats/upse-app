@@ -1,12 +1,13 @@
+import { useProfile } from '../profile';
 import { QuestionCount } from '../components/QuestionCount';
 import { QuizPicker } from '../components/QuizPicker';
 import { Dropdown } from '../components/Dropdown';
 import { RoomInvite } from '../components/RoomInvite';
 import { InvitePanel } from '../components/GlobalInvites';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { type Visibility, type Room as RoomState, type RoomPlayer } from '../rooms';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { type Visibility, type Room as RoomState, type RoomPlayer, rooms } from '../rooms';
 import { href } from '../router';
-import { loadToken, rememberRoom } from '../session';
+import { loadToken, rememberRoom, saveAdmission } from '../session';
 import { useRoom, type RoomGame } from '../useRoom';
 import { Icon } from '../components/Icon';
 import { Alert, AppBar, Avatar, PlayerName } from '../components/ui';
@@ -15,12 +16,18 @@ import { Play } from './Play';
 import { Finished } from './Finished';
 
 export function RoomRoute({ code }: { code: string }) {
-  const token = loadToken(code);
+  const [recovery, setRecovery] = useState<{ token: string }>();
+  const [reconnects, setReconnects] = useState(0);
+  const token = recovery?.token ?? loadToken(code);
+  const recovered = useCallback((token: string) => {
+    setRecovery({ token });
+    setReconnects(value => value + 1);
+  }, []);
   if (!token) return <JoinPrompt code={code} />;
-  return <InRoom code={code} token={token} />;
+  return <InRoom key={reconnects} code={code} token={token} onRecovered={recovered} />;
 }
 
-function InRoom({ code, token }: { code: string; token: string }) {
+function InRoom({ code, token, onRecovered }: { code: string; token: string; onRecovered: (token: string) => void }) {
   const game = useRoom(code, token);
   const { room } = game;
 
@@ -30,20 +37,7 @@ function InRoom({ code, token }: { code: string; token: string }) {
     if (game.lost || status) rememberRoom(code, !game.lost && (attempt === 'playing' || (status === 'open' && attempt === 'notStarted')));
   }, [code, attempt, status, game.lost]);
 
-  if (game.lost) {
-    return (
-      <Shell>
-        <section className="card center-card">
-          <h1 className="card__title">You’re no longer in this room</h1>
-          <p className="sub">{game.lost}</p>
-          <div className="inline">
-            <button className="btn btn--primary" onClick={() => window.location.reload()}>Join again</button>
-            <a className="btn btn--secondary" href={href.browse('global')}>Browse rooms</a>
-          </div>
-        </section>
-      </Shell>
-    );
-  }
+  if (game.lost) return <ReconnectRoom code={code} onRecovered={onRecovered} />;
 
   if (!room) {
     return (
@@ -72,6 +66,31 @@ function InRoom({ code, token }: { code: string; token: string }) {
   if (room.you.attempt === 'playing') return <Play room={room} game={game} banner={banner} />;
   if (room.you.attempt === 'finished') return <Finished room={room} banner={banner} />;
   return <Ready room={room} game={game} banner={banner} token={token} />;
+}
+
+function ReconnectRoom({ code, onRecovered }: { code: string; onRecovered: (token: string) => void }) {
+  const { profile } = useProfile();
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!profile) return;
+    let active = true;
+    setFailed(false);
+    rooms().then(client => client.join(code, profile)).then(joined => {
+      if (!active) return;
+      saveAdmission(joined);
+      onRecovered(joined.token);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [code, onRecovered, profile, retry]);
+  if (!profile) return <JoinPrompt code={code} />;
+  return <Shell><section className="card center-card">
+    <h1 className="hero__title">{failed ? 'Couldn’t reconnect to this quiz' : 'Reconnecting to your quiz…'}</h1>
+    {failed && <div className="inline">
+      <button className="btn btn--primary" onClick={() => setRetry(value => value + 1)}>Try again</button>
+      <a href={href.history()} className="btn btn--secondary">Go to Progress</a>
+    </div>}
+  </section></Shell>;
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -187,7 +206,7 @@ function JoinPrompt({ code }: { code: string }) {
         </div>
         <p className="sub">Play the quiz at your own pace and see how you rank against everyone in the room.</p>
         {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
-        <button className="btn btn--accent btn--lg btn--block" disabled={actions.busy !== null} onClick={() => actions.join(code)}>
+        <button className="btn btn--accent btn--lg btn--block" disabled={actions.busy !== null} onClick={() => actions.join(code, true)}>
           {actions.busy ? 'Joining…' : <>Join room<Icon name="arrowRight" /></>}
         </button>
       </section>

@@ -11,6 +11,7 @@ const tables = [
 ];
 
 const multiplayerTables = [
+  ['player_session_tokens', ['token_hash', 'player_id']],
   ['google_accounts', ['subject', 'profile_id']],
   ['account_sessions', ['token_hash', 'profile_id', 'expires_at']],
   ['subscriptions', ['profile_id', 'provider_id', 'plan']],

@@ -1,3 +1,4 @@
+import type { Joined } from './rooms';
 import type { ProfileSession } from './api';
 
 // Guest tokens live in sessionStorage: one tab is one player, so two tabs
@@ -53,4 +54,18 @@ export function rememberRoom(code: string, active: boolean) {
     if (active) sessionStorage.setItem(ACTIVE_ROOM_KEY, code);
     else if (activeRoomCode() === code) sessionStorage.removeItem(ACTIVE_ROOM_KEY);
   } catch { /* The room link also works without session storage. */ }
+}
+
+
+// The admission response already contains the first question. Use it while room polling starts.
+let latestAdmission: (Joined & { receivedAt: number }) | undefined;
+
+export function saveAdmission(joined: Joined) {
+  latestAdmission = { ...joined, receivedAt: performance.now() };
+  saveToken(joined.room.code, joined.token);
+}
+
+export function recentAdmission(code: string, token: string) {
+  if (latestAdmission?.room.code === code && latestAdmission.token === token &&
+    performance.now() - latestAdmission.receivedAt < 3000) return latestAdmission;
 }

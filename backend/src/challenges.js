@@ -109,23 +109,29 @@ export async function challengeState(db, room, player, time) {
   };
 }
 
-export async function admitChallenge(db, room, profileToken, host, time, tokenHash) {
+export async function admitChallenge(db, room, profileToken, host, time, tokenHash, start = false) {
   if (!profileToken) fail(401, 'A profile is required.');
   const profile = await db.get(profileLookup + db.rowLock, tokenHash(profileToken), tokenHash(profileToken), Date.now());
   if (!profile) fail(401, 'A valid profile token is required.');
   const token = createHmac('sha256', profileToken).update('quiz-room/' + room.code).digest('base64url');
-  let player = await db.get('SELECT player_id AS id FROM room_profiles WHERE code=? AND profile_id=?', room.code, profile.id);
+  const hash = tokenHash(token);
+  let player = await db.get(`SELECT p.id, p.token_hash FROM room_profiles rp JOIN players p ON p.id=rp.player_id
+    WHERE rp.code=? AND rp.profile_id=?`, room.code, profile.id);
+  const settings = await db.get('SELECT closes_at FROM challenges WHERE code=?', room.code);
+  const open = time < Number(settings.closes_at);
   if (!player) {
     if (!host && room.mode === 'solo') fail(403, 'Solo quizzes are private to the player.');
-    const settings = await db.get('SELECT closes_at FROM challenges WHERE code=?', room.code);
-    if (time >= Number(settings.closes_at)) fail(409, 'This room is closed.');
+    if (!open) fail(409, 'This room is closed.');
     const { count } = await db.get('SELECT COUNT(*) AS count FROM players WHERE code=?', room.code);
     if (Number(count) >= challengeCapacity) fail(409, 'This room is full.');
     player = { id: randomUUID() };
-    await db.run('INSERT INTO players VALUES (?,?,?,?,?)', player.id, room.code, profile.name, Number(host), tokenHash(token));
+    await db.run('INSERT INTO players VALUES (?,?,?,?,?)', player.id, room.code, profile.name, Number(host), hash);
     await db.run('INSERT INTO room_profiles VALUES (?,?,?)', player.id, room.code, profile.id);
     await db.run('INSERT INTO attempts (player_id) VALUES (?)', player.id);
+  } else if (player.token_hash !== hash) {
+    await db.run('INSERT INTO player_session_tokens VALUES (?,?) ON CONFLICT DO NOTHING', hash, player.id);
   }
+  if (start && open && JSON.parse(room.quiz).id) await playChallenge(db, room, player, time, 'start');
   return { token, room: await challengeState(db, room, player, time) };
 }
 
@@ -249,6 +255,7 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50, 
   const rows = await db.all(`SELECT c.code, r.quiz, c.closes_at, h.name AS "creatorName",
     ${home ? `CASE WHEN ${owner} THEN 1 ELSE 0 END AS owned,` : ''}
     CAST(COUNT(*) AS INTEGER) AS "playerCount",
+    CAST(SUM(CASE WHEN a.deadline_at IS NOT NULL AND a.finished_at IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS "playingCount",
     CAST(COUNT(a.finished_at) AS INTEGER) AS "finishedCount",
     MAX(CASE WHEN a.finished_at IS NOT NULL THEN COALESCE((SELECT CAST(SUM(points) AS INTEGER)
       FROM answers WHERE player_id=p.id),0) END) AS "topScore"

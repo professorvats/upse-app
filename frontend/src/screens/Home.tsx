@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { api, type QuizSummary, type Topic } from '../api';
 import { ROOM_CODE, rooms, type Joined } from '../rooms';
 import { href, navigate, type QuizTab } from '../router';
-import { activeRoomCode } from '../session';
 import { Icon, SubjectIcon, type IconName } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Dropdown } from '../components/Dropdown';
@@ -18,7 +17,6 @@ const History = lazy(() => import('./History').then(module => ({ default: module
 
 export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearchParams }) {
   const actions = useRoomActions();
-  const recent = activeRoomCode();
   const landing = tab === 'home';
   const results = tab === 'results' || (landing && query.get('view') === 'history');
   const [roomRevision, setRoomRevision] = useState(0);
@@ -26,11 +24,14 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   const [mode, setMode] = useState<{ value: 'solo' | 'friends'; revision: number }>({ value: 'solo', revision: 0 });
   const playQuery = new URLSearchParams(query);
   playQuery.delete('view');
-  const section = results ? 'progress' : tab === 'mine' ? 'global' : tab;
+  const rankings = results && query.get('view') === 'rankings';
+  const section = results ? rankings ? 'rankings' : 'progress' : tab === 'mine' ? 'global' : tab;
   const destinations: { value: string; label: string; icon: IconName; url: string }[] = [
-    { value: 'home', label: 'Overview', icon: 'dashboard', url: href.home() },
+    { value: 'home', label: 'Home', icon: 'dashboard', url: href.home() },
     { value: 'library', label: 'Quiz library', icon: 'book', url: href.browse('library', playQuery) },
-    { value: 'global', label: 'Rooms', icon: 'users', url: href.browse('global') },
+    { value: 'global', label: 'Live rooms', icon: 'users', url: href.browse('global') },
+    { value: 'progress', label: 'Progress', icon: 'target', url: href.history() },
+    { value: 'rankings', label: 'Leaderboard', icon: 'chart', url: href.rankings() },
   ];
   function showChooser(value: 'solo' | 'friends') {
     setMode(current => ({ value, revision: current.revision + 1 }));
@@ -44,7 +45,7 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
 
   return (
     <div className="workspace home-page--landing">
-      <AppBar current={results ? 'progress' : 'play'} />
+      <AppBar />
       <nav className="workspace-nav" aria-label="Workspace">
         {destinations.map(item => <a key={item.value} href={item.url}
           aria-current={section === item.value ? 'page' : undefined}>
@@ -53,15 +54,10 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
       </nav>
       <main className="workspace-pane" id="main-content" tabIndex={-1}>
         <div className="workspace-content">
-          {!results && <header className="workspace-heading">
-            <h1>{destinations.find(item => item.value === section)?.label}</h1>
-            {recent && <a className="resume-link" href={href.room(recent)}>
-              <Icon name="replay" />Resume session
-            </a>}
-          </header>}
-          {results ? <Suspense fallback={<p role="status">Loading results…</p>}><History /></Suspense> : <>
+          {rankings ? <Leaderboard periodToggle full /> : results
+            ? <Suspense fallback={<p role="status">Loading results…</p>}><History /></Suspense> : <>
             {landing && <LandingHero onBrowse={() => showChooser('solo')}>
-              <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} compact />
+              <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} compact />
             </LandingHero>}
             {section === 'library' ? <div className="home-bento library-view">
               <QuizChooser key={playQuery.toString()} query={playQuery} tab={tab as QuizTab}
@@ -70,7 +66,7 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
               <RoomsHub key={roomRevision}
                 onCreate={() => showChooser('friends')} />
               {landing ? <Leaderboard periodToggle /> :
-                <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} />}
+                <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} />}
             </div>}
           </>}
           <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>
@@ -245,9 +241,12 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
   const feed = useInfiniteList(load);
   const [time, setTime] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setTime(Date.now()), 30_000);
+    const timer = window.setInterval(() => {
+      setTime(Date.now());
+      if (document.visibilityState === 'visible') feed.refreshFirst();
+    }, 15000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [feed.refreshFirst]);
 
   const active = feed.items && [...new Map(feed.items.map(room => [room.code, room])).values()]
     .filter(room => room.closesAt > time && !actions.unavailable.includes(room.code));
@@ -255,7 +254,7 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
   return (
     <section className="card rooms-browser home-tile" aria-labelledby="rooms-heading">
       <div className="spread">
-        <h2 className="home-tile-title" id="rooms-heading">Rooms</h2>
+        <h2 className="home-tile-title" id="rooms-heading">Live rooms</h2>
         <button type="button" className="btn btn--accent" onClick={onCreate}>
           <Icon name="plus" />Create room
         </button>
@@ -263,7 +262,7 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
       <div className="feed-window room-feed" role="region" aria-label="Active rooms">
         <OpenRoomList list={active ?? null} error={active?.length ? null : feed.error ?? null}
-          onRetry={feed.retry} showQuiz busy={actions.busy} onJoin={actions.join}
+          onRetry={feed.retry} showQuiz busy={actions.busy} onJoin={code => actions.join(code, true)}
           empty="No rooms available to join right now." />
         {active?.length && feed.error ? <FeedError error={feed.error} retry={feed.retry} /> :
           <MoreResults label="rooms" pending={feed.pending} more={feed.more} onMore={feed.next} />}

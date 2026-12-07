@@ -26,7 +26,8 @@ export function createStore(database, now) {
     FROM rooms WHERE code = ?`;
   const addRoom = 'INSERT INTO rooms (code, mode, quiz) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING';
   const addPlayer = 'INSERT INTO players VALUES (?, ?, ?, ?, ?)';
-  const getPlayer = 'SELECT id, is_host FROM players WHERE code = ? AND token_hash = ?';
+  const getPlayer = `SELECT id, is_host FROM players WHERE code = ? AND (token_hash = ?
+    OR id = (SELECT player_id FROM player_session_tokens WHERE token_hash = ?))`;
   const getAnswer = 'SELECT option_id FROM answers WHERE player_id = ? AND round_index = ?';
   const addAnswer = 'INSERT INTO answers VALUES (?, ?, ?, ?)';
   const countPlayers = 'SELECT CAST(COUNT(*) AS INTEGER) AS count FROM players WHERE code = ?';
@@ -159,7 +160,7 @@ export function createStore(database, now) {
 
   function roomAction(code, token, action, challengeAction, body) {
     return database.transaction(action ? 'write' : 'read', async db => {
-      const player = token && await db.get(getPlayer, code, tokenHash(token));
+      const player = token && await db.get(getPlayer, code, tokenHash(token), tokenHash(token));
       if (!player) fail(401, 'A valid player token for this room is required.');
       const before = await loadRoom(db, code);
       const time = now();
@@ -188,7 +189,7 @@ export function createStore(database, now) {
 
   function hostInvites(code, token, mode, action) {
     return database.transaction(mode, async db => {
-      const player = token && await db.get(getPlayer, code, tokenHash(token));
+      const player = token && await db.get(getPlayer, code, tokenHash(token), tokenHash(token));
       if (!player) fail(401, 'A valid room token is required.');
       if (!player.is_host) fail(403, 'Only the host can invite global players.');
       const room = await loadRoom(db, code);
@@ -271,13 +272,13 @@ export function createStore(database, now) {
       const args = timed ? [since, JSON.stringify(quizIds)] : [JSON.stringify(quizIds)];
       return database.transaction('read', db => db.all(rankPlayers(db.jsonTextList, timed), ...args));
     },
-    history(token) {
+    history(token, limit = 100, offset = 0) {
       return database.transaction('read', async db => {
         const profile = await requireProfile(db, token);
         const rows = await db.all(`SELECT rp.code,r.quiz,a.finished_at,
           (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id) AS score
           FROM room_profiles rp JOIN rooms r ON r.code=rp.code JOIN attempts a ON a.player_id=rp.player_id
-          WHERE rp.profile_id=? AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC, rp.code LIMIT 100`, profile.id);
+          WHERE rp.profile_id=? AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC, rp.code LIMIT ? OFFSET ?`, profile.id, limit, offset);
         return rows.map(row => ({ code: row.code, quiz: quizSummary(JSON.parse(row.quiz)), score: row.score, finishedAt: Number(row.finished_at) }));
       });
     },
@@ -296,7 +297,7 @@ export function createStore(database, now) {
     createRoom(quizId, player) {
       return database.transaction('write', async db => {
         // A self-paced room can open before its quiz is chosen.
-        const quiz = player.sessionMinutes || (player.questionCount !== undefined && (quizId || player.mode === 'solo'))
+        const quiz = player.sessionMinutes || (player.questionCount !== undefined && (quizId || player.mode === 'solo' || player.practiceOpponents))
           ? await timedQuiz(db, { minutes: player.sessionMinutes, count: player.questionCount, quizId })
           : player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
         if (!quiz) fail(404, 'Quiz not found.');
@@ -311,7 +312,7 @@ export function createStore(database, now) {
               await db.run("UPDATE rooms SET status='challenge' WHERE code=?", code);
               await db.run('INSERT INTO challenges VALUES (?,?,?,?,?,?,?)', code, quiz.id, quizSummary(quiz).subjectId ?? '',
                 player.visibility, time, time + Math.min(player.durationHours, 24) * 3600000, Number(player.demoPlayers === true));
-              return admitChallenge(db, await db.get(getRoom, code), player.profileToken, true, time, tokenHash);
+              return admitChallenge(db, await db.get(getRoom, code), player.profileToken, true, time, tokenHash, player.start);
             }
             if (player.mode === 'multiplayer') {
               await db.run('INSERT INTO multiplayer_settings (code, demos, public_until) VALUES (?, ?, ?)',
@@ -327,7 +328,7 @@ export function createStore(database, now) {
       return database.transaction('write', async db => {
         const room = await loadRoom(db, code);
         if (!room) fail(404, 'Room not found.');
-        if (room.status === 'challenge') return admitChallenge(db, room, player.profileToken, false, now(), tokenHash);
+        if (room.status === 'challenge') return admitChallenge(db, room, player.profileToken, false, now(), tokenHash, player.start);
         if (!player.name) fail(409, 'This code belongs to an earlier live quiz. Start a new room to play at your own pace.');
         if (room.mode !== 'multiplayer' || room.status === 'finished') {
           fail(409, 'This room is closed to new players.');

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type LeaderboardEntry, type LeaderboardScope, type LeaderboardPeriod } from '../api';
+import { href } from '../router';
 import { loadProfile } from '../session';
 import { Alert, Avatar, PlayerName } from './ui';
 import aman from '../assets/portraits/aman.webp?no-inline';
@@ -14,24 +15,32 @@ const practicePhotos: Record<string, string> = {
   'demo-kabir': kabir, 'demo-meera': meera, 'demo-riya': riya,
 };
 
-export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }: LeaderboardScope & { periodToggle?: boolean }) {
+export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false, full = false }: LeaderboardScope & { periodToggle?: boolean; full?: boolean }) {
   const [period, setPeriod] = useState<LeaderboardPeriod>('weekly');
-  const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; entries?: LeaderboardEntry[]; error?: string }>();
   const profileId = loadProfile()?.profile.id;
   const key = JSON.stringify([subjectId, topicId, quizId, periodToggle, period, attempt]);
   const current = result?.key === key ? result : undefined;
   const entries = current?.entries;
-  const visibleEntries = periodToggle && !expanded ? entries?.slice(0, 5) : entries;
+  const visibleEntries = periodToggle && !full ? entries?.slice(0, 5) : entries;
   const error = current?.error;
 
   useEffect(() => {
     let current = true;
-    api.leaderboard({ subjectId, topicId, quizId, period: periodToggle ? period : undefined })
-      .then(entries => { if (current) setResult({ key, entries }); })
-      .catch((err: Error) => { if (current) setResult({ key, error: err.message }); });
-    return () => { current = false; };
+    let timer: number;
+    async function refresh() {
+      try {
+        const entries = await api.leaderboard({ subjectId, topicId, quizId, period: periodToggle ? period : undefined });
+        if (current) setResult({ key, entries });
+      } catch (err) {
+        if (current) setResult(previous => previous?.key === key && previous.entries ? previous
+          : { key, error: err instanceof Error ? err.message : 'Could not load rankings.' });
+      }
+      if (current) timer = window.setTimeout(refresh, 15000);
+    }
+    void refresh();
+    return () => { current = false; window.clearTimeout(timer); };
   }, [key, subjectId, topicId, quizId, period, periodToggle]);
 
   return (
@@ -69,17 +78,14 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
               <li className="li" data-current-player={entry.playerId === profileId || undefined} key={entry.playerId}>
                 <span className="rank-chip" data-rank={entry.rank} aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                 <Avatar id={entry.playerId} name={entry.name} photo={entry.isDemo ? practicePhotos[entry.playerId] : undefined} />
-                <PlayerName name={entry.name} you={entry.playerId === profileId} />
+                <PlayerName name={entry.name} practice={entry.isDemo} you={entry.playerId === profileId} />
                 <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
               </li>
             ))}
           </ol>
         )}
       </div>
-      {periodToggle && (entries?.length ?? 0) > 5 && <button type="button" className="btn btn--secondary"
-        aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-        {expanded ? 'Show top five' : 'Show all rankings'}
-      </button>}
+      {periodToggle && !full && <a className="btn btn--secondary" href={href.rankings()}>Show all rankings</a>}
       {(periodToggle || entries?.some(entry => entry.isDemo)) && <div className="ranking-note small">
         {entries?.some(entry => entry.isDemo) && 'Rankings include practice profiles with stock portraits.'}
       </div>}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { rooms, type DurationHours, type Joined, type PublicRoom, type Visibility } from '../rooms';
 import { useProfile } from '../profile';
 import { href, navigate } from '../router';
-import { rememberRoom, saveToken } from '../session';
+import { rememberRoom, saveAdmission } from '../session';
 import { closesIn } from '../useRoom';
 import { SubjectIcon } from './Icon';
 import { Alert } from './ui';
@@ -23,13 +23,17 @@ export function useRoomActions() {
     try {
       const joined = await act();
       if (id !== latest.current) return;
-      const { token, room } = joined;
-      saveToken(room.code, token);
+      const { room } = joined;
+      saveAdmission(joined);
       rememberRoom(room.code, room.you.attempt === 'playing' || (room.status === 'open' && room.you.attempt === 'notStarted'));
       if (onSuccess) onSuccess(joined);
       else navigate(href.room(room.code));
     } catch (err) {
       if (id !== latest.current) return;
+      if (err instanceof ApiError && err.status === 401) {
+        setError('Your sign-in has expired. Open your profile menu to sign in again.');
+        return;
+      }
       if (err instanceof ApiError && [403, 404, 409].includes(err.status) && /^[A-Z2-9]{6}$/.test(key)) {
         setUnavailable(current => [...current, key]);
         setError(err.status === 409 ? err.message : 'That room is no longer available. Choose another room or check the code.');
@@ -45,9 +49,15 @@ export function useRoomActions() {
 
   return {
     busy, error, unavailable, clearError: () => setError(null),
-    join: (code: string) => go(code, async () => {
+    join: (code: string, start = false) => go(code, async () => {
       const profile = await guestProfile();
-      return (await rooms()).join(code, profile);
+      return (await rooms()).join(code, profile, start);
+    }),
+    startPracticeChallenge: () => go('practice', async () => {
+      const profile = await guestProfile();
+      return request<Joined>('/practice', {
+        method: 'POST', body: { questionCount: 10, practiceOpponents: true, profileToken: profile.token },
+      });
     }),
     startSolo: (quizId: string, questionCount?: number) => go('solo', async () => {
       const profile = await guestProfile();
@@ -131,6 +141,8 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
           <div className="room-row__text">
             <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
             <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)} · {r.quiz.questionCount} questions</div>
+            <span className="badge badge--neutral">{r.playingCount ? `${r.playingCount} playing`
+              : `${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'}`}</span>
           </div>
           <button className="btn btn--primary room-join" disabled={busy === r.code} onClick={() => onJoin(r.code)}
             aria-label={`Join ${r.quiz.title}, room ${r.code}`}>

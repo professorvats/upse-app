@@ -1,12 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 const key = 'quizbattel:sound';
 type Cue = 'select' | 'correct' | 'incorrect' | 'timeout';
 
+let preference = false;
+const preferenceEvent = 'quizbattel:sound-change';
+
+function soundEnabled() {
+  try { return localStorage.getItem(key) === 'on'; } catch { return preference; }
+}
+
+function subscribe(listener: () => void) {
+  window.addEventListener(preferenceEvent, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(preferenceEvent, listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
 export function useQuizSound() {
-  const [enabled, setEnabled] = useState(() => {
-    try { return localStorage.getItem(key) === 'on'; } catch { return false; }
-  });
+  const enabled = useSyncExternalStore(subscribe, soundEnabled);
   const context = useRef<AudioContext>();
   useEffect(() => () => { void context.current?.close().catch(() => {}); context.current = undefined; }, []);
 
@@ -30,8 +44,9 @@ export function useQuizSound() {
     } catch { /* Visual feedback remains available on devices without audio. */ }
   }
   function toggle() {
-    setEnabled(!enabled);
+    preference = !enabled;
     try { localStorage.setItem(key, enabled ? 'off' : 'on'); } catch { /* Session preference still works. */ }
+    window.dispatchEvent(new Event(preferenceEvent));
     if (!enabled) tone('select');
   }
   return { enabled, toggle, play: (cue: Cue) => { if (enabled) tone(cue); } };

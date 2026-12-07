@@ -1,34 +1,70 @@
 import { useState, useEffect } from 'react';
+import type { ProfileSession } from '../api';
 import { useProfile } from '../profile';
 import { rooms, type HistoryEntry } from '../rooms';
 import { useRoomActions } from '../components/OpenRooms';
 import { Alert } from '../components/ui';
 import { Icon, SubjectIcon } from '../components/Icon';
+import { activeRoomCode } from '../session';
 import { href } from '../router';
 
 export function History() {
   const { profile } = useProfile();
+  return <HistoryForProfile key={profile?.profile.id ?? 'guest'} profile={profile} />;
+}
+
+function HistoryForProfile({ profile }: { profile: ProfileSession | null }) {
   const actions = useRoomActions();
+  const active = activeRoomCode();
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [historyError, setHistoryError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [next, setNext] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState('');
+
+  async function loadPage(offset: number) {
+    if (!profile) return { entries: [], next: null };
+    const client = await rooms();
+    return client.historyPage ? client.historyPage(profile, offset) : { entries: await client.history(profile), next: null };
+  }
+
+  async function more() {
+    if (next === null || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError('');
+    try {
+      const page = await loadPage(next);
+      setHistory(previous => [...(previous ?? []), ...page.entries.filter(entry => !previous?.some(row => row.code === entry.code))]);
+      setNext(page.next);
+    } catch (error) {
+      setMoreError(error instanceof Error ? error.message : 'Could not load more results.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
     setHistory(profile ? null : []);
     setHistoryError('');
-    if (profile) rooms().then(client => client.history(profile))
-      .then(data => { if (active) setHistory(data); })
+    setNext(null);
+    setMoreError('');
+    if (profile) loadPage(0)
+      .then(page => { if (active) { setHistory(page.entries); setNext(page.next); } })
       .catch(err => { if (active) setHistoryError(err.message); });
     return () => { active = false; };
   }, [profile, attempt]);
 
   return <>
       <section className="page-head">
-        <h1 className="display">My progress</h1>
-        <p className="sub">Revisit your scores and review the answers from completed quizzes.</p>
+        <h1 className="display">Quiz history</h1>
       </section>
-      {history && history.length > 0 && <div className="progress-overview"><div><strong>{history.length}</strong><span>Recent quizzes</span></div><div><strong>{Math.round(100 * history.reduce((n,e)=>n+e.score,0) / history.reduce((n,e)=>n+e.quiz.questionCount,0))}%</strong><span>Accuracy across these quizzes</span></div></div>}
+      {active && <section className="card spread">
+        <div><h2 className="card__title">Quiz in progress</h2><p className="small">Room {active}</p></div>
+        <a className="btn btn--primary" href={href.room(active)}>Resume quiz <Icon name="arrowRight" /></a>
+      </section>}
+      {history && history.length > 0 && <div className="progress-overview"><div><strong>{history.length}</strong><span>Quizzes shown</span></div><div><strong>{Math.round(100 * history.reduce((n,e)=>n+e.score,0) / history.reduce((n,e)=>n+e.quiz.questionCount,0))}%</strong><span>Accuracy across these quizzes</span></div></div>}
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
       {historyError ? <div className="card">
         <Alert>{historyError}</Alert>
@@ -50,5 +86,9 @@ export function History() {
               aria-label={`View results for ${entry.quiz.title}`}>{actions.busy === entry.code ? 'Opening…' : 'View results'}</button>
           </li>)}
         </ul>}
+      {moreError && <Alert>{moreError}</Alert>}
+      {next !== null && <div><button className="btn btn--secondary" disabled={loadingMore} onClick={more}>
+        {loadingMore ? 'Loading…' : 'Load more results'}
+      </button></div>}
   </>;
 }

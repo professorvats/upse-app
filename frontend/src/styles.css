@@ -326,7 +326,7 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .quiz-play { gap: 24px; }
 .quiz-answers { gap: var(--space-4); }
 .quiz-play .options { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(76px, 1fr); }
-.invite-inbox { position: fixed; z-index: 12; right: 16px; bottom: 16px; width: min(340px, calc(100% - 32px)); border: 1px solid var(--hairline); box-shadow: 0 8px 30px #18191b20; }
+.invite-inbox { position: fixed; z-index: 12; inset-inline-start: 16px; top: 68px; width: min(340px, calc(100% - 32px)); border: 1px solid var(--hairline); box-shadow: 0 8px 30px #18191b20; }
 @media (max-width: 560px) {
   .quiz-play .options { grid-template-columns: minmax(0, 1fr); }
 }
@@ -586,16 +586,19 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .privacy-footer { padding: 16px; text-align: center; font-size: 13px; }
 .privacy-footer a { color: var(--ink-muted); text-underline-offset: 3px; }
 
-.account-nav { display: flex; gap: 4px; align-items: center; }
-.account-nav a { display: grid; place-items: center; min-height: 40px; padding: 0 10px; color: var(--ink-muted); text-decoration: none; border-radius: 8px; }
-.account-nav a:hover, .account-nav a[aria-current="page"] { background: #eee8f6; color: #432574; }
-.account-nav a[aria-current="page"] { font-weight: 650; }
 @media (max-width: 600px) {
   .appbar__end { flex: 1 1 auto; }
-  .account-nav a { min-height: 44px; padding-inline: 6px; }
 }
 
 .option[data-pending] { background: var(--accent-soft); outline: 2px solid var(--accent); }
 
 .warmup-timer { margin-block: 8px; }
 .warmup-timer [role="timer"] { display: inline-flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+
+.profile-menu { position: relative; min-width: 0; }
+.profile-menu summary { cursor: pointer; list-style: none; }
+.profile-menu summary::-webkit-details-marker { display: none; }
+.profile-menu__panel { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 15; min-width: 152px; padding: 10px; display: grid; gap: 6px; box-shadow: 0 6px 24px #1c142329; }
+.quiz-prompt .question { min-block-size: 2lh; }
+.quiz-answers .options { grid-auto-rows: 1fr; }
+.quiz-answers .option { min-block-size: calc(2lh + 2 * var(--space-3)); }

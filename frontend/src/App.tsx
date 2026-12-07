@@ -48,14 +48,15 @@ export function App() {
   const { route, path, query } = useRoute();
   const previousPath = useRef(path);
   const title = route.name === 'home'
-    ? { home: '', global: 'Rooms', mine: 'My rooms', library: 'Quiz library' }[route.tab]
-    : { solo: 'Solo quiz', history: 'Quiz results', quiz: 'Quiz details', room: 'Quiz room', missing: 'Page not found' }[route.name];
+    ? { home: '', global: 'Live rooms', mine: 'My rooms', library: 'Quiz library' }[route.tab]
+    : route.name === 'history' && query.get('view') === 'rankings' ? 'Leaderboard'
+    : { solo: 'Solo quiz', history: 'Quiz history', quiz: 'Quiz details', room: 'Quiz room', missing: 'Page not found' }[route.name];
   useEffect(() => {
     document.title = title ? `${title} · QuizBattel` : 'QuizBattel';
   }, [title]);
   return (
     <ProfileProvider>
-      <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} />
+      <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name === 'home' && route.tab === 'home'} />
       <ScreenBoundary key={route.name}>
         <Suspense fallback={<div className="container"><p role="status">Loading…</p></div>}>
           {route.name === 'quiz' ? <QuizPage key={route.quizId} quizId={route.quizId} />

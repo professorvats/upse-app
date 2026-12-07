@@ -30,6 +30,13 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     }
     const profile = name => call('POST', '/profiles', { body: { name }, status: 201 });
     const [a, b, c] = await Promise.all(['Ananya', 'Meera', 'Kabir'].map(profile));
+    const simulated = await call('POST', '/practice', { body: {
+      questionCount: 10, practiceOpponents: true, profileToken: c.token,
+    }, status: 201 });
+    assert.equal(simulated.room.you.attempt, 'playing');
+    assert.equal(simulated.room.visibility, 'private');
+    assert.deepEqual(simulated.room.players.filter(player => player.isDemo).map(player => player.name), ['Riya', 'Arjun']);
+    await call('POST', '/rooms/' + simulated.room.code + '/close', { token: simulated.token });
     const options = await call('GET', '/practice');
     assert.deepEqual(options, { available: 120, paceSeconds: 72 });
     const practice = minutes => call('POST', '/practice', { body: { minutes, profileToken: a.token }, status: 201 });

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, type WarmupAnswer, type WarmupQuestion } from '../api';
-import { SoundToggle, useQuizSound } from '../components/QuizSound';
+import { useQuizSound } from '../components/QuizSound';
 import { Icon, SubjectIcon } from '../components/Icon';
 import './landing.css';
 
@@ -152,7 +152,6 @@ function Warmup() {
         }}>
       <div className="warmup-top">
         <h2 id="warmup-title">{question ? <SubjectIcon {...question} /> : <Icon name="bulb" size={18} />}Quick warm-up</h2>
-        <SoundToggle sound={sound} />
       </div>
       <div className="warmup-body" role="region" aria-label="Warm-up question">
         {question ? <>

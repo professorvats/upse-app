@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ROUND_MS, type Room } from '../rooms';
 import { useTicker, type RoomGame } from '../useRoom';
-import { SoundToggle, useQuizSound } from '../components/QuizSound';
+import { useQuizSound } from '../components/QuizSound';
 import { Icon, SubjectIcon } from '../components/Icon';
 import { href } from '../router';
 import { AppBar, Progress } from '../components/ui';
@@ -45,7 +45,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
       <dialog ref={exitDialog} className="dialog" aria-labelledby="leave-quiz-title">
         <div className="card">
           <h2 className="hero__title" id="leave-quiz-title">Leave this quiz?</h2>
-          <p className="sub">The timer keeps running. You can return from Home and continue with the time left.</p>
+          <p className="sub">The timer keeps running. You can return from Progress and continue with the time left.</p>
           <div className="inline">
             <button className="btn btn--secondary" autoFocus onClick={() => exitDialog.current?.close()}>Keep playing</button>
             <a className="btn btn--primary" href={href.home()}>Leave quiz</a>
@@ -55,7 +55,6 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
       <main className="home-main" id="main-content" tabIndex={-1}>
         <div className="quiz-toolbar">
           <Progress current={question.number} total={room.quiz.questionCount} />
-          <SoundToggle sound={sound} />
           <div className="quiz-clock" data-low={low}>
             <Icon name="clock" size={20} />
             <span role="timer" aria-live="off" aria-label="Time left">{timeUp ? 'Time’s up' : `${room.sessionMinutes ? Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : secs + 's'} left`}</span>

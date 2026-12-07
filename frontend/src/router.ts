@@ -55,6 +55,7 @@ export const href = {
     const path = { home: '#/', library: '#/quizzes', mine: '#/my-rooms', global: '#/rooms' }[tab];
     return query?.size ? `${path}?${query}` : path;
   },
+  rankings: () => '#/results?view=rankings',
   history: () => '#/results',
   soloQuiz: () => '#/solo-quiz',
   quiz: (quizId: string) => `#/quiz/${encodeURIComponent(quizId)}`,

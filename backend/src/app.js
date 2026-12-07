@@ -84,15 +84,16 @@ export function buildApp({
     accountRoutes(api, database, bearer, admissionLimit, store);
     api.get('/practice', () => content.practiceOptions());
     api.post('/practice', { schema: { body: object({
-      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 }, questionCount,
+      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 }, questionCount, practiceOpponents: { type: 'boolean' },
     }, ['profileToken']), attachValidation: true }, config: admissionLimit }, async (request, reply) => {
-      const { minutes, questionCount, profileToken } = request.body ?? {};
+      const { minutes, questionCount, profileToken, practiceOpponents } = request.body ?? {};
       if (request.validationError || (minutes === undefined) === (questionCount === undefined)) {
         return reply.code(400).send({ message: 'Choose a question count or session duration.' });
       }
       return reply.code(201).send(await store.createRoom(undefined, {
-        mode: 'solo', visibility: 'private', durationHours: 24,
-        profileToken, sessionMinutes: minutes, questionCount,
+        mode: practiceOpponents ? 'multiplayer' : 'solo', visibility: 'private', durationHours: 24,
+        profileToken, sessionMinutes: minutes, questionCount, practiceOpponents, demoPlayers: practiceOpponents,
+        start: Boolean(practiceOpponents),
       }));
     });
     api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
@@ -141,7 +142,12 @@ export function buildApp({
     api.patch('/profiles/me', { schema: { body: object({ name }) }, config: admissionLimit }, async request => ({
       profile: await store.renameProfile(bearer(request), request.body.name),
     }));
-    api.get('/profiles/history', async request => ({ entries: await store.history(bearer(request)) }));
+    api.get('/profiles/history', { schema: { querystring: object(quizPage, []) } }, async request => {
+      const limit = Number(request.query.limit ?? 100);
+      const offset = Number(request.query.offset ?? 0);
+      const entries = await store.history(bearer(request), limit + 1, offset);
+      return { entries: entries.slice(0, limit), next: entries.length > limit ? offset + limit : null };
+    });
     api.get('/profiles/rooms', { schema: { querystring: object({ subjectId: identifier }, []) } }, async request => ({
       rooms: await store.createdRooms(request.query, bearer(request)),
     }));
@@ -176,7 +182,7 @@ export function buildApp({
     });
 
     api.post('/rooms/:code/join', {
-      schema: { params, body: { anyOf: [object(playerBody, ['name']), object({ profileToken: playerBody.profileToken })] } }, config: admissionLimit,
+      schema: { params, body: { anyOf: [object(playerBody, ['name']), object({ profileToken: playerBody.profileToken, start: { type: 'boolean' } }, ['profileToken'])] } }, config: admissionLimit,
     }, async (request, reply) => {
       return reply.code(201).send(await store.join(request.params.code.toUpperCase(), request.body));
     });

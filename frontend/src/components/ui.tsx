@@ -9,27 +9,20 @@ function AvatarInitials({ seed }: { seed: string }) {
 
 const AvatarIllustration = lazy(() => import('./AvatarIllustration').catch(() => ({ default: AvatarInitials })));
 
-export function AppBar({ onLeave, current }: { onLeave?: () => void; current?: 'play' | 'progress' }) {
-  const playing = Boolean(onLeave);
+export function AppBar({ onLeave }: { onLeave?: () => void }) {
   return (
     <header className="appbar">
       <a className="skip-link" href="#main-content" onClick={event => {
         event.preventDefault();
         document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
-      {playing ? <span className="brand"><img className="brand__logo" src={logo} alt="" width={28} height={28} />QuizBattel</span>
-        : <a className="brand" href={href.home()} aria-label="QuizBattel home">
-          <img className="brand__logo" src={logo} alt="" width={28} height={28} />
-          QuizBattel
-        </a>}
+      <a className="brand" href={href.home()} aria-label="QuizBattel home">
+        <img className="brand__logo" src={logo} alt="" width={28} height={28} />
+        QuizBattel
+      </a>
       <div className="appbar__end">
-        {playing ? <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button> : <>
-          <nav className="account-nav" aria-label="Activity">
-            <a href={href.home()} aria-current={current === 'play' ? 'page' : undefined}>Play</a>
-            <a href={href.history()} aria-current={current === 'progress' ? 'page' : undefined}>Progress</a>
-          </nav>
-          <ProfileChip />
-        </>}
+        {onLeave && <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button>}
+        <ProfileChip />
       </div>
     </header>
   );

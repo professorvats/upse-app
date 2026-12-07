@@ -53,6 +53,7 @@ export interface PublicRoom {
   creatorName: string;
   playerCount: number;
   finishedCount: number;
+  playingCount?: number;
   topScore: number | null;
   closesAt: number;
 }
@@ -60,16 +61,18 @@ export interface PublicRoom {
 export interface Joined { token: string; room: Room }
 
 export interface HistoryEntry { code: string; quiz: QuizSummary; score: number; finishedAt: number }
+export interface HistoryPage { entries: HistoryEntry[]; next: number | null }
 export interface RoomSettings { questionCount?: number; quizId: string; visibility: Visibility; durationHours?: DurationHours; demoPlayers: boolean }
 
 export interface RoomsClient {
   history(profile: ProfileSession): Promise<HistoryEntry[]>;
+  historyPage?(profile: ProfileSession, offset: number): Promise<HistoryPage>;
   saveSettings(code: string, token: string, settings: RoomSettings): Promise<Room>;
   kind: 'api' | 'mock';
   createdRooms(profile: ProfileSession, subjectId?: string): Promise<PublicRoom[]>;
   publicRooms(filter?: { quizId?: string; subjectId?: string; limit?: number; offset?: number; feed?: 'home' }): Promise<PublicRoom[]>;
   create(quizId: string, profile: ProfileSession, durationHours: DurationHours, visibility: Visibility, demoPlayers?: boolean, mode?: 'solo', questionCount?: number): Promise<Joined>;
-  join(code: string, profile: ProfileSession): Promise<Joined>;
+  join(code: string, profile: ProfileSession, start?: boolean): Promise<Joined>;
   get(code: string, token: string): Promise<Room>;
   setVisibility(code: string, token: string, visibility: Visibility): Promise<Room>;
   close(code: string, token: string): Promise<Room>;
@@ -82,6 +85,7 @@ const enc = encodeURIComponent;
 
 const apiRooms: RoomsClient = {
   kind: 'api',
+  historyPage: (profile, offset) => request<HistoryPage>(`/profiles/history?limit=25&offset=${offset}`, { token: profile.token }),
   history: profile => request<{ entries: HistoryEntry[] }>('/profiles/history', { token: profile.token }).then(r => r.entries),
   saveSettings: (code, token, settings) => request<Room>(`/rooms/${enc(code)}`, { method: 'PATCH', token, body: settings }),
   createdRooms: (profile, subjectId) => {
@@ -99,7 +103,7 @@ const apiRooms: RoomsClient = {
   },
   create: (quizId, profile, durationHours, visibility, demoPlayers = false, mode, questionCount) =>
     request<Joined>('/rooms', { method: 'POST', body: { quizId: quizId || undefined, profileToken: profile.token, durationHours, visibility, demoPlayers, mode, questionCount } }),
-  join: (code, profile) => request<Joined>(`/rooms/${enc(code)}/join`, { method: 'POST', body: { profileToken: profile.token } }),
+  join: (code, profile, start) => request<Joined>(`/rooms/${enc(code)}/join`, { method: 'POST', body: { profileToken: profile.token, start } }),
   get: (code, token) => request<Room>(`/rooms/${enc(code)}`, { token }),
   setVisibility: (code, token, visibility) => request<Room>(`/rooms/${enc(code)}`, { method: 'PATCH', token, body: { visibility } }),
   close: (code, token) => request<Room>(`/rooms/${enc(code)}/close`, { method: 'POST', token }),

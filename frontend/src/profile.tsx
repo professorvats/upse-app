@@ -1,3 +1,5 @@
+import { SoundToggle, useQuizSound } from './components/QuizSound';
+import { Icon } from './components/Icon';
 import { AccountOptions } from './components/AccountOptions';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type ProfileSession } from './api';
@@ -99,16 +101,33 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
   );
 }
 
-/** The signed-in name in the app bar; click to change it. */
+/** Account actions and quiz preferences share the profile menu. */
 export function ProfileChip() {
   const { profile, changeName } = useProfile();
-  if (!profile) return <button type="button" className="btn btn--secondary" onClick={changeName}>Log in</button>;
-  return (
-    <>
-    {!profile.google && <button type="button" className="btn btn--secondary" onClick={changeName}>Log in</button>}
-    <button className="chip" onClick={changeName} title="Your account">
-      <Avatar id={profile.profile.id} name={profile.profile.name} />
-      <span className="li__name" style={{ maxWidth: 160 }}>{profile.profile.name}</span>
-    </button></>
-  );
+  const sound = useQuizSound();
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  function openAccount() {
+    if (menu.current) menu.current.open = false;
+    changeName();
+  }
+
+  return <details className="profile-menu" ref={menu} onKeyDown={event => {
+    if (event.key === 'Escape' && menu.current?.open) {
+      menu.current.open = false;
+      menu.current.querySelector('summary')?.focus();
+    }
+  }}>
+    <summary className="chip">
+      {profile && <Avatar id={profile.profile.id} name={profile.profile.name} />}
+      <span className="li__name">{profile?.profile.name ?? 'Account'}</span>
+      <Icon name="chevronDown" aria-hidden="true" />
+    </summary>
+    <div className="card profile-menu__panel">
+      <button type="button" className="btn btn--secondary btn--sm" onClick={openAccount}>
+        {profile?.google ? 'Manage account' : 'Log in'}
+      </button>
+      <SoundToggle sound={sound} />
+    </div>
+  </details>;
 }

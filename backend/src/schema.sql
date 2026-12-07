@@ -14,6 +14,10 @@ CREATE TABLE IF NOT EXISTS players (
   token_hash TEXT NOT NULL UNIQUE
 );
 CREATE INDEX IF NOT EXISTS players_room ON players(code);
+CREATE TABLE IF NOT EXISTS player_session_tokens (
+  token_hash TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL REFERENCES players(id)
+);
 CREATE TABLE IF NOT EXISTS answers (
   player_id TEXT NOT NULL REFERENCES players(id),
   round_index INTEGER NOT NULL,

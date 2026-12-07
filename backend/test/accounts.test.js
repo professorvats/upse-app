@@ -21,11 +21,28 @@ test('Google links guest history, creates independent device sessions and revoke
     assert.equal(result.statusCode,200,result.body);
     return result.json();
   };
+  const created = await call('/rooms', 'POST', { quizId: 'indian-polity', mode: 'solo',
+    durationHours: 24, profileToken: guest.token, visibility: 'private' });
+  assert.equal(created.statusCode, 201, created.body);
+  const path = '/rooms/' + created.json().room.code;
   const first = await signIn(guest.token);
   const second = await signIn();
   assert.equal(first.profile.id,guest.profile.id);
   assert.equal(second.profile.id,guest.profile.id);
   assert.notEqual(first.token,second.token);
+  const one = await call(path + '/join', 'POST', { profileToken: first.token, start: true });
+  const two = await call(path + '/join', 'POST', { profileToken: second.token, start: true });
+  assert.equal(one.statusCode, 201, one.body);
+  assert.equal(two.statusCode, 201, two.body);
+  assert.equal(one.json().room.you.attempt, 'playing');
+  assert.equal(one.json().room.you.id, two.json().room.you.id);
+  assert.equal(one.json().room.deadlineAt, two.json().room.deadlineAt);
+  for (const token of [created.json().token, one.json().token, two.json().token]) {
+    const state = await call(path, 'GET', undefined, token);
+    assert.equal(state.statusCode, 200, state.body);
+    assert.equal(state.json().question.id, one.json().room.question.id);
+  }
+
   assert.equal((await call('/profiles/history','GET',undefined,guest.token)).statusCode,401);
   assert.equal((await call('/profiles/history','GET',undefined,first.token)).statusCode,200);
   assert.equal((await call('/account/membership','GET',undefined,second.token)).json().status,'free');
