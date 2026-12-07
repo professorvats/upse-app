@@ -67,7 +67,7 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
               <li className="li" data-current-player={entry.playerId === profileId || undefined} key={entry.playerId}>
                 <span className="rank-chip" data-rank={entry.rank} aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                 <Avatar id={entry.playerId} name={entry.name} photo={entry.isDemo ? practicePhotos[entry.playerId] : undefined} />
-                <PlayerName name={entry.name} you={entry.playerId === profileId} practice={entry.isDemo} practiceLabel="Practice profile" />
+                <PlayerName name={entry.name} you={entry.playerId === profileId} />
                 <span className="score" aria-label={`${entry.score} points`}>{entry.score}</span>
               </li>
             ))}
@@ -75,7 +75,7 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
         )}
       </div>
       {(periodToggle || entries?.some(entry => entry.isDemo)) && <div className="ranking-note small">
-        {entries?.some(entry => entry.isDemo) && 'Practice profiles use stock portraits.'}
+        {entries?.some(entry => entry.isDemo) && 'Rankings include practice profiles with stock portraits.'}
       </div>}
     </section>
   );
