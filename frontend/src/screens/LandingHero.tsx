@@ -13,7 +13,8 @@ export function LandingHero({ onBrowse, children }: {
         <h1 id="landing-title">What will you <em>practice today?</em></h1>
         <p>Choose a UPSC topic or a Class 6–12 maths quiz. Practice on your own or share a room with friends.</p>
         <div className="landing-actions">
-          <button type="button" className="btn btn--lg landing-solo" onClick={onBrowse}>Browse free quizzes <Icon name="arrowRight" size={18} /></button>
+          <a href="#/solo-quiz" className="btn btn--lg landing-solo">Timed practice <Icon name="clock" size={18} /></a>
+          <button type="button" className="btn btn--lg btn--secondary" onClick={onBrowse}>Browse free quizzes <Icon name="arrowRight" size={18} /></button>
         </div>
         {children}
       </div>

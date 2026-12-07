@@ -81,6 +81,13 @@ export function buildApp({
   });
   app.register(async function quizApi(api) {
     accountRoutes(api, database, bearer, admissionLimit, store);
+    api.get('/practice', () => content.practiceOptions());
+    api.post('/practice', { schema: { body: object({
+      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 },
+    }) }, config: admissionLimit }, async (request, reply) => reply.code(201).send(await store.createRoom(undefined, {
+      mode: 'solo', visibility: 'private', durationHours: 24,
+      profileToken: request.body.profileToken, sessionMinutes: request.body.minutes,
+    })));
     api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
       question: await content.warmup(request.query.after),
     }));

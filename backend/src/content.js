@@ -1,3 +1,4 @@
+import { practiceQuestions } from './practice-bank.js';
 import { fingerprint } from './wording.js';
 import { quizzes as starterQuizzes } from './quizzes.js';
 import { subjects as starterSubjects, topics as starterTopics } from './catalog.js';
@@ -52,6 +53,11 @@ export async function seedStarter(db, now = Date.now) {
       'starter-pack', 'curated', question.id, 'approved', time, time,
     ];
   })));
+  await insertRows(db, 'questions', questionColumns, practiceQuestions.map(q => {
+    const { wordingHash, answerHash } = fingerprint(q);
+    return [q.id, wordingHash, answerHash, '', q.prompt, JSON.stringify(q.options), q.answer, q.explanation,
+      subjectId.get(q.topicId), q.topicId, '[]', 'starter-pack', 'curated', q.id, 'approved', time, time];
+  }));
   await insertRows(db, 'quiz_questions', ['quiz_id', 'question_id', 'position'],
     starterQuizzes.flatMap(quiz => quiz.questions.map((question, position) => [quiz.id, question.id, position])));
 }
@@ -79,6 +85,24 @@ export async function loadQuiz(db, id) {
       correctOptionId: String(question.answer + 1),
       explanation: question.explanation,
     })),
+  };
+}
+
+const gsPool = "FROM questions WHERE status='approved' AND subject_id NOT IN ('school-maths','csat')";
+export const practicePaceSeconds = 72;
+
+export async function timedQuiz(db, minutes) {
+  const count = Math.floor(minutes * 60 / practicePaceSeconds);
+  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${gsPool}
+    ORDER BY RANDOM() LIMIT ?`, count);
+  if (rows.length !== count) {
+    throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a shorter session.`), { statusCode: 409 });
+  }
+  return {
+    id: `gs-practice-${minutes}`, title: `General Studies · ${minutes} min`, subject: 'General Studies',
+    sessionMinutes: minutes,
+    questions: rows.map(q => ({ id: q.id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
+      correctOptionId: String(q.answer + 1), explanation: q.explanation })),
   };
 }
 
@@ -147,6 +171,12 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
 
   return {
     seed: db => seedStarter(db, now),
+    practiceOptions() {
+      return database.transaction('read', async db => ({
+        available: Number((await db.get(`SELECT COUNT(*) AS count ${gsPool}`)).count),
+        paceSeconds: practicePaceSeconds,
+      }));
+    },
     warmup(after = '') {
       return database.transaction('read', async db => {
         const next = cursor => db.get(`SELECT id, context, prompt, options FROM questions

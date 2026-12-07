@@ -30,6 +30,27 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     }
     const profile = name => call('POST', '/profiles', { body: { name }, status: 201 });
     const [a, b, c] = await Promise.all(['Ananya', 'Meera', 'Kabir'].map(profile));
+    const options = await call('GET', '/practice');
+    assert.deepEqual(options, { available: 100, paceSeconds: 72 });
+    const practice = minutes => call('POST', '/practice', { body: { minutes, profileToken: a.token }, status: 201 });
+    await call('POST', '/practice', { body: { minutes: 123, profileToken: a.token }, status: 409 });
+    const timed = await practice(60);
+    assert.equal(timed.room.quiz.questionCount, 50);
+    const practicePath = '/rooms/' + timed.room.code;
+    const started = await call('POST', practicePath + '/start', { token: timed.token });
+    assert.equal(started.deadlineAt, time + 3600000);
+    time += 90000;
+    const second = await call('POST', practicePath + '/answers', { token: timed.token, body: {
+      questionId: started.question.id, optionId: '1', autoAdvance: true,
+    } });
+    assert.notEqual(second.question.id, started.question.id);
+    assert.equal(second.deadlineAt, started.deadlineAt);
+    assert.equal((await call('GET', practicePath, { token: timed.token })).deadlineAt, started.deadlineAt);
+    time = started.deadlineAt + 1;
+    const ended = await call('POST', practicePath + '/advance', { token: timed.token, body: { questionId: second.question.id } });
+    assert.equal(ended.result.answeredCount, 1);
+    assert.equal(new Set(ended.review.map(q => q.id)).size, 50);
+    assert.equal((await practice(120)).room.quiz.questionCount, 100);
     const solo = await call('POST', '/rooms', { status: 201, body: { mode: 'solo', quizId: 'indian-polity',
       profileToken: a.token, visibility: 'private', durationHours: 24 } });
     assert.equal(solo.room.mode, 'solo');

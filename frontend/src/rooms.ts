@@ -22,6 +22,7 @@ export interface Standings {
 }
 
 export interface Room {
+  sessionMinutes?: number;
   mode?: 'solo' | 'multiplayer';
   canAdvance?: boolean;
   durationHours?: DurationHours;

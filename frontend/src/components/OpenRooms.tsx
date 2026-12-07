@@ -1,3 +1,4 @@
+import { request } from '../api';
 import { useCallback, useEffect, useState } from 'react';
 import { rooms, type DurationHours, type Joined, type PublicRoom, type Visibility } from '../rooms';
 import { useProfile } from '../profile';
@@ -38,10 +39,12 @@ export function useRoomActions() {
       const profile = await requireProfile();
       return (await rooms()).join(code, profile);
     }),
-    startSolo: (quizId: string) => go('solo', async () => {
+    startSolo: (quizId: string, minutes?: number) => go('solo', async () => {
       const profile = await guestProfile();
       const client = await rooms();
-      const joined = await client.create(quizId, profile, 24, 'private', false, 'solo');
+      const joined = minutes
+        ? await request<Joined>('/practice', { method: 'POST', body: { minutes, profileToken: profile.token } })
+        : await client.create(quizId, profile, 24, 'private', false, 'solo');
       try {
         const room = await client.start(joined.room.code, joined.token);
         return { ...joined, room };

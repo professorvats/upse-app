@@ -10,7 +10,7 @@ const LETTERS = 'ABCDEFGH';
 export function Play({ room, game, banner }: { room: Room; game: RoomGame; banner: ReactNode }) {
   const question = room.question!;
   useTicker(true);
-  const remainingMs = Math.max(0, Math.min(ROUND_MS, (room.deadlineAt ?? 0) - game.serverNow()));
+  const remainingMs = Math.max(0, Math.min(room.sessionMinutes ? room.sessionMinutes * 60000 : ROUND_MS, (room.deadlineAt ?? 0) - game.serverNow()));
   const secs = Math.ceil(remainingMs / 1000);
   const timeUp = secs === 0;
   const low = secs <= 10;
@@ -47,7 +47,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
           <Progress current={question.number} total={room.quiz.questionCount} />
           <div className="quiz-clock" data-low={low}>
             <Icon name="clock" size={20} />
-            <span role="timer" aria-live="off" aria-label="Time left">{timeUp ? 'Time’s up' : `${secs}s left`}</span>
+            <span role="timer" aria-live="off" aria-label="Time left">{timeUp ? 'Time’s up' : `${room.sessionMinutes ? Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : secs + 's'} left`}</span>
             <span className="visually-hidden" role="status">{timeUp ? 'Time’s up' : low ? 'Ten seconds or less remaining.' : ''}</span>
           </div>
         </div>

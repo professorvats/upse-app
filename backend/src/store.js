@@ -4,7 +4,7 @@ import { practiceNames, practiceId } from './demo-leaderboard.js';
 import { createMatchmaking, defaultOpponents, demoPlayers, inviteLifetime } from './multiplayer.js';
 import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge, unselectedQuiz } from './challenges.js';
 import { quizSummary } from './catalog.js';
-import { loadQuiz } from './content.js';
+import { loadQuiz, timedQuiz } from './content.js';
 import { publicQuestion } from './quizzes.js';
 
 const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -297,7 +297,8 @@ export function createStore(database, now) {
     createRoom(quizId, player) {
       return database.transaction('write', async db => {
         // A self-paced room can open before its quiz is chosen.
-        const quiz = player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
+        const quiz = player.sessionMinutes ? await timedQuiz(db, player.sessionMinutes)
+          : player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
         if (!quiz) fail(404, 'Quiz not found.');
         if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {
           fail(400, 'Global invites and demo players require multiplayer.');

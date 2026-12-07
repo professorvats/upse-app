@@ -576,3 +576,7 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 @media (max-width:719px) {
   .result-standings {grid-row:1}
 }
+
+.practice-form { display: grid; gap: 14px; justify-items: start; }
+.practice-form input, .practice-form select { width: auto; min-height: 44px; padding: 8px 12px; border: 1px solid #abb1bc; border-radius: 8px; background: white; color: #171923; font: inherit; }
+.practice-form input { width: 7em; }

@@ -89,7 +89,7 @@ export async function challengeState(db, room, player, time) {
     }
   }
   return {
-    code: room.code, mode: room.mode, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
+    code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
     durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,
     status: open ? 'open' : 'closed', closesAt: Number(settings.closes_at),
     serverTime: time, creatorName: rows.find(r => r.is_host).name,
@@ -163,7 +163,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
   if (action === 'start') {
     if (stage(a) !== 'notStarted') return;
     if (!open) fail(409, 'This room is closed.');
-    await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + duration, player.id);
+    await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + (quiz.sessionMinutes ? quiz.sessionMinutes * 60000 : duration), player.id);
     if (room.mode === 'multiplayer') {
       await db.run(`UPDATE practice_invites SET starts_at=CASE WHEN joins_at>? THEN joins_at ELSE ? END
         WHERE code=? AND starts_at IS NULL`, time, time, room.code);
@@ -181,15 +181,16 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
   if (stage(a) !== 'playing' || q.id !== body.questionId) fail(409, 'This request is for a different question.');
   const choice = await answerAt(a.round_index);
   const expired = time >= Number(a.deadline_at);
-  let elapsed = choice ? 0 : duration;
+  const session = Boolean(quiz.sessionMinutes);
+  let elapsed = session || choice ? 0 : duration;
   if (action === 'answer') {
     if (choice && choice.option_id !== body.optionId) fail(409, 'This question has closed.');
     if (!choice) {
       if (expired) fail(409, 'This question has closed.');
-      if (time < Number(a.deadline_at) - duration) fail(409, 'The next question is starting.');
+      if (!session && time < Number(a.deadline_at) - duration) fail(409, 'The next question is starting.');
       if (!q.options.some(o => o.id === body.optionId)) fail(400, 'Invalid option.');
       await db.run('INSERT INTO answers VALUES (?,?,?,?)', player.id, a.round_index, body.optionId, Number(q.correctOptionId === body.optionId));
-      elapsed = Math.max(0, time + duration - Number(a.deadline_at));
+      if (!session) elapsed = Math.max(0, time + duration - Number(a.deadline_at));
     }
     if (!combined) {
       if (!choice) await db.run('UPDATE attempts SET total_ms=total_ms+? WHERE player_id=?', elapsed, player.id);
@@ -199,11 +200,12 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
     fail(409, 'Answer the question first.');
   }
 
-  if (a.round_index + 1 < quiz.questions.length) {
+  if (!(session && expired) && a.round_index + 1 < quiz.questions.length) {
     await db.run('UPDATE attempts SET round_index=round_index+1, deadline_at=?, total_ms=total_ms+? WHERE player_id=?',
-      time + duration, elapsed, player.id);
+      session ? Number(a.deadline_at) : time + duration, elapsed, player.id);
   } else {
-    await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', time, elapsed, player.id);
+    if (session) elapsed = quiz.sessionMinutes * 60000 - Math.max(0, Number(a.deadline_at) - time);
+    await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', session && expired ? Number(a.deadline_at) : time, elapsed, player.id);
     await db.run(`INSERT INTO quiz_bests (profile_id, quiz_id, points)
       SELECT profile_id, ?, (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id)
       FROM room_profiles rp WHERE player_id=?
