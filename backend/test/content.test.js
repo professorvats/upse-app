@@ -139,7 +139,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       seen.add(warmup.id);
       warmup = (await call('GET', '/warmup?after=' + warmup.id)).question;
     } while (warmup.id !== firstWarmup.id);
-    assert.equal(seen.size, 131);
+    assert.equal(seen.size, 249);
     assert.ok(!seen.has('art-4'));
 
     const { subjects } = await call('GET', '/subjects');

@@ -59,13 +59,14 @@ export function Progress({ current, total, done }: { current: number; total: num
   return (
     <div className="progress">
       <span className="small" style={{ color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>Question {current} of {total}</span>
-      <div className="progress__bar" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+      {total > 20 ? <progress className="progress__continuous" max={total} value={done ? current : current - 1} aria-hidden="true" />
+      : <div className="progress__bar" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
         {Array.from({ length: total }, (_, i) => {
           const n = i + 1;
           const cls = n < current || (done && n === current) ? ' progress__seg--done' : n === current ? ' progress__seg--now' : '';
           return <span key={n} className={`progress__seg${cls}`} />;
         })}
-      </div>
+      </div>}
     </div>
   );
 }

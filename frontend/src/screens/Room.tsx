@@ -1,3 +1,4 @@
+import { QuestionCount } from '../components/QuestionCount';
 import { QuizPicker } from '../components/QuizPicker';
 import { Dropdown } from '../components/Dropdown';
 import { RoomInvite } from '../components/RoomInvite';
@@ -98,7 +99,10 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
               <h1 className="hero__title" tabIndex={-1} ref={heading}>{closed ? 'Room closed' : solo ? 'Solo quiz' : host ? 'Your room' : `${room.creatorName}’s room`}</h1>
               {closed ? <a href={href.browse('library')}>Browse quizzes</a> : <>
                 {host && !locked ? <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
-                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
+                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos, 0)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
+                {host && !locked && !solo && room.quiz.id && <QuestionCount
+                  value={[10, 40, 80, 120].includes(room.quiz.questionCount) ? room.quiz.questionCount : 0}
+                  onChange={count => game.saveSettings(room.quiz.id, room.visibility, demos, count)} disabled={game.busy} />}
                 {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · {room.sessionMinutes ? room.sessionMinutes + ' minutes total' : '30 seconds each'}</p>}
                 {(host || room.quiz.id) && <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>
                   Start quiz<Icon name="arrowRight" />

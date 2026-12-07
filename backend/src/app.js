@@ -5,12 +5,13 @@ import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { createDatabase } from './database.js';
 import { createStore } from './store.js';
-import { createContent } from './content.js';
+import { createContent, questionCounts } from './content.js';
 
 function object(properties, required = Object.keys(properties)) {
   return { type: 'object', required, additionalProperties: false, properties };
 }
 
+const questionCount = { type: 'integer', enum: questionCounts };
 const name = { type: 'string', maxLength: 32, pattern: '\\S' };
 const identifier = { type: 'string', pattern: '^[a-z0-9-]{1,64}$' };
 const params = object({ code: { type: 'string', pattern: '^[A-HJ-NP-Za-hj-np-z2-9]{6}$' } });
@@ -83,11 +84,17 @@ export function buildApp({
     accountRoutes(api, database, bearer, admissionLimit, store);
     api.get('/practice', () => content.practiceOptions());
     api.post('/practice', { schema: { body: object({
-      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 },
-    }) }, config: admissionLimit }, async (request, reply) => reply.code(201).send(await store.createRoom(undefined, {
-      mode: 'solo', visibility: 'private', durationHours: 24,
-      profileToken: request.body.profileToken, sessionMinutes: request.body.minutes,
-    })));
+      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 }, questionCount,
+    }, ['profileToken']), attachValidation: true }, config: admissionLimit }, async (request, reply) => {
+      const { minutes, questionCount, profileToken } = request.body ?? {};
+      if (request.validationError || (minutes === undefined) === (questionCount === undefined)) {
+        return reply.code(400).send({ message: 'Choose a question count or session duration.' });
+      }
+      return reply.code(201).send(await store.createRoom(undefined, {
+        mode: 'solo', visibility: 'private', durationHours: 24,
+        profileToken, sessionMinutes: minutes, questionCount,
+      }));
+    });
     api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
       question: await content.warmup(request.query.after),
     }));
@@ -159,7 +166,7 @@ export function buildApp({
           demoPlayers: { type: 'boolean' },
           ...playerBody,
         }, ['quizId', 'mode', 'name']), object({
-          quizId: identifier, mode: { const: 'solo' }, profileToken: playerBody.profileToken, visibility, demoPlayers: { type: 'boolean' },
+          quizId: identifier, questionCount, mode: { const: 'solo' }, profileToken: playerBody.profileToken, visibility, demoPlayers: { type: 'boolean' },
           durationHours: { type: 'integer', enum: [1, 24, 72, 168] },
         }, ['profileToken', 'durationHours', 'visibility'])] },
       },
@@ -191,7 +198,7 @@ export function buildApp({
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });
-      room.patch('/', { schema: { params, body: object({ visibility, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
+      room.patch('/', { schema: { params, body: object({ visibility, questionCount, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
         store.manage(request.roomCode, request.playerToken, 'visibility', request.body));
       room.post('/close', { schema: { params } }, request =>
         store.manage(request.roomCode, request.playerToken, 'close'));

@@ -578,5 +578,7 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 }
 
 .practice-form { display: grid; gap: 14px; justify-items: start; }
-.practice-form input, .practice-form select { width: auto; min-height: 44px; padding: 8px 12px; border: 1px solid #abb1bc; border-radius: 8px; background: white; color: #171923; font: inherit; }
-.practice-form input { width: 7em; }
+.question-count { display: grid; gap: 6px; justify-items: start; font-weight: 600; }
+.question-count select { min-height: 44px; min-width: 120px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--paper, white); color: inherit; font: inherit; }
+
+.progress__continuous { flex: 1; min-width: 0; height: 8px; accent-color: var(--primary); }

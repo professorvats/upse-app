@@ -58,7 +58,7 @@ export interface PublicRoom {
 export interface Joined { token: string; room: Room }
 
 export interface HistoryEntry { code: string; quiz: QuizSummary; score: number; finishedAt: number }
-export interface RoomSettings { quizId: string; visibility: Visibility; durationHours?: DurationHours; demoPlayers: boolean }
+export interface RoomSettings { questionCount?: number; quizId: string; visibility: Visibility; durationHours?: DurationHours; demoPlayers: boolean }
 
 export interface RoomsClient {
   history(profile: ProfileSession): Promise<HistoryEntry[]>;
@@ -66,7 +66,7 @@ export interface RoomsClient {
   kind: 'api' | 'mock';
   createdRooms(profile: ProfileSession, subjectId?: string): Promise<PublicRoom[]>;
   publicRooms(filter?: { quizId?: string; subjectId?: string; limit?: number; offset?: number; feed?: 'home' }): Promise<PublicRoom[]>;
-  create(quizId: string, profile: ProfileSession, durationHours: DurationHours, visibility: Visibility, demoPlayers?: boolean, mode?: 'solo'): Promise<Joined>;
+  create(quizId: string, profile: ProfileSession, durationHours: DurationHours, visibility: Visibility, demoPlayers?: boolean, mode?: 'solo', questionCount?: number): Promise<Joined>;
   join(code: string, profile: ProfileSession): Promise<Joined>;
   get(code: string, token: string): Promise<Room>;
   setVisibility(code: string, token: string, visibility: Visibility): Promise<Room>;
@@ -95,8 +95,8 @@ const apiRooms: RoomsClient = {
     if (feed) q.set('feed', feed);
     return request<{ rooms: PublicRoom[] }>(`/rooms/public?${q}`, { token: loadProfile()?.token }).then(r => r.rooms);
   },
-  create: (quizId, profile, durationHours, visibility, demoPlayers = false, mode) =>
-    request<Joined>('/rooms', { method: 'POST', body: { quizId: quizId || undefined, profileToken: profile.token, durationHours, visibility, demoPlayers, mode } }),
+  create: (quizId, profile, durationHours, visibility, demoPlayers = false, mode, questionCount) =>
+    request<Joined>('/rooms', { method: 'POST', body: { quizId: quizId || undefined, profileToken: profile.token, durationHours, visibility, demoPlayers, mode, questionCount } }),
   join: (code, profile) => request<Joined>(`/rooms/${enc(code)}/join`, { method: 'POST', body: { profileToken: profile.token } }),
   get: (code, token) => request<Room>(`/rooms/${enc(code)}`, { token }),
   setVisibility: (code, token, visibility) => request<Room>(`/rooms/${enc(code)}`, { method: 'PATCH', token, body: { visibility } }),

@@ -53,3 +53,30 @@ export const schoolQuizzes = sets.map(([title, rows], index) => {
     })),
   };
 });
+
+// Parameterised practice gives each grade additional exercises with worked answers.
+const practiceByGrade = [
+  n => [`What is 1/${n} + 2/${n}?`, [`3/${n}`, `3/${2*n}`, `2/${n}`, `1/${n}`],
+    'The denominators match, so add the numerators and keep the denominator.'],
+  n => [`What is (−${n}) × (−3) + ${n}?`, [4*n, -2*n, 3*n, 2*n],
+    `The product is ${3*n}. Adding ${n} gives ${4*n}.`],
+  n => [`If 5x − 3 = ${5*n - 3}, what is x?`, [n, n+3, n-1, 5*n],
+    `Add 3 to both sides and divide ${5*n} by 5.`],
+  n => [`What is the distance between (${n}, 2) and (−${n}, 2)?`, [2*n, n, n-1, 2*n+2],
+    `The points have the same y-coordinate. Their horizontal separation is ${n} − (−${n}) = ${2*n}.`],
+  n => [`An arithmetic progression starts at ${n} and has a common difference of 4. What is its sixth term?`,
+    [n+20, n+16, n+24, 6*n], `The sixth term is five steps after the first, so add 20 to ${n}.`],
+  n => [`Set A has ${n} elements and set B has ${n+3} elements. Exactly two belong to both. How many are in A ∪ B?`,
+    [2*n+1, 2*n+3, 2*n+5, 2], `Add the two sizes and subtract the two elements counted twice.`],
+  n => [`For f(x) = ${n}x² + 3, what is f′(2)?`, [4*n, 2*n, 4*n+3, n],
+    `The derivative is ${2*n}x. At x = 2 its value is ${4*n}.`],
+];
+
+export const mathsPractice = practiceByGrade.flatMap((makeQuestion, grade) =>
+  Array.from({ length: 14 }, (_, i) => {
+    const topicId = `class-${grade + 6}`;
+    const [prompt, [correct, ...options], explanation] = makeQuestion(i + 7);
+    const answer = (i + grade) % 4;
+    options.splice(answer, 0, correct);
+    return { id: `practice-${topicId}-${i + 1}`, topicId, prompt, options: options.map(String), answer, explanation };
+  }));

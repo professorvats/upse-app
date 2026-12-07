@@ -39,12 +39,12 @@ export function useRoomActions() {
       const profile = await requireProfile();
       return (await rooms()).join(code, profile);
     }),
-    startSolo: (quizId: string, minutes?: number) => go('solo', async () => {
+    startSolo: (quizId: string, questionCount = 0) => go('solo', async () => {
       const profile = await guestProfile();
       const client = await rooms();
-      const joined = minutes
-        ? await request<Joined>('/practice', { method: 'POST', body: { minutes, profileToken: profile.token } })
-        : await client.create(quizId, profile, 24, 'private', false, 'solo');
+      const joined = !quizId
+        ? await request<Joined>('/practice', { method: 'POST', body: { questionCount, profileToken: profile.token } })
+        : await client.create(quizId, profile, 24, 'private', false, 'solo', questionCount);
       try {
         const room = await client.start(joined.room.code, joined.token);
         return { ...joined, room };
@@ -53,9 +53,9 @@ export function useRoomActions() {
       }
       return joined;
     }),
-    create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean, onCreated?: (joined: Joined) => void) => go('create', async () => {
+    create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean, onCreated?: (joined: Joined) => void, questionCount = 0) => go('create', async () => {
       const profile = await requireProfile();
-      return (await rooms()).create(quizId, profile, hours, visibility, demos);
+      return (await rooms()).create(quizId, profile, hours, visibility, demos, undefined, questionCount);
     }, onCreated),
     startCreated: ({ room, token }: Joined) => go('start', async () => ({
       token, room: await (await rooms()).start(room.code, token),

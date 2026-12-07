@@ -1,7 +1,7 @@
 import { profileLookup } from './accounts.js';
 import { createHmac, randomUUID } from 'node:crypto';
 import { quizSummary } from './catalog.js';
-import { loadQuiz } from './content.js';
+import { loadQuiz, timedQuiz } from './content.js';
 import { publicQuestion } from './quizzes.js';
 import { practiceNames, practiceId } from './demo-leaderboard.js';
 import { demoPlayers, practiceScore } from './multiplayer.js';
@@ -136,11 +136,14 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
     } else {
       if (!open) fail(409, 'This room is closed.');
       if (room.mode === 'solo' && (body.visibility === 'public' || body.demoPlayers)) fail(400, 'Solo quizzes are private.');
-      if (body.quizId !== undefined && body.quizId !== JSON.parse(room.quiz).id) {
+      const currentQuiz = JSON.parse(room.quiz);
+      const quizId = body.quizId ?? currentQuiz.id;
+      if (quizId !== currentQuiz.id || (quizId && body.questionCount !== undefined)) {
         const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
           WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, room.code);
         if (started) fail(409, 'A player has started. Keep this quiz or create another room.');
-        const quiz = body.quizId === '' ? unselectedQuiz : await loadQuiz(db, body.quizId);
+        const quiz = !quizId ? unselectedQuiz : body.questionCount === undefined ? await loadQuiz(db, quizId)
+          : await timedQuiz(db, { quizId, count: body.questionCount });
         if (!quiz) fail(404, 'Quiz not found.');
         room.quiz = JSON.stringify(quiz);
         await db.run('UPDATE rooms SET quiz=? WHERE code=?', room.quiz, room.code);

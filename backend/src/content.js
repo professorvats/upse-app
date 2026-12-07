@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto';
+import { mathsPractice } from './school-maths.js';
 import { practiceQuestions } from './practice-bank.js';
 import { fingerprint } from './wording.js';
 import { quizzes as starterQuizzes } from './quizzes.js';
@@ -53,7 +55,7 @@ export async function seedStarter(db, now = Date.now) {
       'starter-pack', 'curated', question.id, 'approved', time, time,
     ];
   })));
-  await insertRows(db, 'questions', questionColumns, practiceQuestions.map(q => {
+  await insertRows(db, 'questions', questionColumns, [...practiceQuestions, ...mathsPractice].map(q => {
     const { wordingHash, answerHash } = fingerprint(q);
     return [q.id, wordingHash, answerHash, '', q.prompt, JSON.stringify(q.options), q.answer, q.explanation,
       subjectId.get(q.topicId), q.topicId, '[]', 'starter-pack', 'curated', q.id, 'approved', time, time];
@@ -91,16 +93,33 @@ export async function loadQuiz(db, id) {
 const gsPool = "FROM questions WHERE status='approved' AND subject_id NOT IN ('school-maths','csat')";
 export const practicePaceSeconds = 72;
 
-export async function timedQuiz(db, minutes) {
-  const count = Math.floor(minutes * 60 / practicePaceSeconds);
-  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${gsPool}
-    ORDER BY RANDOM() LIMIT ?`, count);
-  if (rows.length !== count) {
-    throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a shorter session.`), { statusCode: 409 });
+export const questionCounts = [0, 10, 40, 80, 120];
+
+export async function timedQuiz(db, { minutes, count, quizId }) {
+  const quiz = quizId ? await loadQuiz(db, quizId) : null;
+  if (quizId && !quiz) return null;
+  const pool = quiz?.subjectId === 'school-maths'
+    ? "FROM questions WHERE status='approved' AND subject_id='school-maths'"
+    : gsPool;
+  let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
+  if (questionCount === 0) {
+    const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`);
+    const choices = questionCounts.filter(size => size > 0 && size <= Number(available));
+    if (choices.length) questionCount = choices[randomInt(choices.length)];
+    else questionCount = 10;
+  }
+  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${pool}
+    ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM() LIMIT ?`,
+  quiz?.topicId ?? '', quiz?.subjectId ?? '', questionCount);
+  if (rows.length !== questionCount) {
+    throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a smaller set.`), { statusCode: 409 });
   }
   return {
-    id: `gs-practice-${minutes}`, title: `General Studies · ${minutes} min`, subject: 'General Studies',
-    sessionMinutes: minutes,
+    ...quiz,
+    id: quiz?.id ?? (minutes ? `gs-practice-${minutes}` : `gs-mixed-${questionCount}`),
+    title: quiz?.title ?? 'General Studies practice',
+    subject: quiz?.subject ?? 'General Studies',
+    sessionMinutes: minutes ?? questionCount * practicePaceSeconds / 60,
     questions: rows.map(q => ({ id: q.id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
       correctOptionId: String(q.answer + 1), explanation: q.explanation })),
   };

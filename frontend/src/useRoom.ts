@@ -83,8 +83,8 @@ export function useRoom(code: string, token: string) {
     start: () => run(c => c.start(code, token)),
     answer: (questionId: string, optionId: string) => run(c => c.answer(code, token, questionId, optionId)),
     advance,
-    saveSettings: (quizId: string, visibility: Visibility, demoPlayers: boolean) =>
-      run(c => c.saveSettings(code, token, { quizId, visibility, demoPlayers })),
+    saveSettings: (quizId: string, visibility: Visibility, demoPlayers: boolean, questionCount?: number) =>
+      run(c => c.saveSettings(code, token, { quizId, visibility, demoPlayers, questionCount })),
     setVisibility: (v: Visibility) => run(c => c.setVisibility(code, token, v)),
     close: () => run(c => c.close(code, token)),
   };

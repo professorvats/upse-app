@@ -1,3 +1,4 @@
+import { QuestionCount } from './QuestionCount';
 import { useState } from 'react';
 import { type Joined, type Visibility } from '../rooms';
 import { Icon } from './Icon';
@@ -16,18 +17,19 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
   initialMode?: 'solo' | 'friends';
   onCreated?: (joined: Joined) => void;
 }) {
+  const [count, setCount] = useState(0);
   const [mode, setMode] = useState(initialMode);
   const [visibility, setVisibility] = useState<Visibility>('private');
 
   return (
     <form aria-label={`Play ${quiz.title}`} className={inline ? 'inline-quiz-form' : 'card room-create-card'} onSubmit={event => {
       event.preventDefault();
-      if (mode === 'solo') void actions.startSolo(quiz.id);
-      else void actions.create(quiz.id, 24, visibility, false, onCreated);
+      if (mode === 'solo') void actions.startSolo(quiz.id, count);
+      else void actions.create(quiz.id, 24, visibility, false, onCreated, count);
     }}>
       {!inline && <div className="quiz-setup-title">
         <h1 className="card__title">{quiz.title}</h1>
-        <p className="small">{quiz.subject} · {quiz.questionCount} questions</p>
+        <p className="small">{quiz.subject}</p>
       </div>}
       <fieldset className="fieldset" disabled={actions.busy !== null}>
         <legend className="field">Play mode</legend>
@@ -38,6 +40,10 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
             onChange={() => setMode('friends')} />With friends</label>
         </div>
       </fieldset>
+      <QuestionCount value={count} onChange={setCount} disabled={actions.busy !== null} />
+      <p className="small">{quiz.subjectId === 'school-maths'
+        ? 'Starts with the selected class and adds maths questions from other classes as needed.'
+        : 'Starts with the selected topic and adds General Studies questions as needed.'}</p>
       {mode === 'friends' && <>
         <fieldset className="fieldset" disabled={actions.busy !== null}>
           <legend className="field">Who can join</legend>

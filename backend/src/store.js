@@ -297,7 +297,8 @@ export function createStore(database, now) {
     createRoom(quizId, player) {
       return database.transaction('write', async db => {
         // A self-paced room can open before its quiz is chosen.
-        const quiz = player.sessionMinutes ? await timedQuiz(db, player.sessionMinutes)
+        const quiz = player.sessionMinutes || (player.questionCount !== undefined && (quizId || player.mode === 'solo'))
+          ? await timedQuiz(db, { minutes: player.sessionMinutes, count: player.questionCount, quizId })
           : player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
         if (!quiz) fail(404, 'Quiz not found.');
         if (player.mode === 'solo' && (player.visibility === 'public' || player.demoPlayers)) {

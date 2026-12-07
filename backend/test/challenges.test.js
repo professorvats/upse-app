@@ -31,9 +31,9 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     const profile = name => call('POST', '/profiles', { body: { name }, status: 201 });
     const [a, b, c] = await Promise.all(['Ananya', 'Meera', 'Kabir'].map(profile));
     const options = await call('GET', '/practice');
-    assert.deepEqual(options, { available: 100, paceSeconds: 72 });
+    assert.deepEqual(options, { available: 120, paceSeconds: 72 });
     const practice = minutes => call('POST', '/practice', { body: { minutes, profileToken: a.token }, status: 201 });
-    await call('POST', '/practice', { body: { minutes: 123, profileToken: a.token }, status: 409 });
+    await call('POST', '/practice', { body: { minutes: 146, profileToken: a.token }, status: 409 });
     const timed = await practice(60);
     assert.equal(timed.room.quiz.questionCount, 50);
     const practicePath = '/rooms/' + timed.room.code;
@@ -51,6 +51,23 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal(ended.result.answeredCount, 1);
     assert.equal(new Set(ended.review.map(q => q.id)).size, 50);
     assert.equal((await practice(120)).room.quiz.questionCount, 100);
+    for (const questionCount of [0, 10, 40, 80, 120]) {
+      const { room } = await call('POST', '/practice', { body: { questionCount, profileToken: a.token }, status: 201 });
+      if (questionCount) assert.equal(room.quiz.questionCount, questionCount);
+      else assert.ok([10, 40, 80, 120].includes(room.quiz.questionCount));
+    }
+    await call('POST', '/practice', { body: { questionCount: 15, profileToken: a.token }, status: 400 });
+    const longRoom = await call('POST', '/rooms', { status: 201, body: { quizId: 'class-6-maths',
+      profileToken: a.token, visibility: 'private', durationHours: 24, questionCount: 120 } });
+    const longPath = '/rooms/' + longRoom.room.code;
+    const longGuest = await call('POST', longPath + '/join', { status: 201, body: { profileToken: b.token } });
+    assert.equal(longGuest.room.quiz.questionCount, 120);
+    const [hostStart, guestStart] = await Promise.all([longRoom, longGuest].map(({ token }) =>
+      call('POST', longPath + '/start', { token })));
+    assert.equal(hostStart.question.id, guestStart.question.id);
+    assert.equal(hostStart.deadlineAt, time + 120 * 72000);
+    await call('PATCH', longPath, { token: longRoom.token, body: { visibility: 'private', questionCount: 10 }, status: 409 });
+    await call('POST', longPath + '/close', { token: longRoom.token });
     const solo = await call('POST', '/rooms', { status: 201, body: { mode: 'solo', quizId: 'indian-polity',
       profileToken: a.token, visibility: 'private', durationHours: 24 } });
     assert.equal(solo.room.mode, 'solo');
