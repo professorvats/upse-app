@@ -11,7 +11,7 @@ export function SoloQuiz() {
   const actions = useRoomActions();
   const [selected, setSelected] = useState<QuizSummary>();
   const [mixed, setMixed] = useState(true);
-  const [count, setCount] = useState(-1);
+  const [count, setCount] = useState(0);
   const busy = actions.busy !== null;
 
   return (

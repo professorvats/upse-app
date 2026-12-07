@@ -12,14 +12,12 @@ import { Leaderboard } from '../components/Leaderboard';
 import { OpenRoomList, useRoomActions } from '../components/OpenRooms';
 import { LandingHero } from './LandingHero';
 import { MoreResults, useInfiniteList } from '../components/InfiniteList';
-import { useProfile } from '../profile';
 import { useSubjects } from '../useSubjects';
 
 const History = lazy(() => import('./History').then(module => ({ default: module.History })));
 
 export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearchParams }) {
   const actions = useRoomActions();
-  const { profile } = useProfile();
   const recent = activeRoomCode();
   const landing = tab === 'home';
   const results = tab === 'results' || (landing && query.get('view') === 'history');
@@ -69,7 +67,7 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
               <QuizChooser key={playQuery.toString()} query={playQuery} tab={tab as QuizTab}
                 mode={mode} createdRooms={createdRooms} onCreated={addRoom} />
             </div> : <div className="home-bento">
-              <RoomsHub key={`${profile?.profile.id ?? ''}:${roomRevision}`}
+              <RoomsHub key={roomRevision}
                 onCreate={() => showChooser('friends')} />
               {landing ? <Leaderboard periodToggle /> :
                 <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} />}
@@ -161,7 +159,7 @@ function QuizChooser({ query, tab, mode, createdRooms, onCreated }: {
                 </span>
                 <span className="library-quiz__text">
                   <strong>{quiz.title}</strong>
-                  <span className="small">{quiz.subject} · {quiz.questionCount} questions</span>
+                  <span className="small">{quiz.subject}</span>
                 </span>
                 <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={19} />
               </button>
@@ -252,7 +250,7 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
   }, []);
 
   const active = feed.items && [...new Map(feed.items.map(room => [room.code, room])).values()]
-    .filter(room => room.closesAt > time);
+    .filter(room => room.closesAt > time && !actions.unavailable.includes(room.code));
 
   return (
     <section className="card rooms-browser home-tile" aria-labelledby="rooms-heading">

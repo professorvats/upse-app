@@ -122,7 +122,8 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
   let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
   if (questionCount === 0) {
     const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`, ...scope);
-    const max = Math.max(10, Math.min(120, Number(available)));
+    const max = Math.min(120, Number(available));
+    if (max < 10) throw Object.assign(new Error('Fewer than 10 questions are available. Choose the published set or a different quiz.'), { statusCode: 409 });
     questionCount = previousRandomCount ?? randomInt(10, max + 1);
   }
   const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation, subject_id, topic_id,

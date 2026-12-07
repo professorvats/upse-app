@@ -1,5 +1,5 @@
-import { request } from '../api';
-import { useCallback, useEffect, useState } from 'react';
+import { ApiError, request } from '../api';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { rooms, type DurationHours, type Joined, type PublicRoom, type Visibility } from '../rooms';
 import { useProfile } from '../profile';
 import { href, navigate } from '../router';
@@ -13,28 +13,38 @@ export function useRoomActions() {
   const { guestProfile } = useProfile();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const latest = useRef(0);
 
   const go = useCallback(async (key: string, act: () => Promise<Joined>, onSuccess?: (joined: Joined) => void) => {
+    const id = ++latest.current;
     setError(null);
     setBusy(key);
     try {
       const joined = await act();
+      if (id !== latest.current) return;
       const { token, room } = joined;
       saveToken(room.code, token);
       rememberRoom(room.code, room.you.attempt === 'playing' || (room.status === 'open' && room.you.attempt === 'notStarted'));
       if (onSuccess) onSuccess(joined);
       else navigate(href.room(room.code));
     } catch (err) {
+      if (id !== latest.current) return;
+      if (err instanceof ApiError && [403, 404, 409].includes(err.status) && /^[A-Z2-9]{6}$/.test(key)) {
+        setUnavailable(current => [...current, key]);
+        setError(err.status === 409 ? err.message : 'That room is no longer available. Choose another room or check the code.');
+        return;
+      }
       if (!(err instanceof Error && err.message === 'cancelled')) {
         setError(err instanceof Error ? err.message : 'Something went wrong.');
       }
     } finally {
-      setBusy(null);
+      if (id === latest.current) setBusy(null);
     }
   }, []);
 
   return {
-    busy, error, clearError: () => setError(null),
+    busy, error, unavailable, clearError: () => setError(null),
     join: (code: string) => go(code, async () => {
       const profile = await guestProfile();
       return (await rooms()).join(code, profile);
@@ -122,7 +132,7 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
             <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
             <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)} · {r.quiz.questionCount} questions</div>
           </div>
-          <button className="btn btn--primary room-join" disabled={busy !== null} onClick={() => onJoin(r.code)}
+          <button className="btn btn--primary room-join" disabled={busy === r.code} onClick={() => onJoin(r.code)}
             aria-label={`Join ${r.quiz.title}, room ${r.code}`}>
             {busy === r.code ? 'Joining…' : 'Join'}
           </button>

@@ -17,7 +17,7 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
   initialMode?: 'solo' | 'friends';
   onCreated?: (joined: Joined) => void;
 }) {
-  const [count, setCount] = useState(-1);
+  const [count, setCount] = useState(0);
   const [mode, setMode] = useState(initialMode);
   const [visibility, setVisibility] = useState<Visibility>('private');
 
@@ -29,7 +29,7 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
     }}>
       {!inline && <div className="quiz-setup-title">
         <h1 className="card__title">{quiz.title}</h1>
-        <p className="small">{quiz.subject} · {quiz.questionCount} questions</p>
+        <p className="small">{quiz.subject}</p>
       </div>}
       <fieldset className="fieldset" disabled={actions.busy !== null}>
         <legend className="field">Play mode</legend>

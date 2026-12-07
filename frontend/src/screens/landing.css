@@ -138,7 +138,6 @@
   box-shadow: 0 3px 8px #30204612;
   touch-action: pan-y pinch-zoom;
 }
-.warmup-number {color: #604778; font-variant-numeric: tabular-nums}
 .warmup-controls {display: flex; justify-content: space-between; gap: 8px; margin-top: 8px}
 .warmup-controls .btn {min-height: 44px}
 @media (prefers-reduced-motion: no-preference) {
@@ -232,16 +231,16 @@
 .landing-hero {--landing-blue:#e8dbff;--landing-muted:#e4dbef;--landing-paper:#fcfaff}
 .landing-intro {background:radial-gradient(ellipse at top right,#513987 0,transparent 65%),var(--landing-bg)}
 
-/* The workspace keeps navigation in place while its content scrolls. */
+/* The page scrolls as one surface. Cards expand to fit their content. */
 .workspace {
   display: grid;
   grid-template-columns: clamp(192px, 17vw, 240px) minmax(0, 1fr);
-  height: 100dvh;
+  min-height: 100dvh;
   background: #f6f5f9;
 }
-.workspace { grid-template-rows: auto minmax(0, 1fr); }
+.workspace { grid-template-rows: auto 1fr; }
 .workspace > .appbar { grid-column: 1 / -1; padding: 10px 24px; background: #fbfafc; border-bottom: 1px solid #dedce5; }
-.workspace-nav { display: grid; align-content: start; gap: 4px; padding: 20px 12px; background: #fbfafc; border-inline-end: 1px solid #dedce5; overflow: auto; }
+.workspace-nav { display: grid; align-content: start; gap: 4px; padding: 20px 12px; background: #fbfafc; border-inline-end: 1px solid #dedce5; }
 .workspace-nav a {
   display: flex; align-items: center; gap: 12px;
   min-height: 44px; padding: 8px 14px; border-radius: 9px;
@@ -249,8 +248,8 @@
 }
 .workspace-nav a:hover { background: #f0edf5; color: #312738; }
 .workspace-nav a[aria-current="page"] { background: #eae2f8; color: #432574; font-weight: 700; }
-.workspace-pane { overflow: auto; min-width: 0; scrollbar-width: thin; scrollbar-color: #bcb6c8 transparent; }
-.workspace-content { max-width: 1320px; margin-inline: auto; padding: clamp(20px, 3vw, 44px); display: grid; gap: 20px; }
+.workspace-pane { min-width: 0; }
+.workspace-content { min-width: 0; padding: clamp(20px, 3vw, 44px); display: grid; gap: 20px; }
 .workspace-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .workspace-heading h1, .workspace .display { font-size: 30px; line-height: 1.2; letter-spacing: -.04em; font-weight: 650; }
 .workspace .home-tile { border: 1px solid #e2dfe8; }

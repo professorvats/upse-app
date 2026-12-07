@@ -153,7 +153,6 @@ function Warmup() {
       <div className="warmup-top">
         <h2 id="warmup-title">{question ? <SubjectIcon {...question} /> : <Icon name="bulb" size={18} />}Quick warm-up</h2>
         <SoundToggle sound={sound} />
-        {question && <span className="warmup-number">Card {index + 1}</span>}
       </div>
       <div className="warmup-body" role="region" aria-label="Warm-up question">
         {question ? <>
@@ -182,7 +181,7 @@ function Warmup() {
         </> : <p className="warmup-question">{loading ? 'Loading a question…' : error ? 'Question unavailable' : 'No warm-up questions are available yet.'}</p>}
       </div>
       <div className="warmup-feedback" role="status">
-        {error || (loading && question ? 'Loading card…' : checking ? 'Checking your answer…'
+        {error || (loading && question ? 'Loading question…' : checking ? 'Checking your answer…'
           : answer?.correct ? `Correct! ${answer.explanation}` : seconds === 0 ? 'Time’s up. Restart the timer or try the next card.' : answer ? 'Try another answer.'
           : question ? 'Pick an answer to reveal the explanation.' : '')}
       </div>
@@ -191,7 +190,7 @@ function Warmup() {
           <Icon name="arrowLeft" /> Previous
         </button>
         <button type="button" className="btn btn--primary" disabled={loading || checking} onClick={() => void move(1)}>
-          {question ? 'Next card' : 'Try again'} <Icon name="arrowRight" />
+          {question ? 'Next' : 'Try again'} <Icon name="arrowRight" />
         </button>
       </nav>
       </article>

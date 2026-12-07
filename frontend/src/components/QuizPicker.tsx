@@ -53,7 +53,7 @@ export function QuizPicker({ selected, disabled, onChange, onSubjectChange }: {
       <label htmlFor="room-quiz">Quiz</label>
       <Dropdown id="room-quiz" label="Quiz" value={current?.id ?? ''} placeholder="Choose a quiz"
         disabled={disabled || !data}
-        options={options.map(quiz => ({ value: quiz.id, label: `${quiz.title} · ${quiz.questionCount} questions`, group: quiz.subject }))}
+        options={options.map(quiz => ({ value: quiz.id, label: quiz.title, group: quiz.subject }))}
         onChange={id => {
           const quiz = options.find(item => item.id === id);
           if (quiz) onChange(quiz);
