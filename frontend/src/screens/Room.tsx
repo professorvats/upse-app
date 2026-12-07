@@ -101,9 +101,9 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
                 {host && !locked ? <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
                   onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos, 0)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
                 {host && !locked && !solo && room.quiz.id && <QuestionCount
-                  value={[10, 40, 80, 120].includes(room.quiz.questionCount) ? room.quiz.questionCount : 0}
+                  value={!room.randomCount && [10, 40, 80, 120].includes(room.quiz.questionCount) ? room.quiz.questionCount : 0}
                   onChange={count => game.saveSettings(room.quiz.id, room.visibility, demos, count)} disabled={game.busy} />}
-                {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · {room.sessionMinutes ? room.sessionMinutes + ' minutes total' : '30 seconds each'}</p>}
+                {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · {room.sessionMinutes ? Math.floor(room.sessionMinutes) + 'm ' + Math.round((room.sessionMinutes % 1) * 60) + 's total' : '30 seconds each'}</p>}
                 {(host || room.quiz.id) && <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>
                   Start quiz<Icon name="arrowRight" />
                 </button></div>}

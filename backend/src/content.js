@@ -95,7 +95,7 @@ export const practicePaceSeconds = 72;
 
 export const questionCounts = [0, 10, 40, 80, 120];
 
-export async function timedQuiz(db, { minutes, count, quizId }) {
+export async function timedQuiz(db, { minutes, count, quizId, previousRandomCount }) {
   const quiz = quizId ? await loadQuiz(db, quizId) : null;
   if (quizId && !quiz) return null;
   const pool = quiz?.subjectId === 'school-maths'
@@ -104,9 +104,8 @@ export async function timedQuiz(db, { minutes, count, quizId }) {
   let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
   if (questionCount === 0) {
     const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`);
-    const choices = questionCounts.filter(size => size > 0 && size <= Number(available));
-    if (choices.length) questionCount = choices[randomInt(choices.length)];
-    else questionCount = 10;
+    const max = Math.max(10, Math.min(120, Number(available)));
+    questionCount = previousRandomCount ?? randomInt(10, max + 1);
   }
   const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${pool}
     ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM() LIMIT ?`,
@@ -119,6 +118,7 @@ export async function timedQuiz(db, { minutes, count, quizId }) {
     id: quiz?.id ?? (minutes ? `gs-practice-${minutes}` : `gs-mixed-${questionCount}`),
     title: quiz?.title ?? 'General Studies practice',
     subject: quiz?.subject ?? 'General Studies',
+    randomCount: count === 0,
     sessionMinutes: minutes ?? questionCount * practicePaceSeconds / 60,
     questions: rows.map(q => ({ id: q.id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
       correctOptionId: String(q.answer + 1), explanation: q.explanation })),

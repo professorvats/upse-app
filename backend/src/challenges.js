@@ -89,7 +89,7 @@ export async function challengeState(db, room, player, time) {
     }
   }
   return {
-    code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
+    code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, randomCount: quiz.randomCount, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
     durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,
     status: open ? 'open' : 'closed', closesAt: Number(settings.closes_at),
     serverTime: time, creatorName: rows.find(r => r.is_host).name,
@@ -138,12 +138,17 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
       if (room.mode === 'solo' && (body.visibility === 'public' || body.demoPlayers)) fail(400, 'Solo quizzes are private.');
       const currentQuiz = JSON.parse(room.quiz);
       const quizId = body.quizId ?? currentQuiz.id;
-      if (quizId !== currentQuiz.id || (quizId && body.questionCount !== undefined)) {
+      const countChanged = body.questionCount !== undefined && (body.questionCount === 0
+        ? !currentQuiz.randomCount : currentQuiz.randomCount || body.questionCount !== currentQuiz.questions.length);
+      if (quizId !== currentQuiz.id || (quizId && countChanged)) {
         const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
           WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, room.code);
         if (started) fail(409, 'A player has started. Keep this quiz or create another room.');
         const quiz = !quizId ? unselectedQuiz : body.questionCount === undefined ? await loadQuiz(db, quizId)
-          : await timedQuiz(db, { quizId, count: body.questionCount });
+          : await timedQuiz(db, {
+            quizId, count: body.questionCount,
+            previousRandomCount: currentQuiz.randomCount ? currentQuiz.questions.length : undefined,
+          });
         if (!quiz) fail(404, 'Quiz not found.');
         room.quiz = JSON.stringify(quiz);
         await db.run('UPDATE rooms SET quiz=? WHERE code=?', room.quiz, room.code);
@@ -166,7 +171,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
   if (action === 'start') {
     if (stage(a) !== 'notStarted') return;
     if (!open) fail(409, 'This room is closed.');
-    await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + (quiz.sessionMinutes ? quiz.sessionMinutes * 60000 : duration), player.id);
+    await db.run('UPDATE attempts SET deadline_at=? WHERE player_id=?', time + (quiz.sessionMinutes ? Math.round(quiz.sessionMinutes * 60000) : duration), player.id);
     if (room.mode === 'multiplayer') {
       await db.run(`UPDATE practice_invites SET starts_at=CASE WHEN joins_at>? THEN joins_at ELSE ? END
         WHERE code=? AND starts_at IS NULL`, time, time, room.code);
@@ -207,7 +212,7 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
     await db.run('UPDATE attempts SET round_index=round_index+1, deadline_at=?, total_ms=total_ms+? WHERE player_id=?',
       session ? Number(a.deadline_at) : time + duration, elapsed, player.id);
   } else {
-    if (session) elapsed = quiz.sessionMinutes * 60000 - Math.max(0, Number(a.deadline_at) - time);
+    if (session) elapsed = Math.round(quiz.sessionMinutes * 60000) - Math.max(0, Number(a.deadline_at) - time);
     await db.run('UPDATE attempts SET finished_at=?, deadline_at=NULL, total_ms=total_ms+? WHERE player_id=?', session && expired ? Number(a.deadline_at) : time, elapsed, player.id);
     await db.run(`INSERT INTO quiz_bests (profile_id, quiz_id, points)
       SELECT profile_id, ?, (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id)

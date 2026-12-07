@@ -54,18 +54,22 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     for (const questionCount of [0, 10, 40, 80, 120]) {
       const { room } = await call('POST', '/practice', { body: { questionCount, profileToken: a.token }, status: 201 });
       if (questionCount) assert.equal(room.quiz.questionCount, questionCount);
-      else assert.ok([10, 40, 80, 120].includes(room.quiz.questionCount));
+      else assert.ok(room.quiz.questionCount >= 10 && room.quiz.questionCount <= 120);
     }
     await call('POST', '/practice', { body: { questionCount: 15, profileToken: a.token }, status: 400 });
     const longRoom = await call('POST', '/rooms', { status: 201, body: { quizId: 'class-6-maths',
-      profileToken: a.token, visibility: 'private', durationHours: 24, questionCount: 120 } });
+      profileToken: a.token, visibility: 'private', durationHours: 24, questionCount: 0 } });
     const longPath = '/rooms/' + longRoom.room.code;
     const longGuest = await call('POST', longPath + '/join', { status: 201, body: { profileToken: b.token } });
-    assert.equal(longGuest.room.quiz.questionCount, 120);
+    const picked = longRoom.room.quiz.questionCount;
+    assert.ok(picked >= 10 && picked <= 120);
+    assert.equal(longGuest.room.quiz.questionCount, picked);
+    const saved = await call('PATCH', longPath, { token: longRoom.token, body: { visibility: 'private', questionCount: 0 } });
+    assert.equal(saved.quiz.questionCount, picked);
     const [hostStart, guestStart] = await Promise.all([longRoom, longGuest].map(({ token }) =>
       call('POST', longPath + '/start', { token })));
     assert.equal(hostStart.question.id, guestStart.question.id);
-    assert.equal(hostStart.deadlineAt, time + 120 * 72000);
+    assert.equal(hostStart.deadlineAt, time + picked * 72000);
     await call('PATCH', longPath, { token: longRoom.token, body: { visibility: 'private', questionCount: 10 }, status: 409 });
     await call('POST', longPath + '/close', { token: longRoom.token });
     const solo = await call('POST', '/rooms', { status: 201, body: { mode: 'solo', quizId: 'indian-polity',
