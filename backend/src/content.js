@@ -13,12 +13,17 @@ import { subjects as starterSubjects, topics as starterTopics } from './catalog.
 export const reuseAllowed = alias => `EXISTS (SELECT 1 FROM sources src WHERE src.id=${alias}.source_id
   AND (src.reuse='reuse' OR (src.reuse='generate' AND ${alias}.origin='generated')))`;
 
+// Imported content carries its class on the source. The original maths sets encode it in the topic.
+export const questionClass = `COALESCE(s.class_level, CASE WHEN q.subject_id='school-maths'
+  AND q.topic_id IN ('class-6','class-7','class-8','class-9','class-10','class-11','class-12')
+  THEN CAST(SUBSTR(q.topic_id, 7) AS INTEGER) END)`;
+
 const questionColumns = ['id', 'wording_hash', 'answer_hash', 'context', 'prompt', 'options', 'answer', 'explanation',
   'subject_id', 'topic_id', 'tags', 'source_id', 'origin', 'origin_key', 'status', 'created_at', 'updated_at'];
 
 // A quiz is playable once every one of its questions is approved, so a rejected question can never
 // reach a player. `count` is the number of those approved questions.
-const playableQuizzes = `SELECT q.id, q.title, q.subject_id, q.topic_id, CAST(COUNT(*) AS INTEGER) AS count
+export const playableQuizzes = `SELECT q.id, q.title, q.subject_id, q.topic_id, CAST(COUNT(*) AS INTEGER) AS count
   FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
   LEFT JOIN eligible_questions x ON x.id = qq.question_id AND ${reuseAllowed('x')}
     AND x.subject_id = q.subject_id AND (q.topic_id IS NULL OR x.topic_id = q.topic_id)
@@ -36,7 +41,7 @@ async function insertRows(db, table, columns, rows) {
   }
 }
 
-const questionOptions = options => JSON.parse(options).map((text, index) => ({ id: String(index + 1), text }));
+export const questionOptions = options => JSON.parse(options).map((text, index) => ({ id: String(index + 1), text }));
 
 /** Adds the hand-written starter catalog, topics, quizzes and questions unless they are already there. */
 export async function seedStarter(db, now = Date.now) {
@@ -99,7 +104,7 @@ export async function loadQuiz(db, id) {
   };
 }
 
-const approvedPool = `FROM eligible_questions x WHERE status='approved' AND ${reuseAllowed('x')}
+export const approvedPool = `FROM eligible_questions x WHERE status='approved' AND ${reuseAllowed('x')}
   AND (topic_id IS NULL OR EXISTS (SELECT 1 FROM topics t WHERE t.id=x.topic_id AND t.subject_id=x.subject_id))`;
 const gsPool = approvedPool + " AND subject_id NOT IN ('school-maths','csat')";
 export const practicePaceSeconds = 72;
@@ -217,9 +222,20 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
         paceSeconds: practicePaceSeconds,
       }));
     },
+    async dailyPractice() {
+      const dayMs = 86_400_000;
+      const indiaOffset = 330 * 60_000;
+      const day = Math.floor((now() + indiaOffset) / dayMs);
+      const quizzes = (await catalog()).quizzes;
+      return {
+        quiz: quizzes[day % quizzes.length] ?? null,
+        refreshAt: (day + 1) * dayMs - indiaOffset,
+      };
+    },
     warmup(after = '') {
       return database.transaction('read', async db => {
-        const next = cursor => db.get(`SELECT id, context, prompt, options, subject_id AS "subjectId", topic_id AS "topicId" ${approvedPool}
+        const next = cursor => db.get(`SELECT id, context, prompt, options, subject_id AS "subjectId", topic_id AS "topicId",
+          (SELECT title FROM subjects WHERE id=x.subject_id) AS subject ${approvedPool}
           AND id>? ORDER BY id LIMIT 1`, cursor);
         const question = (await next(after)) ?? (after ? await next('') : null);
         return question ? { ...question, options: questionOptions(question.options) } : null;
@@ -242,7 +258,15 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
       const { subjectTitles, topicsBySubject } = await catalog();
       return subjectTitles.has(subjectId) ? topicsBySubject.get(subjectId) ?? [] : null;
     },
-    quizzes: summaries,
+    async quizzes(scope = {}) {
+      const items = await summaries(scope);
+      if (!scope.classLevel) return items;
+      const rows = await database.transaction('read', db => db.all(`SELECT DISTINCT qq.quiz_id AS id
+        FROM quiz_questions qq JOIN questions q ON q.id=qq.question_id JOIN sources s ON s.id=q.source_id
+        WHERE ${questionClass}=?`, Number(scope.classLevel)));
+      const ids = new Set(rows.map(row => row.id));
+      return items.filter(quiz => ids.has(quiz.id));
+    },
     async quiz(id) {
       return (await catalog()).quizById.get(id) ?? null;
     },

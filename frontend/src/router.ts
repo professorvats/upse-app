@@ -5,6 +5,7 @@ export type QuizTab = 'home' | 'global' | 'mine' | 'library';
 export type Route =
   | { name: 'home'; tab: QuizTab }
   | { name: 'solo' }
+  | { name: 'admin' }
   | { name: 'history' }
   | { name: 'quiz'; quizId: string }
   | { name: 'room'; code: string }
@@ -46,7 +47,9 @@ export function useRoute() {
     onChange();
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  return { route: parse(location.hash), path: readPath(location.hash), query: new URLSearchParams(location.hash.split('?')[1]) };
+  const hash = location.hash;
+  const admin = /^\/admin\/?$/.test(window.location.pathname);
+  return { route: admin ? { name: 'admin' } as const : parse(hash), path: admin ? '/admin' : readPath(hash), query: new URLSearchParams(hash.split('?')[1]) };
 }
 
 export const href = {

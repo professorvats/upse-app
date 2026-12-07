@@ -5,6 +5,7 @@ import { href, useRoute } from './router';
 import { ProfileProvider } from './profile';
 import { Home } from './screens/Home';
 
+const Admin = lazy(() => import('./screens/Admin').then(module => ({ default: module.Admin })));
 const SoloQuiz = lazy(() => import('./screens/SoloQuiz').then(module => ({ default: module.SoloQuiz })));
 const QuizPage = lazy(() => import('./screens/QuizPage').then(module => ({ default: module.QuizPage })));
 const RoomRoute = lazy(() => import('./screens/Room').then(module => ({ default: module.RoomRoute })));
@@ -50,16 +51,17 @@ export function App() {
   const title = route.name === 'home'
     ? { home: '', global: 'Live rooms', mine: 'My rooms', library: 'Quiz library' }[route.tab]
     : route.name === 'history' && query.get('view') === 'rankings' ? 'Leaderboard'
-    : { solo: 'Solo quiz', history: 'Quiz history', quiz: 'Quiz details', room: 'Quiz room', missing: 'Page not found' }[route.name];
+    : { admin: 'Question bank coverage', solo: 'Solo quiz', history: 'Quiz history', quiz: 'Quiz details', room: 'Quiz room', missing: 'Page not found' }[route.name];
   useEffect(() => {
     document.title = title ? `${title} · QuizBattel` : 'QuizBattel';
   }, [title]);
   return (
     <ProfileProvider>
-      <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name === 'home' && route.tab === 'home'} />
+      {route.name !== 'admin' && <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name === 'home' && route.tab === 'home'} />}
       <ScreenBoundary key={route.name}>
         <Suspense fallback={<div className="container"><p role="status">Loading…</p></div>}>
-          {route.name === 'quiz' ? <QuizPage key={route.quizId} quizId={route.quizId} />
+          {route.name === 'admin' ? <Admin />
+            : route.name === 'quiz' ? <QuizPage key={route.quizId} quizId={route.quizId} />
             : route.name === 'room' ? <RoomRoute key={route.code} code={route.code} />
             : route.name === 'solo' ? <SoloQuiz />
             : route.name === 'history' ? <Home tab="results" query={query} />
@@ -75,7 +77,6 @@ export function App() {
           <RouteFocus path={path} previous={previousPath} />
         </Suspense>
       </ScreenBoundary>
-      {route.name !== 'home' && route.name !== 'history' && <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>}
     </ProfileProvider>
   );
 }

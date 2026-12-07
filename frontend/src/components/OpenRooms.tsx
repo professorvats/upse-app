@@ -1,5 +1,5 @@
-import { ApiError, request } from '../api';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, request, type LibraryScope } from '../api';
+import { useCallback, useRef, useState } from 'react';
 import { rooms, type DurationHours, type Joined, type PublicRoom, type Visibility } from '../rooms';
 import { useProfile } from '../profile';
 import { href, navigate } from '../router';
@@ -53,11 +53,13 @@ export function useRoomActions() {
       const profile = await guestProfile();
       return (await rooms()).join(code, profile, start);
     }),
-    startPracticeChallenge: () => go('practice', async () => {
+    startPracticeChallenge: (afterAdmission?: () => void) => go('practice', async () => {
       const profile = await guestProfile();
-      return request<Joined>('/practice', {
+      const joined = await request<Joined>('/practice', {
         method: 'POST', body: { questionCount: 10, practiceOpponents: true, profileToken: profile.token },
       });
+      afterAdmission?.();
+      return joined;
     }),
     startSolo: (quizId: string, questionCount?: number) => go('solo', async () => {
       const profile = await guestProfile();
@@ -77,50 +79,25 @@ export function useRoomActions() {
       const profile = await guestProfile();
       return (await rooms()).create(quizId, profile, hours, visibility, demos, undefined, questionCount);
     }, onCreated),
+    createCurated: (scope: LibraryScope, questionCount: number, mode: 'solo' | 'multiplayer', visibility: Visibility,
+      onCreated: (joined: Joined) => void) => go(mode === 'solo' ? 'solo' : 'create', async () => {
+      const profile = await guestProfile();
+      return request<Joined>('/library/curated', {
+        method: 'POST', body: { scope, questionCount, mode, visibility, profileToken: profile.token },
+      });
+    }, mode === 'multiplayer' ? onCreated : undefined),
     startCreated: ({ room, token }: Joined) => go('start', async () => ({
       token, room: await (await rooms()).start(room.code, token),
     })),
   };
 }
 
-export function usePublicRooms(filter: { quizId?: string; subjectId?: string; limit?: number }, createdOnly = false) {
-  const [loaded, setLoaded] = useState<{ subjectId?: string; list: PublicRoom[] }>();
-  const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const { quizId, subjectId, limit } = filter;
-  const { profile } = useProfile();
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try {
-        const client = await rooms();
-        let next: PublicRoom[];
-        if (createdOnly) next = profile ? await client.createdRooms(profile, subjectId) : [];
-        else next = await client.publicRooms({ quizId, subjectId, limit });
-        if (!live) return;
-        setDemo(client.kind === 'mock');
-        setLoaded({ subjectId, list: next });
-        setError(null);
-      } catch (err) {
-        if (live) setError(err instanceof Error ? err.message : 'Could not load open rooms.');
-      }
-    };
-    setError(null);
-    load();
-    const id = window.setInterval(load, 10_000);
-    return () => { live = false; window.clearInterval(id); };
-  }, [quizId, subjectId, limit, profile, createdOnly, attempt]);
-
-  return { list: loaded && loaded.subjectId === subjectId ? loaded.list : null, error, demo, retry: () => setAttempt(value => value + 1) };
-}
-
 /** A list of open rooms with a Join button each. */
-export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRetry }: {
+export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRetry, preview = false }: {
   list: PublicRoom[] | null;
   error: string | null;
   showQuiz: boolean;
+  preview?: boolean;
   onRetry?: () => void;
   empty: string;
   onJoin: (code: string) => void;
@@ -145,8 +122,8 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
               : `${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'}`}</span>
           </div>
           <button className="btn btn--primary room-join" disabled={busy === r.code} onClick={() => onJoin(r.code)}
-            aria-label={`Join ${r.quiz.title}, room ${r.code}`}>
-            {busy === r.code ? 'Joining…' : 'Join'}
+            aria-label={`${preview ? 'View' : 'Join'} ${r.quiz.title}, room ${r.code}`}>
+            {busy === r.code ? 'Joining…' : preview ? 'Details' : 'Join'}
           </button>
         </li>
       ))}

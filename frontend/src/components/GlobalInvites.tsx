@@ -28,26 +28,26 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
 }
 
 export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: string; showPractice: boolean }) {
-  const { profile } = useProfile();
+  const { profile, challengeCards } = useProfile();
   const actions = useRoomActions();
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [practiceReady, setPracticeReady] = useState(false);
   const practiceKey = 'quizbattel:practice-invite';
   useEffect(() => {
-    if (!showPractice) { setPracticeReady(false); return; }
+    if (!showPractice || !challengeCards) { setPracticeReady(false); return; }
     try { if (localStorage.getItem(practiceKey)) return; } catch { /* Stay available during this visit. */ }
     const timeout = window.setTimeout(() => setPracticeReady(true), 10000);
     return () => window.clearTimeout(timeout);
-  }, [showPractice]);
+  }, [showPractice, challengeCards]);
 
   function dismissPractice() {
     setPracticeReady(false);
     try { localStorage.setItem(practiceKey, 'seen'); } catch { /* Dismiss for this visit. */ }
   }
   const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
-  const inbox = useList(checkInbox, Boolean(profile), 5000);
+  const inbox = useList(checkInbox, Boolean(profile) && challengeCards, 5000);
   const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code) && !actions.unavailable.includes(item.code));
-  if (currentRoom) return null;
+  if (currentRoom || !challengeCards) return null;
   if (!invite) return showPractice && practiceReady ? <aside className="card invite-inbox" aria-label="Practice challenge">
     <div role="status">
       <h2 className="card__title">Practice challenge</h2>
@@ -56,8 +56,7 @@ export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: strin
     {actions.error && <Alert>{actions.error}</Alert>}
     <div className="inline">
       <button className="btn btn--accent btn--sm" disabled={actions.busy !== null} onClick={() => {
-        try { localStorage.setItem(practiceKey, 'seen'); } catch { /* Keep the prompt usable. */ }
-        void actions.startPracticeChallenge();
+        void actions.startPracticeChallenge(dismissPractice);
       }}>{actions.busy ? 'Starting…' : 'Play challenge'}</button>
       <button className="btn btn--secondary btn--sm" onClick={dismissPractice}>Dismiss</button>
     </div>

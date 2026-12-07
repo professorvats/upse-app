@@ -6,7 +6,11 @@ import { api, type ProfileSession } from './api';
 import { loadProfile, saveProfile } from './session';
 import { Alert, Avatar } from './components/ui';
 
+const challengeKey = 'quizbattel:show-challenge-cards';
+
 interface ProfileApi {
+  challengeCards: boolean;
+  setChallengeCards: (value: boolean) => void;
   profile: ProfileSession | null;
   guestProfile: () => Promise<ProfileSession>;
   /** Edits the display name on the current profile. */
@@ -23,6 +27,13 @@ export function useProfile() {
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState(() => { const saved = loadProfile(); return saved?.token ? saved : null; });
+  const [challengeCards, setShowChallenges] = useState(() => {
+    try { return localStorage.getItem(challengeKey) !== 'off'; } catch { return true; }
+  });
+  function setChallengeCards(value: boolean) {
+    setShowChallenges(value);
+    try { localStorage.setItem(challengeKey, value ? 'on' : 'off'); } catch { /* Keep the setting for this visit. */ }
+  }
   const [asking, setAsking] = useState(false);
   const guestRequest = useRef<Promise<ProfileSession>>();
   function guestProfile() {
@@ -46,7 +57,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <Ctx.Provider value={{ profile, guestProfile, changeName }}>
+    <Ctx.Provider value={{ profile, guestProfile, changeName, challengeCards, setChallengeCards }}>
       {children}
       {asking && <NameDialog current={profile} onDone={done} />}
     </Ctx.Provider>
@@ -103,7 +114,7 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
 
 /** Account actions and quiz preferences share the profile menu. */
 export function ProfileChip() {
-  const { profile, changeName } = useProfile();
+  const { profile, changeName, challengeCards, setChallengeCards } = useProfile();
   const sound = useQuizSound();
   const menu = useRef<HTMLDetailsElement>(null);
 
@@ -128,6 +139,10 @@ export function ProfileChip() {
         {profile?.google ? 'Manage account' : 'Log in'}
       </button>
       <SoundToggle sound={sound} />
+      <label className="profile-challenges">
+        <input type="checkbox" checked={challengeCards} onChange={event => setChallengeCards(event.target.checked)} />
+        Challenge cards
+      </label>
     </div>
   </details>;
 }

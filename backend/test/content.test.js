@@ -130,7 +130,8 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
 
     const firstWarmup = (await call('GET', '/warmup')).question;
     assert.equal(firstWarmup.id, 'art-1');
-    assert.deepEqual(Object.keys(firstWarmup).sort(), ['context', 'id', 'options', 'prompt', 'subjectId', 'topicId']);
+    assert.deepEqual(Object.keys(firstWarmup).sort(), ['context', 'id', 'options', 'prompt', 'subject', 'subjectId', 'topicId']);
+    assert.equal(firstWarmup.subject, 'Art & Culture');
     assert.deepEqual(await call('POST', '/warmup/answer', { body: { questionId: 'art-1', optionId: '2' } }), { correct: false });
     assert.deepEqual(await call('POST', '/warmup/answer', { body: { questionId: 'art-1', optionId: '1' } }),
       { correct: true, explanation: 'Nagara temples rise in a shikhara.' });
@@ -199,5 +200,88 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal((await call('GET', '/quizzes/temple-set-1')).quiz.questionCount, 3);
     assert.equal((await call('GET', '/subjects/art-culture/topics')).topics[0].quizCount, 2);
     assert.equal((await call('GET', '/quizzes')).quizzes.length, 17);
+  });
+}
+
+for (const engine of ['SQLite', 'PostgreSQL']) {
+  test(engine + ' rotates daily practice and reports class and chapter coverage', engine === 'PostgreSQL' ? pgOnly : {}, async t => {
+    const options = await openOptions(t, engine);
+    const midnight = Date.parse('2026-12-06T18:30:00Z');
+    let time = midnight - 1;
+    const app = buildApp({ ...options, now: () => time });
+    t.after(() => app.close());
+    async function get(path, status = 200) {
+      const response = await app.inject({ method: 'GET', url: '/api/v1' + path });
+      assert.equal(response.statusCode, status, response.body);
+      return response.json();
+    }
+
+    const before = await get('/daily-practice');
+    assert.equal(before.refreshAt, midnight);
+    assert.deepEqual(await get('/daily-practice'), before);
+    time = midnight;
+    const after = await get('/daily-practice');
+    assert.equal(after.refreshAt, midnight + 86_400_000);
+    assert.notEqual(before.quiz.id, after.quiz.id);
+
+    const db = createDatabase({ ...options, onError() {} });
+    t.after(() => db.close());
+    await db.transaction('write', async connection => {
+      await connection.run(`INSERT INTO sources (id, kind, title, publisher, class_level, subject_id, license, reuse, created_at)
+        VALUES ('class-test-source', 'textbook', 'Test textbook', 'NCERT', 8, 'science', 'Original work', 'generate', 1)`);
+      await connection.run(`INSERT INTO chapters (id, source_id, number, title, topic_id, updated_at)
+        VALUES ('class-test-chapter', 'class-test-source', 1, 'Chapter with questions', 'human-biology', 1),
+        ('class-test-empty', 'class-test-source', 2, 'Chapter with no questions', 'human-biology', 1)`);
+      await connection.run(`UPDATE questions SET source_id='class-test-source', chapter_id='class-test-chapter',
+        origin='generated' WHERE id=(SELECT id FROM questions WHERE subject_id='science' AND id IN
+          (SELECT question_id FROM quiz_questions) ORDER BY id LIMIT 1)`);
+    });
+    const classEight = await get('/quizzes?classLevel=8&limit=10');
+    assert.ok(classEight.quizzes.some(quiz => quiz.id === 'class-8-maths'));
+    assert.ok(classEight.quizzes.some(quiz => quiz.subjectId === 'science'));
+    await get('/quizzes?classLevel=13', 400);
+
+    const coverage = await get('/admin/coverage');
+    assert.ok(coverage.chapters.some(chapter => chapter.id === 'class-test-empty'));
+    assert.ok(!coverage.questions.some(question => question.chapterId === 'class-test-empty'));
+    assert.ok(coverage.questions.some(question => question.chapterId === 'class-test-chapter' &&
+      question.classLevel === 8 && question.ready === 1));
+    assert.ok(coverage.placements.some(row => row.chapterId === 'class-test-chapter' && row.total === 1));
+    assert.ok(coverage.quizzes.some(quiz => quiz.id === 'class-12-maths' && quiz.playable === 1));
+    assert.ok(coverage.questions.some(question => question.classLevel === 12 && question.ready > 0));
+    assert.ok(!JSON.stringify(coverage).includes('"answer"'));
+
+    const search = await get('/library?search=NCERT+general+science+class+8+chapter+1&limit=10');
+    assert.deepEqual(search.applied, { subjectId: 'science', classLevel: '8' });
+    assert.equal(search.available, 1);
+    assert.equal(search.quizzes.length, 1);
+    assert.deepEqual(search.facets.sourceId, [{ value: 'class-test-source', label: 'Test textbook' }]);
+    assert.equal(search.facets.chapterId[0].value, 'class-test-chapter');
+    const schoolMaths = await get('/library?search=Class+8+maths');
+    assert.equal(schoolMaths.quizzes[0].id, 'class-8-maths');
+    assert.equal(schoolMaths.available, 18);
+
+    async function post(path, payload, status) {
+      const response = await app.inject({ method: 'POST', url: '/api/v1' + path, payload });
+      assert.equal(response.statusCode, status, response.body);
+      return response.json();
+    }
+    const { token } = await post('/profiles', { name: 'Library player' }, 201);
+    const pick = {
+      scope: { subjectId: 'science', classLevel: '8', sourceId: 'class-test-source', chapterId: 'class-test-chapter' },
+      mode: 'solo', visibility: 'private', questionCount: 1, profileToken: token,
+    };
+    const { room } = await post('/library/curated', pick, 201);
+    assert.equal(room.you.attempt, 'playing');
+    assert.equal(room.quiz.questionCount, 1);
+    assert.equal(room.quiz.subjectId, 'science');
+    assert.equal(room.question.subjectId, 'science');
+    assert.ok(!JSON.stringify(room.question).includes('correctOptionId'));
+    await post('/library/curated', { ...pick, questionCount: 2 }, 409);
+    const shared = await post('/library/curated', { ...pick, mode: 'multiplayer', visibility: 'public', questionCount: 0 }, 201);
+    assert.equal(shared.room.you.attempt, 'notStarted');
+    assert.equal(shared.room.quiz.questionCount, 1);
+    const rooms = await get('/rooms/public?pace=self&limit=10');
+    assert.ok(rooms.rooms.some(entry => entry.code === shared.room.code));
   });
 }

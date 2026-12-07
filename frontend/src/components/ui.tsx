@@ -9,14 +9,14 @@ function AvatarInitials({ seed }: { seed: string }) {
 
 const AvatarIllustration = lazy(() => import('./AvatarIllustration').catch(() => ({ default: AvatarInitials })));
 
-export function AppBar({ onLeave }: { onLeave?: () => void }) {
+export function AppBar({ onLeave, homeHref = href.home() }: { onLeave?: () => void; homeHref?: string }) {
   return (
     <header className="appbar">
       <a className="skip-link" href="#main-content" onClick={event => {
         event.preventDefault();
         document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
-      <a className="brand" href={href.home()} aria-label="QuizBattel home">
+      <a className="brand" href={homeHref} aria-label="QuizBattel home">
         <img className="brand__logo" src={logo} alt="" width={28} height={28} />
         QuizBattel
       </a>

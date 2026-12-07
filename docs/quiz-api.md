@@ -14,13 +14,25 @@ QuizBattel base URL is `https://quizbattel.com/api/v1`. For local development, u
 
 A `quizSummary` contains `{ id, title, subject, subjectId, topicId, questionCount }`. Start a room with its `id` to get the timed questions.
 
-Both quiz lists accept `limit` (1–50) and `offset` (starting at 0). With either argument present, the response includes `total`, the count before pagination. For example, `GET /quizzes?subjectId=polity&limit=6&offset=0` gives the first six polity quizzes. The global quiz list also accepts `topicId` and `search`, which matches quiz titles case-insensitively.
+Both quiz lists accept `limit` (1–50) and `offset` (starting at 0). With either argument present, the response includes `total`, the count before pagination. For example, `GET /quizzes?subjectId=polity&limit=6&offset=0` gives the first six polity quizzes. The global quiz list also accepts `subjectId`, `topicId`, `classLevel` (6–12), and `search`, which matches quiz titles case-insensitively. Class filtering includes playable sets with questions tagged for that class.
 
 For new self-paced rooms, each player starts and advances independently. See the [self-paced API](self-paced-rooms.md) for creation, invitations, attempts, and standings.
 
+## Library search and curated quizzes
+
+`GET /library` accepts `subjectId`, `classLevel` (6–12), `topicId`, `sourceId`, `chapterId`, `search`, `limit`, and `offset`. Search can recognize class, subject, book, topic and named or numbered chapters. For example, search for “NCERT geography class 9 chapter 2”. Published quiz results appear in `quizzes` and `total`. The first page also carries `facets`, `applied` filters and `available`, the number of eligible questions matching that scope.
+
+`POST /library/curated` takes `{ scope, profileToken, mode, visibility, questionCount }`. The scope uses the same filters and search as the library. A count of 0 picks a random size from the available pool, up to 120. An explicit count must fit the pool. The response is a normal self-paced room with a snapshot of the selected questions. Solo play starts immediately. Multiplayer returns the invite details before the host starts.
+
+## Daily practice and coverage
+
+`GET /daily-practice` returns `{ quiz, refreshAt }`. It selects a playable quiz from the database catalog by the India calendar day. `refreshAt` is the next midnight in India, expressed as milliseconds since the Unix epoch.
+
+The public, read-only web dashboard at `/admin` uses `GET /admin/coverage`. The response includes subject, topic, and chapter labels, question counts grouped by those dimensions and class, quiz summaries, and the question counts for each quiz’s groups. The dashboard includes registered chapters with zero questions. Questions without source chapter metadata appear as unassigned. Ready counts require approval, eligible options, and permitted reuse. Draft counts include only questions awaiting review.
+
 ## Quick warm-up
 
-`GET /warmup` returns `{ question }` with an approved question’s `id`, `context`, `prompt`, and options. Pass the current `id` as `after` for the next question. The sequence starts over after the last approved question. An empty bank returns `{ question: null }`.
+`GET /warmup` returns `{ question }` with an approved question’s `id`, `context`, `prompt`, `options`, `subjectId`, and `topicId`. The `subject` field contains the subject’s display name. Pass the current `id` as `after` for the next question. The sequence starts over after the last approved question. An empty bank returns `{ question: null }`.
 
 `POST /warmup/answer` accepts `{ questionId, optionId }` and returns `{ correct: false }` or `{ correct: true, explanation }`. Warm-up answers are separate from scored quiz attempts.
 

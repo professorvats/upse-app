@@ -5,6 +5,8 @@ import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { createDatabase } from './database.js';
 import { createStore } from './store.js';
+import { bankCoverage } from './coverage.js';
+import { libraryPage } from './library.js';
 import { createContent, questionCounts } from './content.js';
 
 function object(properties, required = Object.keys(properties)) {
@@ -24,6 +26,12 @@ const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId:
 const quizPage = {
   limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
   offset: { type: 'string', pattern: '^(?:0|[1-9][0-9]{0,8})$' },
+};
+
+const libraryScope = {
+  subjectId: identifier, topicId: identifier, sourceId: identifier, chapterId: identifier,
+  classLevel: { enum: ['6', '7', '8', '9', '10', '11', '12'] },
+  search: { type: 'string', maxLength: 100 },
 };
 
 function quizList(quizzes, { limit, offset }) {
@@ -96,6 +104,24 @@ export function buildApp({
         start: Boolean(practiceOpponents),
       }));
     });
+    api.get('/daily-practice', () => content.dailyPractice());
+    api.get('/admin/coverage', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+      () => bankCoverage(database));
+    api.get('/library', { schema: { querystring: object({ ...libraryScope, ...quizPage }, []) } },
+      async ({ query }) => libraryPage(database, await content.quizzes(), query));
+    api.post('/library/curated', { schema: { body: object({
+      scope: object(libraryScope, []), profileToken: playerBody.profileToken,
+      mode: { enum: ['solo', 'multiplayer'] }, visibility,
+      questionCount: { type: 'integer', minimum: 0, maximum: 120 },
+    }) }, config: admissionLimit }, async ({ body }, reply) => {
+      if (body.mode === 'solo' && body.visibility !== 'private') {
+        return reply.code(400).send({ message: 'Solo quizzes are private.' });
+      }
+      const { scope, ...player } = body;
+      return reply.code(201).send(await store.createRoom(undefined, {
+        ...player, durationHours: 24, start: player.mode === 'solo',
+      }, scope));
+    });
     api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
       question: await content.warmup(request.query.after),
     }));
@@ -115,7 +141,8 @@ export function buildApp({
       return quizList(await content.quizzes({ topicId }), request.query);
     });
     api.get('/quizzes', { schema: { querystring: object({
-      subjectId: identifier, topicId: identifier, search: { type: 'string', maxLength: 100 }, ...quizPage,
+      subjectId: identifier, topicId: identifier, classLevel: { enum: ['6', '7', '8', '9', '10', '11', '12'] },
+      search: { type: 'string', maxLength: 100 }, ...quizPage,
     }, []) } }, async ({ query }) => {
       const quizzes = await content.quizzes(query);
       const term = query.search?.trim().toLowerCase();

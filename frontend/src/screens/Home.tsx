@@ -1,17 +1,17 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, type QuizSummary, type Topic } from '../api';
-import { ROOM_CODE, rooms, type Joined } from '../rooms';
+import { api, type LibraryDimension, type LibraryPage, type LibraryScope, type QuizSummary } from '../api';
+import { ROOM_CODE, rooms, type PublicRoom } from '../rooms';
 import { href, navigate, type QuizTab } from '../router';
 import { Icon, SubjectIcon, type IconName } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Dropdown } from '../components/Dropdown';
-import { QuizSetup } from '../components/CreateRoomForm';
-import { RoomInvite } from '../components/RoomInvite';
+import { QuizPlayDialog, type QuizTarget } from '../components/CreateRoomForm';
+import { QuizDialog } from '../components/QuizDialog';
 import { Leaderboard } from '../components/Leaderboard';
 import { OpenRoomList, useRoomActions } from '../components/OpenRooms';
 import { LandingHero } from './LandingHero';
-import { MoreResults, useInfiniteList } from '../components/InfiniteList';
-import { useSubjects } from '../useSubjects';
+import { SoloSetup } from '../components/SoloSetup';
+import { FeedEnd, useInfiniteList } from '../components/InfiniteList';
 
 const History = lazy(() => import('./History').then(module => ({ default: module.History })));
 
@@ -19,9 +19,9 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   const actions = useRoomActions();
   const landing = tab === 'home';
   const results = tab === 'results' || (landing && query.get('view') === 'history');
-  const [roomRevision, setRoomRevision] = useState(0);
-  const [createdRooms, setCreatedRooms] = useState<Record<string, Joined>>({});
-  const [mode, setMode] = useState<{ value: 'solo' | 'friends'; revision: number }>({ value: 'solo', revision: 0 });
+  const dashboard = landing && !results;
+  const [playMode, setPlayMode] = useState<'solo' | 'friends'>('solo');
+  const [quickPlay, setQuickPlay] = useState<QuizSummary | 'timed'>();
   const playQuery = new URLSearchParams(query);
   playQuery.delete('view');
   const rankings = results && query.get('view') === 'rankings';
@@ -33,157 +33,193 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
     { value: 'progress', label: 'Progress', icon: 'target', url: href.history() },
     { value: 'rankings', label: 'Leaderboard', icon: 'chart', url: href.rankings() },
   ];
-  function showChooser(value: 'solo' | 'friends') {
-    setMode(current => ({ value, revision: current.revision + 1 }));
+  function showRoomChooser() {
+    setPlayMode('friends');
     navigate(href.browse('library', playQuery));
   }
 
-  function addRoom(quizId: string, joined: Joined) {
-    setCreatedRooms(current => ({ ...current, [quizId]: joined }));
-    setRoomRevision(current => current + 1);
-  }
-
-  return (
-    <div className="workspace home-page--landing">
-      <AppBar />
-      <nav className="workspace-nav" aria-label="Workspace">
-        {destinations.map(item => <a key={item.value} href={item.url}
-          aria-current={section === item.value ? 'page' : undefined}>
-          <Icon name={item.icon} size={19} />{item.label}
-        </a>)}
-      </nav>
-      <main className="workspace-pane" id="main-content" tabIndex={-1}>
-        <div className="workspace-content">
-          {rankings ? <Leaderboard periodToggle full /> : results
-            ? <Suspense fallback={<p role="status">Loading results…</p>}><History /></Suspense> : <>
-            {landing && <LandingHero onBrowse={() => showChooser('solo')}>
-              <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} compact />
-            </LandingHero>}
-            {section === 'library' ? <div className="home-bento library-view">
-              <QuizChooser key={playQuery.toString()} query={playQuery} tab={tab as QuizTab}
-                mode={mode} createdRooms={createdRooms} onCreated={addRoom} />
-            </div> : <div className="home-bento">
-              <RoomsHub key={roomRevision}
-                onCreate={() => showChooser('friends')} />
-              {landing ? <Leaderboard periodToggle /> :
-                <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} />}
-            </div>}
+  return <div className="workspace home-page--landing">
+    <AppBar />
+    <nav className="workspace-nav" aria-label="Workspace">
+      {destinations.map(item => <a key={item.value} href={item.url}
+        aria-current={section === item.value ? 'page' : undefined} onClick={() => {
+          if (item.value === 'library') setPlayMode('solo');
+        }}><Icon name={item.icon} size={19} />{item.label}</a>)}
+    </nav>
+    <main className="workspace-pane" id="main-content" tabIndex={-1}>
+      <div className={`workspace-content${dashboard ? ' workspace-content--dashboard' : results && !rankings ? ' workspace-content--history' : ''}`}>
+        {rankings ? <Leaderboard periodToggle subjectFilter /> : results
+          ? <Suspense fallback={<div className="skeleton" aria-label="Opening history" />}><History /></Suspense>
+          : section === 'library' ? <div className="home-bento library-view">
+            <QuizChooser query={playQuery} mode={playMode} />
+            <SchoolResources />
+          </div> : <>
+            {landing && <LandingHero onPlay={quiz => { actions.clearError(); setQuickPlay(quiz); }}
+              onTimed={() => { actions.clearError(); setQuickPlay('timed'); }} />}
+            <div className={landing ? 'home-bento dashboard-bento' : 'home-bento live-view'}>
+              <RoomsHub key={section} onCreate={showRoomChooser} />
+              {landing && <Leaderboard periodToggle subjectFilter />}
+            </div>
           </>}
-          <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>
-        </div>
-      </main>
-    </div>
-  );
+        {dashboard && quickPlay === 'timed' && <QuizDialog title="Timed practice" busy={actions.busy !== null}
+          onClose={() => setQuickPlay(undefined)}><SoloSetup actions={actions} /></QuizDialog>}
+        {dashboard && quickPlay && quickPlay !== 'timed' && <QuizPlayDialog actions={actions} target={{ quiz: quickPlay }}
+          onClose={() => setQuickPlay(undefined)} />}
+        <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>
+      </div>
+    </main>
+  </div>;
 }
 
-const pageSize = 5;
+function SchoolResources() {
+  return <aside className="card home-tile school-resources panel-scroll" aria-labelledby="school-resources-title">
+    <div>
+      <h2 className="home-tile-title" id="school-resources-title">NCERT textbooks</h2>
+      <p className="small">Classes 6–12</p>
+    </div>
+    <div className="school-books">
+      <a href="https://epathshala.ncert.gov.in/process.php?id=&amp;ln=en&amp;type=eTextbooks" target="_blank" rel="noopener noreferrer">
+        Read online on ePathshala <Icon name="arrowRight" />
+      </a>
+      <a href="https://www.ncert.nic.in/textbook.php" target="_blank" rel="noopener noreferrer">
+        Download PDFs from NCERT <Icon name="arrowRight" />
+      </a>
+    </div>
+  </aside>;
+}
 
-function QuizChooser({ query, tab, mode, createdRooms, onCreated }: {
-  query: URLSearchParams; tab: QuizTab;
-  mode: { value: 'solo' | 'friends'; revision: number };
-  createdRooms: Record<string, Joined>; onCreated: (quizId: string, joined: Joined) => void;
-}) {
+const pageSize = 10;
+
+const filters = [
+  ['subjectId', 'subject', 'Subject', 'All subjects'],
+  ['classLevel', 'class', 'Class', 'All classes'],
+  ['topicId', 'topic', 'Topic', 'All topics'],
+  ['sourceId', 'book', 'Book', 'All books'],
+  ['chapterId', 'chapter', 'Chapter', 'All chapters'],
+] as const;
+
+function QuizChooser({ query, mode }: { query: URLSearchParams; mode: 'solo' | 'friends' }) {
+  const currentSearch = query.get('q') ?? '';
+  const [draft, setDraft] = useState(currentSearch);
+  const initialQuery = query.toString();
+  useEffect(() => setDraft(currentSearch), [currentSearch]);
+
+  const runSearch = useCallback((text: string, replace: boolean) => {
+    const next = new URLSearchParams(initialQuery);
+    if (text) next.set('q', text);
+    else next.delete('q');
+    const url = href.browse('library', next);
+    if (replace) {
+      window.history.replaceState(null, '', url);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    } else navigate(url);
+  }, [initialQuery]);
+  useEffect(() => {
+    if (draft.trim() === currentSearch) return;
+    const timeout = window.setTimeout(() => runSearch(draft.trim(), true), 450);
+    return () => window.clearTimeout(timeout);
+  }, [draft, currentSearch, runSearch]);
+
+  return <section className="card quiz-browser home-tile" aria-labelledby="quiz-list-heading">
+    <h1 className="home-tile-title" id="quiz-list-heading">Quiz library</h1>
+    <form className="library-intent-search" role="search" onSubmit={event => { event.preventDefault(); runSearch(draft.trim(), false); }}>
+      <label className="sr-only" htmlFor="library-search">Search quizzes</label>
+      <div className="quiz-search-controls">
+        <input id="library-search" className="input" type="search" maxLength={100} value={draft}
+          onChange={event => setDraft(event.target.value)}
+          placeholder='Try “Class 8 maths”' />
+        <button className="btn btn--secondary" aria-label="Search quizzes"><Icon name="search" size={18} /></button>
+      </div>
+    </form>
+    <QuizResults key={initialQuery} query={query} mode={mode} />
+  </section>;
+}
+
+function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | 'friends' }) {
   const actions = useRoomActions();
-  const [selectedQuiz, setSelectedQuiz] = useState<string>();
-  const subject = query.get('subject') ?? '';
-  const topic = subject ? query.get('topic') ?? '' : '';
-  const search = (query.get('q') ?? '').trim().slice(0, 100);
+  const [target, setTarget] = useState<QuizTarget>();
+  const scope = useRef<LibraryScope>(Object.fromEntries([
+    ...filters.map(([key, param]) => [key, query.get(param)]),
+    ['search', query.get('q')],
+  ].filter(([, value]) => value)));
   const load = useCallback(async (offset: number) => {
-    const data = await api.quizPage({ limit: pageSize, offset, subjectId: subject, topicId: topic, search });
+    const data: LibraryPage = await api.libraryPage(scope.current, pageSize, offset);
     const end = offset + data.quizzes.length;
-    return { items: data.quizzes.map(quiz => ({ quiz, total: data.total })), next: data.quizzes.length && end < data.total ? end : null };
-  }, [subject, topic, search]);
+    return { items: [data], next: data.quizzes.length && end < data.total ? end : null };
+  }, []);
   const feed = useInfiniteList(load);
-  const quizzes = [...new Map(feed.items?.map(({ quiz }) => [quiz.id, quiz])).values()];
-  const count = feed.items?.[feed.items.length - 1]?.total ?? 0;
-  const filtered = Boolean(subject || topic || search);
+  const catalog = feed.items?.[0];
+  const available = catalog?.available ?? 0;
+  const quizzes = [...new Map(feed.items?.flatMap(page => page.quizzes.map(quiz => [quiz.id, quiz] as const))).values()];
+  const filtered = query.size > 0;
 
-  function update(filters: { subject?: string; topic?: string; q?: string }) {
+  function changeFilter(key: LibraryDimension, param: string, value: string) {
     const next = new URLSearchParams(query);
-    next.delete('page');
-    for (const [key, value] of Object.entries(filters)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
+    if (value) next.set(param, value);
+    else {
+      next.delete(param);
+      if (!scope.current[key] && catalog?.applied?.[key]) {
+        next.delete('q');
+        for (const [otherKey, otherParam] of filters) {
+          const inferred = catalog.applied[otherKey];
+          if (otherKey !== key && inferred && !next.has(otherParam)) next.set(otherParam, inferred);
+        }
+      }
     }
-    navigate(href.browse(tab, next));
+    if (key === 'subjectId' || key === 'classLevel') {
+      next.delete('topic'); next.delete('book'); next.delete('chapter');
+    }
+    if (key === 'topicId' || key === 'sourceId') next.delete('chapter');
+    navigate(href.browse('library', next));
   }
 
-  function select(quiz: QuizSummary) {
-    actions.clearError();
-    setSelectedQuiz(value => value === quiz.id ? undefined : quiz.id);
-  }
+  function setup(quiz: QuizSummary) { actions.clearError(); setTarget({ quiz }); }
 
-  return (
-    <section className="card quiz-browser home-tile" aria-labelledby="quiz-list-heading">
-      <div>
-        <h2 className="home-tile-title" id="quiz-list-heading">Start a quiz</h2>
-        <p className="small">Pick a quiz to play solo or invite friends.</p>
+  return <>
+    <div className="library-facets" aria-label="Quiz filters">
+        {filters.map(([key, param, label, all]) => {
+          const value = catalog?.applied?.[key] ?? scope.current[key] ?? '';
+          const options = catalog?.facets?.[key] ?? [];
+          const current = value && !options.some(option => option.value === value) ? [{ value, label: key === 'classLevel' ? `Class ${value}` : value }] : [];
+          return <div className="field" key={key}>
+            <label htmlFor={`library-${param}`}>{label}</label>
+            <Dropdown id={`library-${param}`} label={label} value={value}
+              options={[{ value: '', label: all }, ...current, ...options]}
+              disabled={!value && !options.length} onChange={next => changeFilter(key, param, next)} />
+          </div>;
+        })}
+    </div>
+    <div className="spread home-feed-summary">
+      <div className="inline">
+        <p className="small" aria-live="polite">{catalog ? `${catalog.total} published ${catalog.total === 1 ? 'quiz' : 'quizzes'}` : ''}</p>
+        {filtered && <a href={href.browse('library')}>Clear filters</a>}
       </div>
-      <div className="library-filters">
-        <form role="search" className="field" onSubmit={event => {
-          event.preventDefault();
-          const value = new FormData(event.currentTarget).get('q');
-          update({ q: String(value ?? '').trim() });
-        }}>
-          <label htmlFor="library-search" className="sr-only">Search quizzes</label>
-          <div className="quiz-search-controls">
-            <input id="library-search" name="q" className="input" type="search" maxLength={100}
-              defaultValue={search} placeholder="Search by quiz title" />
-            <button className="btn btn--secondary" aria-label="Search quizzes"><Icon name="search" size={18} /></button>
-          </div>
-        </form>
-        <BrowseFilters subject={subject} topic={topic} onChange={(subject, topic) => update({ subject, topic })} />
-      </div>
-      <div className="spread home-feed-summary">
-        <p className="small" role="status">
-          {feed.items ? `${count} ${count === 1 ? 'quiz' : 'quizzes'}` : feed.pending ? 'Loading quizzes…' : ''}
-        </p>
-        {filtered && <a href={href.browse(tab)}>Clear filters</a>}
-      </div>
-      <div className="feed-window quiz-feed" aria-label="Quiz choices" role="region">
-        {quizzes.length > 0 && <ul className="library-list">
-          {quizzes.map(quiz => {
-            const expanded = selectedQuiz === quiz.id;
-            const panelId = `quiz-setup-${quiz.id}`;
-            const saved = createdRooms[quiz.id];
-            const created = saved && saved.room.closesAt > Date.now() ? saved : undefined;
-            return <li key={quiz.id}>
-              <button type="button" className="library-quiz quiz-disclosure" aria-expanded={expanded}
-                aria-controls={expanded ? panelId : undefined} disabled={actions.busy !== null} onClick={() => select(quiz)}>
-                <span className="library-quiz__icon" data-subject={quiz.subjectId} aria-hidden="true">
-                  <SubjectIcon subjectId={quiz.subjectId} topicId={quiz.topicId} />
-                </span>
-                <span className="library-quiz__text">
-                  <strong>{quiz.title}</strong>
-                  <span className="small">{quiz.subject}</span>
-                </span>
-                <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={19} />
-              </button>
-              {expanded && <div id={panelId} className="quiz-disclosure-panel">
-                {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
-                {created ? <RoomInvite room={created.room} inline>
-                  <div className="inline"><button type="button" className="btn btn--primary" disabled={actions.busy !== null}
-                    onClick={() => actions.startCreated(created)}>
-                    {actions.busy === 'start' ? 'Starting…' : 'Start room quiz'}<Icon name="arrowRight" />
-                  </button>
-                  <button type="button" className="btn btn--secondary" disabled={actions.busy !== null}
-                    onClick={() => actions.startSolo(quiz.id)}>
-                    {actions.busy === 'solo' ? 'Starting…' : 'Play solo'}
-                  </button></div>
-                </RoomInvite> : <QuizSetup key={mode.revision} quiz={quiz} actions={actions} inline
-                  initialMode={mode.value} onCreated={joined => onCreated(quiz.id, joined)} />}
-              </div>}
-            </li>;
-          })}
-        </ul>}
-        {feed.error ? <FeedError error={feed.error} retry={feed.retry} /> : !feed.items ? <div className="list" aria-hidden="true">
-          {[0, 1, 2].map(i => <div key={i} className="skeleton" />)}
-        </div> : quizzes.length === 0 ? <p className="empty">
-          {filtered ? 'No quizzes match these filters.' : 'No quizzes are available yet.'}
-        </p> : <MoreResults label="quizzes" pending={feed.pending} more={feed.more} onMore={feed.next} />}
-      </div>
-    </section>
-  );
+      {available > 0 && <button type="button" className="btn btn--accent"
+        onClick={() => {
+          actions.clearError();
+          setTarget({ scope: scope.current, available,
+            description: `${available.toLocaleString('en-IN')} questions match your search and filters` });
+        }}>Build a quiz <Icon name="arrowRight" /></button>}
+    </div>
+    <div className="feed-window panel-scroll quiz-feed" tabIndex={0} aria-label="Quiz choices" role="region"
+      ref={feed.viewport} aria-busy={feed.pending}>
+      {quizzes.length > 0 && <ul className="library-list">
+        {quizzes.map(quiz => <li key={quiz.id}>
+          <button type="button" className="library-quiz quiz-disclosure" aria-haspopup="dialog" onClick={() => setup(quiz)}>
+            <span className="library-quiz__icon" data-subject={quiz.subjectId} aria-hidden="true"><SubjectIcon {...quiz} /></span>
+            <span className="library-quiz__text"><strong>{quiz.title}</strong>
+              <span className="small">{quiz.subject} · {quiz.questionCount} questions</span></span>
+            <Icon name="arrowRight" size={18} />
+          </button>
+        </li>)}
+      </ul>}
+      {feed.error ? <FeedError error={feed.error} retry={feed.retry} /> : catalog && !quizzes.length ? <p className="empty">
+        {available ? 'These filters match questions you can use to build a quiz.' : 'No quizzes match these filters.'}
+      </p> : null}
+      <FeedEnd feed={feed} />
+    </div>
+    {target && <QuizPlayDialog actions={actions} target={target} initialMode={mode} onClose={() => setTarget(undefined)} />}
+  </>;
 }
 
 function FeedError({ error, retry }: { error: string; retry: () => void }) {
@@ -192,52 +228,13 @@ function FeedError({ error, retry }: { error: string; retry: () => void }) {
   </div>;
 }
 
-function BrowseFilters({ subject, topic, onChange }: {
-  subject: string; topic: string; onChange: (subject: string, topic: string) => void;
-}) {
-  const { subjects, loading, error, retry } = useSubjects();
-  const [topics, setTopics] = useState<{ subject: string; items?: Topic[]; error?: boolean }>();
-  const [attempt, setAttempt] = useState(0);
-  const current = topics?.subject === subject ? topics : undefined;
-
-  useEffect(() => {
-    if (!subject) return;
-    let live = true;
-    api.topics(subject).then(items => {
-      if (live) setTopics({ subject, items });
-    }).catch(() => { if (live) setTopics({ subject, error: true }); });
-    return () => { live = false; };
-  }, [subject, attempt]);
-
-  return <>
-    <div className="field">
-      <label htmlFor="browse-subject">Subject</label>
-      <Dropdown id="browse-subject" label="Subject" value={subject} disabled={loading || !!error}
-        options={[{ value: '', label: 'All subjects' }, ...subjects.map(item => ({ value: item.id, label: item.title }))]}
-        onChange={next => onChange(next, '')} />
-    </div>
-    {subject && !error && current?.items && current.items.length > 1 && <div className="field">
-      <label htmlFor="browse-topic">{subject === 'school-maths' ? 'Class' : 'Topic'}</label>
-      <Dropdown id="browse-topic" label={subject === 'school-maths' ? 'Class' : 'Topic'} value={topic}
-        options={[{ value: '', label: subject === 'school-maths' ? 'All classes' : 'All topics' }, ...current.items.map(item => ({ value: item.id, label: item.title }))]}
-        onChange={next => onChange(subject, next)} />
-    </div>}
-    {(error || current?.error) && <div className="browse-filters-error inline">
-      <Alert>{error ? 'Couldn’t load subjects.' : 'Couldn’t load topics.'}</Alert>
-      <button className="btn btn--secondary" onClick={error ? retry : () => {
-        setTopics(undefined);
-        setAttempt(value => value + 1);
-      }}>Reload filters</button>
-    </div>}
-  </>;
-}
-
-function RoomsHub({ onCreate }: { onCreate: () => void }) {
+export function RoomsHub({ onCreate, quizId }: { onCreate: () => void; quizId?: string }) {
   const actions = useRoomActions();
+  const [preview, setPreview] = useState<PublicRoom | 'code'>();
   const load = useCallback(async (offset: number) => {
-    const rows = await (await rooms()).publicRooms({ feed: 'home', limit: pageSize + 1, offset });
+    const rows = await (await rooms()).publicRooms({ quizId, feed: 'home', limit: pageSize + 1, offset });
     return { items: rows.slice(0, pageSize), next: rows.length > pageSize ? offset + pageSize : null };
-  }, []);
+  }, [quizId]);
   const feed = useInfiniteList(load);
   const [time, setTime] = useState(Date.now);
   useEffect(() => {
@@ -251,35 +248,47 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
   const active = feed.items && [...new Map(feed.items.map(room => [room.code, room])).values()]
     .filter(room => room.closesAt > time && !actions.unavailable.includes(room.code));
 
-  return (
-    <section className="card rooms-browser home-tile" aria-labelledby="rooms-heading">
-      <div className="spread">
-        <h2 className="home-tile-title" id="rooms-heading">Live rooms</h2>
-        <button type="button" className="btn btn--accent" onClick={onCreate}>
-          <Icon name="plus" />Create room
+  return <section className="card rooms-browser home-tile" aria-label={quizId ? 'Rooms for this quiz' : 'Live rooms'}>
+    <div className="spread">
+      <h2 className="home-tile-title">{quizId ? 'Rooms for this quiz' : 'Live rooms'}</h2>
+      <div className="inline">
+        {!quizId && <button type="button" className="btn btn--secondary" onClick={() => { actions.clearError(); setPreview('code'); }}>
+          Join by code
+        </button>}
+        <button type="button" className="btn btn--accent" onClick={onCreate}><Icon name="plus" />Create room</button>
+      </div>
+    </div>
+    <div className="feed-window panel-scroll room-feed" tabIndex={0} role="region" aria-label="Active rooms"
+      ref={feed.viewport} aria-busy={feed.pending}>
+      {feed.items && active && (active.length || (!feed.pending && !feed.error)) && <OpenRoomList list={active} error={null} showQuiz={!quizId}
+        busy={actions.busy} preview onJoin={code => { actions.clearError(); setPreview(active.find(room => room.code === code)); }}
+        empty="No rooms available to join right now." />}
+      {feed.error && <FeedError error={feed.error} retry={feed.retry} />}
+      <FeedEnd feed={feed} />
+    </div>
+    {preview === 'code' ? <QuizDialog title="Join with a code" busy={actions.busy !== null} onClose={() => setPreview(undefined)}>
+      <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} />
+    </QuizDialog> : preview && <QuizDialog title={preview.quiz.title} subtitle={`Hosted by ${preview.creatorName} · Room ${preview.code}`}
+      busy={actions.busy !== null} onClose={() => setPreview(undefined)}>
+      <div className="room-preview">
+        <p>{preview.quiz.subject} · {preview.quiz.questionCount} questions · {preview.playerCount} {preview.playerCount === 1 ? 'player' : 'players'}</p>
+        {actions.error && <Alert>{actions.error}</Alert>}
+        <button type="button" className="btn btn--primary" disabled={actions.busy !== null || actions.unavailable.includes(preview.code)}
+          onClick={() => actions.join(preview.code, true)}>
+          {actions.busy ? 'Joining…' : 'Join and start quiz'} <Icon name="arrowRight" />
         </button>
       </div>
-      {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
-      <div className="feed-window room-feed" role="region" aria-label="Active rooms">
-        <OpenRoomList list={active ?? null} error={active?.length ? null : feed.error ?? null}
-          onRetry={feed.retry} showQuiz busy={actions.busy} onJoin={code => actions.join(code, true)}
-          empty="No rooms available to join right now." />
-        {active?.length && feed.error ? <FeedError error={feed.error} retry={feed.retry} /> :
-          <MoreResults label="rooms" pending={feed.pending} more={feed.more} onMore={feed.next} />}
-      </div>
-    </section>
-  );
+    </QuizDialog>}
+  </section>;
 }
 
-function JoinCard({ busy, onJoin, error, compact }: {
-  busy: string | null; onJoin: (code: string) => void; error: string | null; compact?: boolean;
-}) {
+function JoinCard({ busy, onJoin, error }: { busy: string | null; onJoin: (code: string) => void; error: string | null }) {
   const [code, setCode] = useState('');
   const [invalid, setInvalid] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function submit(event: FormEvent) {
+    event.preventDefault();
     const clean = code.trim().toUpperCase();
     if (!ROOM_CODE.test(clean)) {
       setInvalid(true);
@@ -290,26 +299,17 @@ function JoinCard({ busy, onJoin, error, compact }: {
     onJoin(clean);
   }
 
-  return (
-    <form className={compact ? 'landing-join' : 'card join-card'} onSubmit={submit} noValidate>
-      {!compact && <div>
-        <h2 className="card__title">Join with a code</h2>
-        <p className="small">Enter the six-character code from your host.</p>
-      </div>}
-      <div className={compact ? 'landing-join-fields' : 'join-fields'}>
-        <label className="field">{compact ? 'Have a room code?' : 'Room code'}
-          <input ref={input} className="input input--code" value={code} autoComplete="off" autoCapitalize="characters"
-            spellCheck={false} placeholder="e.g. K7QM4P" aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? 'join-code-error' : undefined}
-            onChange={e => { setCode(e.target.value.replace(/\s/g, '').slice(0, 6)); setInvalid(false); }} />
-        </label>
-        <button className={compact ? 'btn btn--lg landing-join-button' : 'btn btn--accent btn--lg btn--block'}
-          disabled={busy !== null}>
-          {busy && busy !== 'create' ? 'Opening…' : <>Join room<Icon name="arrowRight" /></>}
-        </button>
-      </div>
-      {invalid && <div id="join-code-error"><Alert>Enter a six-character room code. Codes exclude I, O, 0 and 1.</Alert></div>}
-      {error && <Alert>{error}</Alert>}
-    </form>
-  );
+  return <form className="room-preview" onSubmit={submit} noValidate>
+    <label className="field">Room code
+      <input ref={input} className="input input--code" value={code} autoComplete="off" autoCapitalize="characters"
+        spellCheck={false} placeholder="e.g. K7QM4P" aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? 'join-code-error' : undefined}
+        onChange={event => { setCode(event.target.value.replace(/\s/g, '').slice(0, 6)); setInvalid(false); }} />
+    </label>
+    {invalid && <div id="join-code-error"><Alert>Enter a six-character room code. Codes exclude I, O, 0 and 1.</Alert></div>}
+    {error && <Alert>{error}</Alert>}
+    <button className="btn btn--primary" disabled={busy !== null}>
+      {busy ? 'Opening…' : <>Join room <Icon name="arrowRight" /></>}
+    </button>
+  </form>;
 }

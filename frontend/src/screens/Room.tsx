@@ -1,4 +1,5 @@
 import { useProfile } from '../profile';
+import { QuizDialog } from '../components/QuizDialog';
 import { QuestionCount } from '../components/QuestionCount';
 import { QuizPicker } from '../components/QuizPicker';
 import { Dropdown } from '../components/Dropdown';
@@ -103,6 +104,7 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
   const solo = room.mode === 'solo';
   const locked = room.players.some(p => !p.isDemo && p.attempt !== 'notStarted');
   const canInvite = !solo && !closed && !locked;
+  const [settings, setSettings] = useState(false);
   const demos = room.demoPlayers ?? room.players.some(p => p.isDemo);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, []);
@@ -117,29 +119,14 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
             <section className="card room-setup">
               <h1 className="hero__title" tabIndex={-1} ref={heading}>{closed ? 'Room closed' : solo ? 'Solo quiz' : host ? 'Your room' : `${room.creatorName}’s room`}</h1>
               {closed ? <a href={href.browse('library')}>Browse quizzes</a> : <>
-                {host && !locked ? <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
-                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
-                {host && !locked && !solo && room.quiz.id && <QuestionCount
-                  publishedCount={room.randomCount === undefined ? room.quiz.questionCount : room.publishedCount}
-                  value={room.randomCount === undefined ? -1 : room.randomCount ? 0 : room.quiz.questionCount}
-                  onChange={count => game.saveSettings(room.quiz.id, room.visibility, demos, count)} disabled={game.busy} />}
+                <p>{room.quiz.id ? room.quiz.title : host ? 'Choose a quiz in room settings.' : 'The host is choosing a quiz.'}</p>
                 {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · {room.sessionMinutes ? Math.floor(room.sessionMinutes) + 'm ' + Math.round((room.sessionMinutes % 1) * 60) + 's total' : '30 seconds each'}</p>}
                 {(host || room.quiz.id) && <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>
                   Start quiz<Icon name="arrowRight" />
                 </button></div>}
-                {host && !solo && <details className="room-options">
-                  <summary>Room options</summary>
-                  <div className="room-options__fields">
-                    <div className="field"><label htmlFor="room-access">Who can join</label>
-                      <Dropdown id="room-access" label="Who can join" value={room.visibility} disabled={game.busy}
-                        options={[{ value: 'private', label: 'Invite only' }, { value: 'public', label: 'Open to everyone' }]}
-                        onChange={v => game.setVisibility(v as Visibility)} />
-                    </div>
-                    {room.quiz.id && !locked && <div><button className="btn btn--secondary btn--sm" disabled={game.busy}
-                      onClick={() => game.saveSettings('', room.visibility, demos)}>Clear quiz selection</button></div>}
-                    <CloseRoom game={game} />
-                  </div>
-                </details>}
+                {host && (!solo || !locked) && <button type="button" className="btn btn--secondary" aria-haspopup="dialog"
+                  onClick={() => setSettings(true)}>Room settings</button>}
+
               </>}
             </section>
             {!solo && <section className="card lobby-roster">
@@ -155,6 +142,28 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
             {host && <InvitePanel code={room.code} token={token} />}
           </aside>}
         </div>
+        {settings && !closed && <QuizDialog title="Room settings" subtitle={`Room ${room.code}`} busy={game.busy}
+          onClose={() => setSettings(false)}>
+          <div className="quiz-options">
+            {game.actionError && <Alert>{game.actionError}</Alert>}
+            {host && !locked && <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
+              onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos)} />}
+            {host && !locked && !solo && room.quiz.id && !room.quiz.id.startsWith('curated-') && <QuestionCount
+              publishedCount={room.randomCount === undefined ? room.quiz.questionCount : room.publishedCount}
+              value={room.randomCount === undefined ? -1 : room.randomCount ? 0 : room.quiz.questionCount}
+              onChange={count => game.saveSettings(room.quiz.id, room.visibility, demos, count)} disabled={game.busy} />}
+            {!solo && <>
+              <div className="field"><label htmlFor="room-access">Who can join</label>
+                <Dropdown id="room-access" label="Who can join" value={room.visibility} disabled={game.busy}
+                  options={[{ value: 'private', label: 'Invite only' }, { value: 'public', label: 'Open to everyone' }]}
+                  onChange={value => game.setVisibility(value as Visibility)} />
+              </div>
+              {room.quiz.id && !locked && <div><button className="btn btn--secondary btn--sm" disabled={game.busy}
+                onClick={() => game.saveSettings('', room.visibility, demos)}>Clear quiz selection</button></div>}
+              <CloseRoom game={game} />
+            </>}
+          </div>
+        </QuizDialog>}
       </main>
     </div>
   );

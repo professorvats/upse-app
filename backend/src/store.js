@@ -5,6 +5,7 @@ import { createMatchmaking, defaultOpponents, demoPlayers, inviteLifetime } from
 import { admitChallenge, challengeCapacity, challengeState, listChallenges, playChallenge, unselectedQuiz } from './challenges.js';
 import { quizSummary } from './catalog.js';
 import { loadQuiz, timedQuiz } from './content.js';
+import { curatedQuiz } from './library.js';
 import { publicQuestion } from './quizzes.js';
 
 const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -294,10 +295,11 @@ export function createStore(database, now) {
     manage(code, token, action, body) {
       return roomAction(code, token, () => fail(409, 'This action requires a self-paced room.'), action, body);
     },
-    createRoom(quizId, player) {
+    createRoom(quizId, player, scope) {
       return database.transaction('write', async db => {
         // A self-paced room can open before its quiz is chosen.
-        const quiz = player.sessionMinutes || (player.questionCount !== undefined && (quizId || player.mode === 'solo' || player.practiceOpponents))
+        const quiz = scope ? await curatedQuiz(db, scope, player.questionCount)
+          : player.sessionMinutes || (player.questionCount !== undefined && (quizId || player.mode === 'solo' || player.practiceOpponents))
           ? await timedQuiz(db, { minutes: player.sessionMinutes, count: player.questionCount, quizId })
           : player.durationHours && quizId === undefined ? unselectedQuiz : await loadQuiz(db, quizId);
         if (!quiz) fail(404, 'Quiz not found.');
