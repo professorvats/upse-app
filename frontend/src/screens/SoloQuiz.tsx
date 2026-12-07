@@ -36,9 +36,9 @@ export function SoloQuiz() {
           else if (selected) void actions.startSolo(selected.id, count < 0 ? undefined : count);
         }}>
           <QuestionCount publishedCount={mixed ? undefined : selected?.questionCount} value={mixed ? Math.max(0, count) : count} onChange={setCount} disabled={busy} />
-          <p className="small">{mixed ? 'The timer gives you 30 seconds per question.'
-            : count < 0 ? 'Play the published quiz with 30 seconds per question.' : selected?.subjectId === 'school-maths' ? 'Starts with your selected class and adds maths questions from other classes as needed.'
-            : 'Starts with your selected topic and adds General Studies questions as needed.'}</p>
+          <p className="small">{mixed ? 'The timer gives you 72 seconds per question on average.'
+            : count < 0 ? 'Play the published quiz with 30 seconds per question.' : selected?.subjectId === 'school-maths' ? 'Questions stay in your selected class.'
+            : 'Starts with your selected topic and stays within its subject.'}</p>
           <button className="btn btn--accent btn--lg" disabled={busy || (!mixed && !selected)}>
             {busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button>
         </form>

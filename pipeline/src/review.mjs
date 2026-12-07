@@ -11,7 +11,7 @@ export async function setQuestionStatus(database, { status, note = null, ids, so
   if (source) add('source_id = ?', source);
   if (topic) add('topic_id = ?', topic);
   // Only questions whose answer a model confirmed blind, without seeing the key.
-  if (verifiedOnly) add(`verification LIKE '%"agreed":true%'`);
+  if (verifiedOnly) add(`verification LIKE '%"agreed":true%' AND verification LIKE '%"subjectAgreed":true%'`);
   return database.transaction('write', db => db.run(
     `UPDATE questions SET status = ?, review_note = ?, updated_at = ? WHERE ${scope.join(' AND ')}`, status, note, now(), ...values));
 }
