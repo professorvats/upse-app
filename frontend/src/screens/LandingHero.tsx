@@ -22,71 +22,120 @@ export function LandingHero({ onBrowse, children }: {
   );
 }
 
+type WarmupCard = {
+  question: WarmupQuestion;
+  answer?: WarmupAnswer & { optionId: string };
+  unavailable?: boolean;
+};
+
 function Warmup() {
-  const [question, setQuestion] = useState<WarmupQuestion | null>(null);
-  const [answer, setAnswer] = useState<(WarmupAnswer & { optionId: string })>();
+  const [cards, setCards] = useState<WarmupCard[]>([]);
+  const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
-  const [unavailable, setUnavailable] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
+  const [direction, setDirection] = useState(0);
+  const face = useRef<HTMLElement>(null);
   const heading = useRef<HTMLParagraphElement>(null);
-  const focusQuestion = useRef(false);
+  const touch = useRef<{x: number; y: number} | null>(null);
+  const suppressClickUntil = useRef(0);
+  const busy = useRef(false);
+  const { question, answer, unavailable } = cards[index] ?? {};
 
   useEffect(() => {
     let active = true;
     api.warmup()
-      .then(next => { if (active) setQuestion(next); })
+      .then(next => { if (active && next) setCards([{question: next}]); })
       .catch((err: Error) => { if (active) setError(err.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
   useLayoutEffect(() => {
-    if (!focusQuestion.current || !question) return;
-    focusQuestion.current = false;
-    if (body.current) body.current.scrollTop = 0;
+    if (!direction) return;
     heading.current?.focus({ preventScroll: true });
-  }, [question]);
+  }, [index, direction]);
 
-  async function nextQuestion() {
+  function updateCard(patch: Partial<WarmupCard>) {
+    setCards(current => current.map((card, i) => i === index ? {...card, ...patch} : card));
+  }
+
+  async function move(step: -1 | 1) {
+    const target = question ? index + step : 0;
+    if (target < 0 || loading || busy.current) return;
+    busy.current = true;
     setLoading(true);
     setError('');
     try {
-      const next = await api.warmup(question?.id);
-      focusQuestion.current = true;
-      setQuestion(next);
-      setAnswer(undefined);
-      setUnavailable(false);
+      let next = cards[target];
+      if (!next) {
+        const fetched = await api.warmup(question?.id);
+        if (!fetched) {
+          setError('No warm-up questions are available yet.');
+          return;
+        }
+        next = {question: fetched};
+      }
+      if (question && face.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        await face.current.animate([
+          { transform: 'none', opacity: 1 },
+          { transform: `translateX(${-step * 22}%) rotate(${-step * 3}deg)`, opacity: 0 },
+        ], { duration: 145, easing: 'ease-in', fill: 'forwards' }).finished;
+      }
+      if (!cards[target]) setCards(current => [...current, next]);
+      setDirection(step);
+      setIndex(target);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t load a question.');
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }
 
   async function checkAnswer(optionId: string) {
-    if (!question || answer?.correct || loading || checking || unavailable) return;
+    if (!question || answer?.correct || loading || busy.current || unavailable) return;
+    busy.current = true;
     setChecking(true);
     setError('');
     try {
       const result = await api.answerWarmup(question.id, optionId);
-      setAnswer({ ...result, optionId });
+      updateCard({answer: { ...result, optionId }});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t check this answer.');
-      setUnavailable(err instanceof ApiError && err.status === 404);
+      if (err instanceof ApiError && err.status === 404) updateCard({unavailable: true});
     } finally {
+      busy.current = false;
       setChecking(false);
     }
   }
 
-  const showNext = answer?.correct || unavailable || (!question && !loading);
   return (
-    <section className="landing-warmup" aria-labelledby="warmup-title" aria-busy={loading || checking}>
+    <section className="warmup-stack" aria-labelledby="warmup-title" aria-busy={loading || checking}>
+      <article className="landing-warmup" key={index} ref={face} data-direction={direction}
+        onTouchStart={event => {
+          const point = event.touches[0];
+          touch.current = event.touches.length === 1 ? {x:point.clientX, y:point.clientY} : null;
+        }}
+        onTouchCancel={() => { touch.current = null; }}
+        onTouchEnd={event => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start || event.touches.length) return;
+          const point = event.changedTouches[0];
+          const dx = point.clientX - start.x;
+          if (Math.abs(dx) < 55 || Math.abs(dx) < 1.5 * Math.abs(point.clientY - start.y)) return;
+          suppressClickUntil.current = Date.now() + 350;
+          void move(dx < 0 ? 1 : -1);
+        }}
+        onClickCapture={event => {
+          if (event.detail && Date.now() < suppressClickUntil.current) {event.preventDefault(); event.stopPropagation();}
+        }}>
       <div className="warmup-top">
         <h2 id="warmup-title"><Icon name="bulb" size={18} />Quick warm-up</h2>
+        {question && <span className="warmup-number">Card {index + 1}</span>}
       </div>
-      <div className="warmup-body" ref={body} role="region" aria-label="Warm-up question" tabIndex={question ? 0 : undefined}>
+      <div className="warmup-body" role="region" aria-label="Warm-up question" tabIndex={question ? 0 : undefined}>
         {question ? <>
           {question.context && <p className="warmup-context">{question.context}</p>}
           <p className="warmup-question" id="warmup-question" ref={heading} tabIndex={-1}>{question.prompt}</p>
@@ -105,14 +154,19 @@ function Warmup() {
         </> : <p className="warmup-question">{loading ? 'Loading a question…' : error ? 'Question unavailable' : 'No warm-up questions are available yet.'}</p>}
       </div>
       <div className="warmup-feedback" role="status" tabIndex={answer?.correct ? 0 : undefined}>
-        {error || (loading && question ? 'Loading the next question…' : checking ? 'Checking your answer…'
+        {error || (loading && question ? 'Loading card…' : checking ? 'Checking your answer…'
           : answer?.correct ? `Correct! ${answer.explanation}` : answer ? 'Try another answer.'
           : question ? 'Pick an answer to reveal the explanation.' : '')}
       </div>
-      <button type="button" className="btn btn--accent warmup-next" data-visible={!!showNext}
-        disabled={!showNext || loading || checking} onClick={() => void nextQuestion()}>
-        {!question ? 'Try again' : 'Next question'}<Icon name="arrowRight" size={16} />
-      </button>
+      <nav className="warmup-controls" aria-label="Warm-up cards">
+        <button type="button" className="btn btn--secondary" aria-label="Previous card" disabled={!index || loading || checking} onClick={() => void move(-1)}>
+          <Icon name="arrowLeft" /> Previous
+        </button>
+        <button type="button" className="btn btn--primary" disabled={loading || checking} onClick={() => void move(1)}>
+          {question ? 'Next card' : 'Try again'} <Icon name="arrowRight" />
+        </button>
+      </nav>
+      </article>
     </section>
   );
 }
