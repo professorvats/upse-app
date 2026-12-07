@@ -120,7 +120,7 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
           <span className="library-quiz__icon" data-subject={r.quiz.subjectId} aria-hidden="true"><SubjectIcon subjectId={r.quiz.subjectId} /></span>
           <div className="room-row__text">
             <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
-            <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)}</div>
+            <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)} · {r.quiz.questionCount} questions</div>
           </div>
           <button className="btn btn--primary room-join" disabled={busy !== null} onClick={() => onJoin(r.code)}
             aria-label={`Join ${r.quiz.title}, room ${r.code}`}>
