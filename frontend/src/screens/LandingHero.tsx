@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, type WarmupAnswer, type WarmupQuestion } from '../api';
-import { Icon } from '../components/Icon';
+import { SoundToggle, useQuizSound } from '../components/QuizSound';
+import { Icon, SubjectIcon } from '../components/Icon';
 import './landing.css';
 
 export function LandingHero({ onBrowse, children }: {
@@ -10,11 +11,11 @@ export function LandingHero({ onBrowse, children }: {
   return (
     <section className="landing-hero" aria-labelledby="landing-title">
       <div className="landing-intro">
-        <h1 id="landing-title">What will you <em>practice today?</em></h1>
+        <h2 id="landing-title">What will you <em>practice today?</em></h2>
         <p>Choose a UPSC topic or a Class 6–12 maths quiz. Practice on your own or share a room with friends.</p>
         <div className="landing-actions">
           <a href="#/solo-quiz" className="btn btn--lg landing-solo">Timed practice <Icon name="clock" size={18} /></a>
-          <button type="button" className="btn btn--lg btn--secondary" onClick={onBrowse}>Browse free quizzes <Icon name="arrowRight" size={18} /></button>
+          <button type="button" className="btn btn--lg btn--secondary" onClick={onBrowse}>Quiz library <Icon name="arrowRight" size={18} /></button>
         </div>
         {children}
       </div>
@@ -27,15 +28,30 @@ type WarmupCard = {
   question: WarmupQuestion;
   answer?: WarmupAnswer & { optionId: string };
   unavailable?: boolean;
+  deadline?: number;
 };
 
 function Warmup() {
+  const sound = useQuizSound();
   const [cards, setCards] = useState<WarmupCard[]>([]);
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [direction, setDirection] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const deadline = cards[index]?.deadline;
+  const solved = cards[index]?.answer?.correct;
+  useEffect(() => {
+    if (!deadline || solved) return;
+    const timer = window.setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= deadline) window.clearInterval(timer);
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [deadline, solved]);
+  const seconds = deadline ? Math.max(0, Math.ceil((deadline - now) / 1000)) : 30;
   const face = useRef<HTMLElement>(null);
   const heading = useRef<HTMLParagraphElement>(null);
   const touch = useRef<{x: number; y: number} | null>(null);
@@ -95,12 +111,14 @@ function Warmup() {
   }
 
   async function checkAnswer(optionId: string) {
-    if (!question || answer?.correct || loading || busy.current || unavailable) return;
+    if ((deadline && Date.now() >= deadline) || !question || answer?.correct || loading || busy.current || unavailable) return;
     busy.current = true;
     setChecking(true);
+    sound.play('select');
     setError('');
     try {
       const result = await api.answerWarmup(question.id, optionId);
+      sound.play(result.correct ? 'correct' : 'incorrect');
       updateCard({answer: { ...result, optionId }});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Couldn’t check this answer.');
@@ -133,16 +151,25 @@ function Warmup() {
           if (event.detail && Date.now() < suppressClickUntil.current) {event.preventDefault(); event.stopPropagation();}
         }}>
       <div className="warmup-top">
-        <h2 id="warmup-title"><Icon name="bulb" size={18} />Quick warm-up</h2>
+        <h2 id="warmup-title">{question ? <SubjectIcon {...question} /> : <Icon name="bulb" size={18} />}Quick warm-up</h2>
+        <SoundToggle sound={sound} />
         {question && <span className="warmup-number">Card {index + 1}</span>}
       </div>
-      <div className="warmup-body" role="region" aria-label="Warm-up question" tabIndex={question ? 0 : undefined}>
+      <div className="warmup-body" role="region" aria-label="Warm-up question">
         {question ? <>
           {question.context && <p className="warmup-context">{question.context}</p>}
           <p className="warmup-question" id="warmup-question" ref={heading} tabIndex={-1}>{question.prompt}</p>
+          {!solved && <div className="warmup-timer">
+            {deadline && seconds > 0 ? <span role="timer"><Icon name="clock" /> {seconds}s left</span> :
+              <button className="btn btn--secondary btn--sm" disabled={checking || loading} onClick={() => {
+                const time = Date.now();
+                setNow(time);
+                updateCard({ deadline: time + 30000 });
+              }}>{deadline ? 'Restart 30s timer' : 'Start 30s timer'}</button>}
+          </div>}
           <div className="warmup-answers" role="group" aria-labelledby="warmup-question">
             {question.options.map((option, index) => (
-              <button key={option.id} type="button" disabled={loading || checking || unavailable}
+              <button key={option.id} type="button" disabled={loading || checking || unavailable || seconds === 0}
                 aria-pressed={answer?.optionId === option.id} aria-disabled={answer?.correct || undefined}
                 data-result={answer?.optionId === option.id ? (answer.correct ? 'correct' : 'incorrect') : undefined}
                 onClick={() => void checkAnswer(option.id)}>
@@ -154,9 +181,9 @@ function Warmup() {
           </div>
         </> : <p className="warmup-question">{loading ? 'Loading a question…' : error ? 'Question unavailable' : 'No warm-up questions are available yet.'}</p>}
       </div>
-      <div className="warmup-feedback" role="status" tabIndex={answer?.correct ? 0 : undefined}>
+      <div className="warmup-feedback" role="status">
         {error || (loading && question ? 'Loading card…' : checking ? 'Checking your answer…'
-          : answer?.correct ? `Correct! ${answer.explanation}` : answer ? 'Try another answer.'
+          : answer?.correct ? `Correct! ${answer.explanation}` : seconds === 0 ? 'Time’s up. Restart the timer or try the next card.' : answer ? 'Try another answer.'
           : question ? 'Pick an answer to reveal the explanation.' : '')}
       </div>
       <nav className="warmup-controls" aria-label="Warm-up cards">

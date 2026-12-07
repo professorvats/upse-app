@@ -69,7 +69,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     const [hostStart, guestStart] = await Promise.all([longRoom, longGuest].map(({ token }) =>
       call('POST', longPath + '/start', { token })));
     assert.equal(hostStart.question.id, guestStart.question.id);
-    assert.equal(hostStart.deadlineAt, time + picked * 72000);
+    assert.equal(hostStart.deadlineAt, time + 30000);
     await call('PATCH', longPath, { token: longRoom.token, body: { visibility: 'private', questionCount: 10 }, status: 409 });
     await call('POST', longPath + '/close', { token: longRoom.token });
     const solo = await call('POST', '/rooms', { status: 201, body: { mode: 'solo', quizId: 'indian-polity',

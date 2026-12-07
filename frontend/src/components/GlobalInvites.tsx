@@ -40,7 +40,7 @@ export function InviteInbox({ currentRoom }: { currentRoom?: string }) {
     <div className="invite-sender" role="status">
       <Avatar id={invite.code} name={invite.creatorName} large />
       <div><h2 className="card__title">{invite.creatorName} challenged you to a quiz</h2>
-      <p className="small">{invite.quiz.title}</p></div>
+      <p className="small">{invite.quiz.title} · {invite.quiz.questionCount} questions</p></div>
     </div>
     {actions.error && <Alert>{actions.error}</Alert>}
     <div className="inline">

@@ -4,6 +4,16 @@ import pg from 'pg';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
+// Case matters in scientific notation. Reject only choices that are identical after trimming.
+function eligibleQuestionsQuery(options) {
+  return `SELECT q.* FROM questions q
+    WHERE q.status='approved'
+    AND (q.origin <> 'imported' OR lower(q.context || ' ' || q.prompt) NOT LIKE '%fig. %')
+    AND NOT EXISTS (
+      SELECT 1 FROM ${options} GROUP BY trim(value) HAVING COUNT(*) > 1
+    )`;
+}
+
 // Columns added after the first release. `CREATE TABLE IF NOT EXISTS` leaves an existing table alone,
 // so each is added by hand; both engines allow the same ALTER once the column is missing.
 const columns = [['paper', 'TEXT'], ['paper_year', 'INTEGER']];
@@ -30,6 +40,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
       run: async (sql, ...params) => prepare(sql).run(...params).changes,
     };
     const api = {
+      get: (sql, ...params) => api.transaction('read', db => db.get(sql, ...params)),
       async init(seed) {
         db.exec('PRAGMA journal_mode = WAL;');
         db.exec(schema.replaceAll('BIGINT', 'INTEGER').replaceAll('\n);', '\n) STRICT;'));
@@ -38,6 +49,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
           if (!present.has(name)) db.exec(`ALTER TABLE questions ADD COLUMN ${name} ${type}`);
         }
         db.exec(paperIndex);
+        db.exec('CREATE VIEW IF NOT EXISTS eligible_questions AS ' + eligibleQuestionsQuery('json_each(q.options)'));
         if (seed) await api.transaction('write', seed);
       },
       transaction(mode, work) {
@@ -87,6 +99,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
   }
 
   return {
+    get: queriesFor(pool)('').get,
     async init(seed) {
       const client = await pool.connect();
       try {
@@ -97,6 +110,8 @@ export function createDatabase({ filename, databaseUrl, onError }) {
           await client.query(`ALTER TABLE questions ADD COLUMN IF NOT EXISTS ${name} ${type}`);
         }
         await client.query(paperIndex);
+        await client.query('CREATE OR REPLACE VIEW eligible_questions AS ' +
+          eligibleQuestionsQuery('json_array_elements_text(CAST(q.options AS json)) AS choices(value)'));
         if (seed) await seed(queriesFor(client)(''));
         await client.query('COMMIT');
       } catch (error) {

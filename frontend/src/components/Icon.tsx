@@ -1,6 +1,9 @@
 // Thin outline icons (16px, 1.5px stroke), drawn in currentColor.
 
 const paths = {
+  dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  maths: 'M4 6h7m-3.5-3.5v7M15 6h6M5 15l6 6m0-6-6 6m10-6h6m-6 5h6',
+  palette: 'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-12-6-12zM7 10h.01M10 7h.01M15 7h.01M18 10h.01',
   filter: 'M3 7h6m4 0h8M3 17h12m4 0h2M9 4v6m6 4v6',
   search: 'M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0zm-2 4 6 6',
   chevronDown: 'm6 9 6 6 6-6',
@@ -40,9 +43,18 @@ export function Icon({ name, size = 16, strokeWidth = 1.5 }: { name: IconName; s
 
 const subjectIcons: Readonly<Record<string, IconName>> = {
   polity: 'courthouse', geography: 'globe', history: 'scroll', economy: 'chart',
-  environment: 'leaf', science: 'flask',
+  environment: 'leaf', science: 'flask', 'school-maths': 'maths', csat: 'maths', 'art-culture': 'palette',
 };
 
-export function SubjectIcon({ subjectId }: { subjectId: string | null }) {
-  return <Icon name={subjectIcons[subjectId ?? ''] ?? 'book'} size={20} />;
+const topicIcons: Readonly<Record<string, IconName>> = {
+  parliament: 'courthouse', constitution: 'scroll', judiciary: 'courthouse',
+  'globes-and-maps': 'globe', biodiversity: 'leaf', 'plant-life': 'leaf',
+  chemistry: 'flask', 'sculpture-and-painting': 'palette', inflation: 'chart',
+};
+
+export function SubjectIcon({ subjectId, topicId }: { subjectId: string | null; topicId?: string | null }) {
+  const icon = topicIcons[topicId ?? ''] ?? subjectIcons[subjectId ?? ''];
+  if (icon) return <Icon name={icon} size={20} />;
+  const initials = (subjectId || topicId || '').split('-').slice(0, 2).map(word => word[0]).join('').toUpperCase();
+  return initials ? <span aria-hidden="true">{initials}</span> : <Icon name="book" size={20} />;
 }

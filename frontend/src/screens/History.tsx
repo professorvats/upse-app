@@ -3,7 +3,7 @@ import { useProfile } from '../profile';
 import { rooms, type HistoryEntry } from '../rooms';
 import { useRoomActions } from '../components/OpenRooms';
 import { Alert } from '../components/ui';
-import { Icon } from '../components/Icon';
+import { Icon, SubjectIcon } from '../components/Icon';
 import { href } from '../router';
 
 export function History() {
@@ -41,6 +41,7 @@ export function History() {
           <div><a className="btn btn--accent" href={href.browse('library')}>Browse quizzes<Icon name="arrowRight" /></a></div>
         </section> : <ul className="library-list card">
           {history.map(entry => <li className="history-entry" key={entry.code}>
+            <span className="library-quiz__icon" aria-hidden="true"><SubjectIcon {...entry.quiz} /></span>
             <div className="library-quiz__text">
               <strong>{entry.quiz.title}</strong>
               <span className="small">{entry.score} of {entry.quiz.questionCount} correct · {new Date(entry.finishedAt).toLocaleDateString()}</span>

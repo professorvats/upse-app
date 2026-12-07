@@ -114,7 +114,11 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
         prompt: 'Which dynasty built the Sun Temple at Konark?', options: ['Ganga', 'Chola', 'Hoysala', 'Pallava'], answer: 0,
         explanation: 'Built by Narasimhadeva I.',
       }, { ...temple, originKey: 'c1-4', status: 'draft' }));
-      for (const [number, questions] of [[1, ['art-1', 'art-2', 'art-4']], [2, ['art-1', 'art-2', 'art-3']]]) {
+      await insertQuestion(db, generated('art-broken', {
+        prompt: 'Which printed symbol matches the reference?', options: ['m', ' m ', 's', 'g'], answer: 0,
+        explanation: 'Source extraction lost the exponent.',
+      }, { ...temple, originKey: 'ocr' }));
+      for (const [number, questions] of [[1, ['art-1', 'art-2', 'art-4']], [2, ['art-1', 'art-2', 'art-3']], [3, ['art-broken']]]) {
         await db.run(`INSERT INTO quizzes (id, title, subject_id, topic_id, origin, created_at)
           VALUES (?, ?, 'art-culture', 'temple-architecture', 'built', 1)`, 'temple-set-' + number, 'Temple Architecture: Set ' + number);
         for (const [position, question] of questions.entries()) {
@@ -126,12 +130,14 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
 
     const firstWarmup = (await call('GET', '/warmup')).question;
     assert.equal(firstWarmup.id, 'art-1');
-    assert.deepEqual(Object.keys(firstWarmup).sort(), ['context', 'id', 'options', 'prompt']);
+    assert.deepEqual(Object.keys(firstWarmup).sort(), ['context', 'id', 'options', 'prompt', 'subjectId', 'topicId']);
     assert.deepEqual(await call('POST', '/warmup/answer', { body: { questionId: 'art-1', optionId: '2' } }), { correct: false });
     assert.deepEqual(await call('POST', '/warmup/answer', { body: { questionId: 'art-1', optionId: '1' } }),
       { correct: true, explanation: 'Nagara temples rise in a shikhara.' });
     await call('POST', '/warmup/answer', { body: { questionId: 'art-1', optionId: '9' }, status: 400 });
     await call('POST', '/warmup/answer', { body: { questionId: 'art-4', optionId: '1' }, status: 404 });
+    await call('POST', '/warmup/answer', { body: { questionId: 'art-broken', optionId: '1' }, status: 404 });
+    await call('GET', '/quizzes/temple-set-3', { status: 404 });
     const seen = new Set();
     let warmup = firstWarmup;
     do {

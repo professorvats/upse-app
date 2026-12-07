@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ROUND_MS, type Room } from '../rooms';
 import { useTicker, type RoomGame } from '../useRoom';
-import { Icon } from '../components/Icon';
+import { SoundToggle, useQuizSound } from '../components/QuizSound';
+import { Icon, SubjectIcon } from '../components/Icon';
 import { href } from '../router';
 import { AppBar, Progress } from '../components/ui';
 
@@ -9,6 +10,14 @@ const LETTERS = 'ABCDEFGH';
 
 export function Play({ room, game, banner }: { room: Room; game: RoomGame; banner: ReactNode }) {
   const question = room.question!;
+  const sound = useQuizSound();
+  const [pendingOption, setPendingOption] = useState('');
+  async function submit(optionId: string) {
+    setPendingOption(optionId);
+    sound.play('select');
+    await game.answer(question.id, optionId);
+    setPendingOption('');
+  }
   useTicker(true);
   const remainingMs = Math.max(0, Math.min(room.sessionMinutes ? room.sessionMinutes * 60000 : ROUND_MS, (room.deadlineAt ?? 0) - game.serverNow()));
   const secs = Math.ceil(remainingMs / 1000);
@@ -26,6 +35,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
   useEffect(() => {
     if (!ready || game.busy || advanced.current === question.id) return;
     advanced.current = question.id;
+    if (timeUp) sound.play('timeout');
     void advance(question.id);
   }, [ready, question.id, game.busy, advance]);
 
@@ -45,6 +55,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
       <main className="home-main" id="main-content" tabIndex={-1}>
         <div className="quiz-toolbar">
           <Progress current={question.number} total={room.quiz.questionCount} />
+          <SoundToggle sound={sound} />
           <div className="quiz-clock" data-low={low}>
             <Icon name="clock" size={20} />
             <span role="timer" aria-live="off" aria-label="Time left">{timeUp ? 'Time’s up' : `${room.sessionMinutes ? Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : secs + 's'} left`}</span>
@@ -57,14 +68,14 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
         <div className="col-main">
           <section className="card card--hero quiz-prompt">
             <div className="inline">
-              <span className="badge badge--neutral">{room.quiz.subject}</span>
+              <span className="badge badge--neutral"><SubjectIcon subjectId={question.subjectId ?? room.quiz.subjectId} topicId={question.subjectId ? question.topicId : room.quiz.topicId} />{question.subject ?? room.quiz.subject}</span>
               {room.mode !== 'solo' && <span className="badge badge--neutral">Room {room.code}</span>}
             </div>
             <h1 className="question" ref={heading} tabIndex={-1}>{question.prompt}</h1>
           </section>
 
           <section className="card quiz-answers">
-            <h2 className="card__title">Choose one</h2>
+            <h2 className="card__title" role="status">{pendingOption ? 'Submitting answer…' : 'Choose one'}</h2>
 
             <div className="options" role="group" aria-label="Answer options">
               {question.options.map((o, i) => {
@@ -76,7 +87,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
                   );
                 }
                 return (
-                  <button key={o.id} className="option" disabled={game.busy} onClick={() => game.answer(question.id, o.id)}>
+                  <button key={o.id} className="option" disabled={game.busy} data-pending={pendingOption === o.id || undefined} onClick={() => void submit(o.id)}>
                     <span className="option__key">{LETTERS[i]}</span><span className="option__text">{o.text}</span>
                   </button>
                 );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function useInfiniteList<T>(load: (offset: number) => Promise<{ items: T[]; next: number | null }>) {
   const [request, setRequest] = useState({ offset: 0 });
@@ -34,22 +34,9 @@ export function useInfiniteList<T>(load: (offset: number) => Promise<{ items: T[
 export function MoreResults({ label, pending, more, onMore }: {
   label: string; pending: boolean; more: boolean; onMore: () => void;
 }) {
-  const button = useRef<HTMLButtonElement>(null);
-  const load = useRef(onMore);
-  useEffect(() => { load.current = onMore; }, [onMore]);
-  useEffect(() => {
-    const target = button.current;
-    if (!target || pending || !more || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) load.current();
-    }, { rootMargin: '24px 0px' });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [pending, more]);
-
   if (!more) return null;
   return <div className="feed-more">
-    <button ref={button} type="button" className="btn btn--secondary" aria-disabled={pending}
+    <button type="button" className="btn btn--secondary" aria-disabled={pending}
       onClick={() => { if (!pending) onMore(); }}> {pending ? 'Loading…' : `Load more ${label}`}</button>
   </div>;
 }

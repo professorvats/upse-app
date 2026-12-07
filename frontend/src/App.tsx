@@ -37,7 +37,9 @@ function RouteFocus({ path, previous }: { path: string; previous: MutableRefObje
     if (previous.current === path) return;
     previous.current = path;
     window.scrollTo(0, 0);
-    document.getElementById('main-content')?.focus({ preventScroll: true });
+    const main = document.getElementById('main-content');
+    main?.scrollTo(0, 0);
+    main?.focus({ preventScroll: true });
   }, [path, previous]);
   return null;
 }
@@ -72,6 +74,7 @@ export function App() {
           <RouteFocus path={path} previous={previousPath} />
         </Suspense>
       </ScreenBoundary>
+      {route.name !== 'home' && route.name !== 'history' && <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>}
     </ProfileProvider>
   );
 }

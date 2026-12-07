@@ -4,7 +4,7 @@ import { inviteLink } from '../router';
 import { Icon } from './Icon';
 
 export function RoomInvite({ room, inline = false, children }: {
-  room: Pick<Room, 'code' | 'visibility'>; inline?: boolean; children?: ReactNode;
+  room: Pick<Room, 'code' | 'visibility' | 'quiz'>; inline?: boolean; children?: ReactNode;
 }) {
   const [status, setStatus] = useState('');
   const [showLink, setShowLink] = useState(false);
@@ -37,6 +37,7 @@ export function RoomInvite({ room, inline = false, children }: {
           : <h2 className="card__title">Invite people</h2>}
         <span className={`badge ${isPublic ? 'badge--accent' : 'badge--neutral'}`}>{isPublic ? 'Open to everyone' : 'Invite only'}</span>
       </div>
+      {room.quiz.id && <p className="small">{room.quiz.title} · {room.quiz.questionCount} questions</p>}
       <div className="spread" style={{ alignItems: 'flex-end' }}>
         <div>
           <span className="small">Room code</span>

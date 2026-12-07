@@ -6,9 +6,7 @@ import { Alert, Avatar } from './components/ui';
 
 interface ProfileApi {
   profile: ProfileSession | null;
-  /** Resolves with the saved profile, asking for a name first if there isn't one. Rejects if the person cancels. */
   guestProfile: () => Promise<ProfileSession>;
-  requireProfile: () => Promise<ProfileSession>;
   /** Edits the display name on the current profile. */
   changeName: () => void;
 }
@@ -24,15 +22,6 @@ export function useProfile() {
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState(() => { const saved = loadProfile(); return saved?.token ? saved : null; });
   const [asking, setAsking] = useState(false);
-  const pending = useRef<{ resolve: (p: ProfileSession) => void; reject: (e: Error) => void } | null>(null);
-
-  const ask = useCallback(() => new Promise<ProfileSession>((resolve, reject) => {
-    pending.current = { resolve, reject };
-    setAsking(true);
-  }), []);
-
-  const requireProfile = useCallback(() => (profile ? Promise.resolve(profile) : ask()), [profile, ask]);
-
   const guestRequest = useRef<Promise<ProfileSession>>();
   function guestProfile() {
     if (profile) return Promise.resolve(profile);
@@ -44,22 +33,18 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return guestRequest.current;
   }
 
-  const changeName = useCallback(() => { ask().catch(() => {}); }, [ask]);
+  const changeName = useCallback(() => setAsking(true), []);
 
   function done(saved: ProfileSession | null) {
     setAsking(false);
     if (saved) {
       saveProfile(saved);
       setProfile(saved);
-      pending.current?.resolve(saved);
-    } else {
-      pending.current?.reject(new Error('cancelled'));
     }
-    pending.current = null;
   }
 
   return (
-    <Ctx.Provider value={{ profile, requireProfile, guestProfile, changeName }}>
+    <Ctx.Provider value={{ profile, guestProfile, changeName }}>
       {children}
       {asking && <NameDialog current={profile} onDone={done} />}
     </Ctx.Provider>
@@ -96,7 +81,7 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
     <dialog ref={ref} className="dialog" aria-labelledby="profile-dialog-title" onCancel={e => { e.preventDefault(); onDone(null); }}>
       <form className="card" style={{ gap: 20 }} onSubmit={submit} noValidate>
         <div className="page-head">
-          <h2 className="hero__title" id="profile-dialog-title">{current ? 'Your account' : 'Play for free'}</h2>
+          <h2 className="hero__title" id="profile-dialog-title">{current ? 'Your account' : 'Log in or choose a name'}</h2>
           <p className="sub">Pick a display name for rooms and leaderboards.</p>
         </div>
         <label className="field">Your name
@@ -117,11 +102,13 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
 /** The signed-in name in the app bar; click to change it. */
 export function ProfileChip() {
   const { profile, changeName } = useProfile();
-  if (!profile) return <button type="button" className="btn btn--secondary" onClick={changeName}>Account</button>;
+  if (!profile) return <button type="button" className="btn btn--secondary" onClick={changeName}>Log in</button>;
   return (
+    <>
+    {!profile.google && <button type="button" className="btn btn--secondary" onClick={changeName}>Log in</button>}
     <button className="chip" onClick={changeName} title="Your account">
       <Avatar id={profile.profile.id} name={profile.profile.name} />
       <span className="li__name" style={{ maxWidth: 160 }}>{profile.profile.name}</span>
-    </button>
+    </button></>
   );
 }

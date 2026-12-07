@@ -22,7 +22,7 @@ export interface ProfileSession { google?: boolean; profile: Profile; token: str
 export interface LeaderboardEntry { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
 export interface LeaderboardScope { subjectId?: string; topicId?: string; quizId?: string }
 export type LeaderboardPeriod = 'weekly' | 'monthly';
-export interface WarmupQuestion { id: string; context: string; prompt: string; options: { id: string; text: string }[] }
+export interface WarmupQuestion { subjectId: string; topicId: string | null; id: string; context: string; prompt: string; options: { id: string; text: string }[] }
 export type WarmupAnswer = { correct: false } | { correct: true; explanation: string };
 
 export class ApiError extends Error {
@@ -81,7 +81,7 @@ export const api = {
   topicQuizzes: (topicId: string) =>
     request<{ quizzes: QuizSummary[] }>(`/topics/${encodeURIComponent(topicId)}/quizzes`).then(r => r.quizzes),
   leaderboard: ({ subjectId, topicId, quizId, period }: LeaderboardScope & { period?: LeaderboardPeriod } = {}) => {
-    const params = new URLSearchParams(period ? { period } : { includeDemo: 'true' });
+    const params = new URLSearchParams(period ? { period } : undefined);
     if (subjectId) params.set('subjectId', subjectId);
     if (topicId) params.set('topicId', topicId);
     if (quizId) params.set('quizId', quizId);

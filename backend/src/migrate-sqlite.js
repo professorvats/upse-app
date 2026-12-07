@@ -44,6 +44,11 @@ try {
   for (const entry of multiplayerTables) {
     if (source.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(entry[0])) tables.push(entry);
   }
+  const contentTables = ['subjects', 'topics', 'sources', 'chapters', 'questions', 'quizzes', 'quiz_questions', 'pipeline_runs'];
+  for (const table of contentTables) {
+    const columns = source.prepare('SELECT name FROM pragma_table_info(?)').all(table);
+    if (columns.length) tables.push([table, columns.map(column => column.name)]);
+  }
   const counts = await destination.transaction('write', async db => {
     const names = tables.map(([table]) => table).join(', ');
     await db.run('LOCK TABLE ' + names + ' IN ACCESS EXCLUSIVE MODE');
@@ -55,6 +60,8 @@ try {
 
     const imported = {};
     for (const [table, columns] of tables) {
+      if (columns.some(column => !/^[a-z_]+$/.test(column))) throw new Error('Unexpected column name in ' + table);
+      const selfReference = { topics: 'parent_id', questions: 'near_duplicate_of' }[table];
       const columnList = columns.join(', ');
       const rows = source.prepare(`SELECT ${columnList} FROM ${table}`).all();
       const slot = '(' + columns.map(() => '?').join(', ') + ')';
@@ -62,11 +69,16 @@ try {
       for (let offset = 0; offset < rows.length; offset += 250) {
         const batch = rows.slice(offset, offset + 250);
         const placeholders = batch.map(() => slot).join(', ');
-        const values = batch.flatMap(row => columns.map(column => row[column]));
+        const values = batch.flatMap(row => columns.map(column => column === selfReference ? null : row[column]));
         await db.run(`INSERT INTO ${table} (${columnList}) VALUES ${placeholders}`, ...values);
       }
 
       const { count } = await db.get('SELECT COUNT(*) AS count FROM ' + table);
+      if (selfReference) {
+        for (const row of rows.filter(row => row[selfReference] != null)) {
+          await db.run(`UPDATE ${table} SET ${selfReference}=? WHERE id=?`, row[selfReference], row.id);
+        }
+      }
       if (Number(count) !== rows.length) throw new Error(`Row count did not match for ${table}.`);
       imported[table] = rows.length;
     }

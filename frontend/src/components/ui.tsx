@@ -9,7 +9,7 @@ function AvatarInitials({ seed }: { seed: string }) {
 
 const AvatarIllustration = lazy(() => import('./AvatarIllustration').catch(() => ({ default: AvatarInitials })));
 
-export function AppBar({ onLeave }: { onLeave?: () => void }) {
+export function AppBar({ onLeave, current }: { onLeave?: () => void; current?: 'play' | 'progress' }) {
   const playing = Boolean(onLeave);
   return (
     <header className="appbar">
@@ -23,7 +23,13 @@ export function AppBar({ onLeave }: { onLeave?: () => void }) {
           QuizBattel
         </a>}
       <div className="appbar__end">
-        {playing ? <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button> : <ProfileChip />}
+        {playing ? <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button> : <>
+          <nav className="account-nav" aria-label="Activity">
+            <a href={href.home()} aria-current={current === 'play' ? 'page' : undefined}>Play</a>
+            <a href={href.history()} aria-current={current === 'progress' ? 'page' : undefined}>Progress</a>
+          </nav>
+          <ProfileChip />
+        </>}
       </div>
     </header>
   );

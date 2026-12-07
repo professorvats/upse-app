@@ -15,7 +15,7 @@ const questionColumns = ['id', 'wording_hash', 'answer_hash', 'context', 'prompt
 // reach a player. `count` is the number of those approved questions.
 const playableQuizzes = `SELECT q.id, q.title, q.subject_id, q.topic_id, CAST(COUNT(*) AS INTEGER) AS count
   FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
-  LEFT JOIN questions x ON x.id = qq.question_id AND x.status = 'approved'
+  LEFT JOIN eligible_questions x ON x.id = qq.question_id
   GROUP BY q.id, q.title, q.subject_id, q.topic_id
   HAVING COUNT(*) = COUNT(x.id)
   ORDER BY q.sort_order, q.id`;
@@ -69,7 +69,7 @@ export async function loadQuiz(db, id) {
   const questions = await db.all(`SELECT x.id, x.context, x.prompt, x.options, x.answer, x.explanation, x.status,
     q.title, q.subject_id, q.topic_id, s.title AS subject_title
     FROM quizzes q JOIN subjects s ON s.id = q.subject_id
-    JOIN quiz_questions qq ON qq.quiz_id = q.id JOIN questions x ON x.id = qq.question_id
+    JOIN quiz_questions qq ON qq.quiz_id = q.id LEFT JOIN eligible_questions x ON x.id = qq.question_id
     WHERE q.id = ? ORDER BY qq.position`, id);
   if (!questions.length || questions.some(question => question.status !== 'approved')) return null;
   const quiz = questions[0];
@@ -90,7 +90,7 @@ export async function loadQuiz(db, id) {
   };
 }
 
-const gsPool = "FROM questions WHERE status='approved' AND subject_id NOT IN ('school-maths','csat')";
+const gsPool = "FROM eligible_questions WHERE subject_id NOT IN ('school-maths','csat')";
 export const practicePaceSeconds = 72;
 
 export const questionCounts = [0, 10, 40, 80, 120];
@@ -99,15 +99,17 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
   const quiz = quizId ? await loadQuiz(db, quizId) : null;
   if (quizId && !quiz) return null;
   const pool = quiz?.subjectId === 'school-maths'
-    ? "FROM questions WHERE status='approved' AND subject_id='school-maths'"
-    : gsPool;
+    ? "FROM eligible_questions WHERE subject_id='school-maths'"
+    : quiz?.subjectId === 'csat' ? "FROM eligible_questions WHERE subject_id='csat'" : gsPool;
   let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
   if (questionCount === 0) {
     const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`);
-    const max = Math.max(10, Math.min(120, Number(available)));
-    questionCount = previousRandomCount ?? randomInt(10, max + 1);
+    const max = Math.min(120, Number(available));
+    if (!max) throw Object.assign(new Error('No questions are available.'), { statusCode: 409 });
+    questionCount = previousRandomCount ? Math.min(previousRandomCount, max) : randomInt(Math.min(10, max), max + 1);
   }
-  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${pool}
+  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation, subject_id, topic_id,
+    (SELECT title FROM subjects s WHERE s.id=eligible_questions.subject_id) AS subject ${pool}
     ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM() LIMIT ?`,
   quiz?.topicId ?? '', quiz?.subjectId ?? '', questionCount);
   if (rows.length !== questionCount) {
@@ -116,11 +118,12 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
   return {
     ...quiz,
     id: quiz?.id ?? (minutes ? `gs-practice-${minutes}` : `gs-mixed-${questionCount}`),
-    title: quiz?.title ?? 'General Studies practice',
+    title: quiz ? `${quiz.title} · Mixed practice` : 'General Studies practice',
     subject: quiz?.subject ?? 'General Studies',
+    publishedCount: quiz?.questions.length,
     randomCount: count === 0,
-    sessionMinutes: minutes ?? questionCount * practicePaceSeconds / 60,
-    questions: rows.map(q => ({ id: q.id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
+    sessionMinutes: minutes,
+    questions: rows.map(q => ({ id: q.id, subject: q.subject, subjectId: q.subject_id, topicId: q.topic_id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
       correctOptionId: String(q.answer + 1), explanation: q.explanation })),
   };
 }
@@ -198,15 +201,15 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
     },
     warmup(after = '') {
       return database.transaction('read', async db => {
-        const next = cursor => db.get(`SELECT id, context, prompt, options FROM questions
-          WHERE status='approved' AND id>? ORDER BY id LIMIT 1`, cursor);
+        const next = cursor => db.get(`SELECT id, context, prompt, options, subject_id AS "subjectId", topic_id AS "topicId" FROM eligible_questions
+          WHERE id>? ORDER BY id LIMIT 1`, cursor);
         const question = (await next(after)) ?? (after ? await next('') : null);
         return question ? { ...question, options: questionOptions(question.options) } : null;
       });
     },
     async answerWarmup(id, optionId) {
-      const row = await database.transaction('read', db => db.get(`SELECT options, answer, explanation FROM questions
-        WHERE id=? AND status='approved'`, id));
+      const row = await database.get(`SELECT options, answer, explanation FROM eligible_questions
+        WHERE id=?`, id);
       if (!row) throw Object.assign(new Error('This warm-up question is no longer available.'), { statusCode: 404 });
       if (!questionOptions(row.options).some(option => option.id === optionId)) {
         throw Object.assign(new Error('Invalid option.'), { statusCode: 400 });

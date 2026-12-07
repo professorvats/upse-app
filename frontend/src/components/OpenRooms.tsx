@@ -8,9 +8,9 @@ import { closesIn } from '../useRoom';
 import { SubjectIcon } from './Icon';
 import { Alert } from './ui';
 
-/** Join or create a room, asking for a name first if needed, then open it. */
+/** Join or create a room, using the current account or a saved guest profile, then open it. */
 export function useRoomActions() {
-  const { requireProfile, guestProfile } = useProfile();
+  const { guestProfile } = useProfile();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,14 +36,14 @@ export function useRoomActions() {
   return {
     busy, error, clearError: () => setError(null),
     join: (code: string) => go(code, async () => {
-      const profile = await requireProfile();
+      const profile = await guestProfile();
       return (await rooms()).join(code, profile);
     }),
-    startSolo: (quizId: string, questionCount = 0) => go('solo', async () => {
+    startSolo: (quizId: string, questionCount?: number) => go('solo', async () => {
       const profile = await guestProfile();
       const client = await rooms();
       const joined = !quizId
-        ? await request<Joined>('/practice', { method: 'POST', body: { questionCount, profileToken: profile.token } })
+        ? await request<Joined>('/practice', { method: 'POST', body: { questionCount: questionCount ?? 0, profileToken: profile.token } })
         : await client.create(quizId, profile, 24, 'private', false, 'solo', questionCount);
       try {
         const room = await client.start(joined.room.code, joined.token);
@@ -53,8 +53,8 @@ export function useRoomActions() {
       }
       return joined;
     }),
-    create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean, onCreated?: (joined: Joined) => void, questionCount = 0) => go('create', async () => {
-      const profile = await requireProfile();
+    create: (quizId: string, hours: DurationHours, visibility: Visibility, demos: boolean, onCreated?: (joined: Joined) => void, questionCount?: number) => go('create', async () => {
+      const profile = await guestProfile();
       return (await rooms()).create(quizId, profile, hours, visibility, demos, undefined, questionCount);
     }, onCreated),
     startCreated: ({ room, token }: Joined) => go('start', async () => ({
@@ -117,7 +117,7 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
     <ul className="list">
       {list.map(r => (
         <li key={r.code} className="li li--lg">
-          <span className="library-quiz__icon" data-subject={r.quiz.subjectId} aria-hidden="true"><SubjectIcon subjectId={r.quiz.subjectId} /></span>
+          <span className="library-quiz__icon" data-subject={r.quiz.subjectId} aria-hidden="true"><SubjectIcon subjectId={r.quiz.subjectId} topicId={r.quiz.topicId} /></span>
           <div className="room-row__text">
             <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
             <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)} · {r.quiz.questionCount} questions</div>

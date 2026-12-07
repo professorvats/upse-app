@@ -582,3 +582,20 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .question-count select { min-height: 44px; min-width: 120px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--paper, white); color: inherit; font: inherit; }
 
 .progress__continuous { flex: 1; min-width: 0; height: 8px; accent-color: var(--primary); }
+
+.privacy-footer { padding: 16px; text-align: center; font-size: 13px; }
+.privacy-footer a { color: var(--ink-muted); text-underline-offset: 3px; }
+
+.account-nav { display: flex; gap: 4px; align-items: center; }
+.account-nav a { display: grid; place-items: center; min-height: 40px; padding: 0 10px; color: var(--ink-muted); text-decoration: none; border-radius: 8px; }
+.account-nav a:hover, .account-nav a[aria-current="page"] { background: #eee8f6; color: #432574; }
+.account-nav a[aria-current="page"] { font-weight: 650; }
+@media (max-width: 600px) {
+  .appbar__end { flex: 1 1 auto; }
+  .account-nav a { min-height: 44px; padding-inline: 6px; }
+}
+
+.option[data-pending] { background: var(--accent-soft); outline: 2px solid var(--accent); }
+
+.warmup-timer { margin-block: 8px; }
+.warmup-timer [role="timer"] { display: inline-flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }

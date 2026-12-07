@@ -17,19 +17,19 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
   initialMode?: 'solo' | 'friends';
   onCreated?: (joined: Joined) => void;
 }) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(-1);
   const [mode, setMode] = useState(initialMode);
   const [visibility, setVisibility] = useState<Visibility>('private');
 
   return (
     <form aria-label={`Play ${quiz.title}`} className={inline ? 'inline-quiz-form' : 'card room-create-card'} onSubmit={event => {
       event.preventDefault();
-      if (mode === 'solo') void actions.startSolo(quiz.id, count);
-      else void actions.create(quiz.id, 24, visibility, false, onCreated, count);
+      if (mode === 'solo') void actions.startSolo(quiz.id, count < 0 ? undefined : count);
+      else void actions.create(quiz.id, 24, visibility, false, onCreated, count < 0 ? undefined : count);
     }}>
       {!inline && <div className="quiz-setup-title">
         <h1 className="card__title">{quiz.title}</h1>
-        <p className="small">{quiz.subject}</p>
+        <p className="small">{quiz.subject} · {quiz.questionCount} questions</p>
       </div>}
       <fieldset className="fieldset" disabled={actions.busy !== null}>
         <legend className="field">Play mode</legend>
@@ -40,8 +40,8 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
             onChange={() => setMode('friends')} />With friends</label>
         </div>
       </fieldset>
-      <QuestionCount value={count} onChange={setCount} disabled={actions.busy !== null} />
-      <p className="small">{quiz.subjectId === 'school-maths'
+      <QuestionCount publishedCount={quiz.questionCount} value={count} onChange={setCount} disabled={actions.busy !== null} />
+      <p className="small">{count < 0 ? '30 seconds per question.' : quiz.subjectId === 'school-maths'
         ? 'Starts with the selected class and adds maths questions from other classes as needed.'
         : 'Starts with the selected topic and adds General Studies questions as needed.'}</p>
       {mode === 'friends' && <>

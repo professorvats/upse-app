@@ -99,9 +99,10 @@ function Ready({ room, game, banner, token }: { room: RoomState; game: RoomGame;
               <h1 className="hero__title" tabIndex={-1} ref={heading}>{closed ? 'Room closed' : solo ? 'Solo quiz' : host ? 'Your room' : `${room.creatorName}’s room`}</h1>
               {closed ? <a href={href.browse('library')}>Browse quizzes</a> : <>
                 {host && !locked ? <QuizPicker selected={room.quiz.id ? room.quiz : undefined} disabled={game.busy}
-                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos, 0)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
+                  onChange={quiz => game.saveSettings(quiz.id, room.visibility, demos)} /> : <p>{room.quiz.id ? room.quiz.title : 'The host is choosing a quiz.'}</p>}
                 {host && !locked && !solo && room.quiz.id && <QuestionCount
-                  value={!room.randomCount && [10, 40, 80, 120].includes(room.quiz.questionCount) ? room.quiz.questionCount : 0}
+                  publishedCount={room.randomCount === undefined ? room.quiz.questionCount : room.publishedCount}
+                  value={room.randomCount === undefined ? -1 : room.randomCount ? 0 : room.quiz.questionCount}
                   onChange={count => game.saveSettings(room.quiz.id, room.visibility, demos, count)} disabled={game.busy} />}
                 {room.quiz.id && <p className="small">{room.quiz.questionCount} questions · {room.sessionMinutes ? Math.floor(room.sessionMinutes) + 'm ' + Math.round((room.sessionMinutes % 1) * 60) + 's total' : '30 seconds each'}</p>}
                 {(host || room.quiz.id) && <div><button className="btn btn--accent btn--lg" disabled={game.busy || !room.quiz.id} onClick={game.start}>

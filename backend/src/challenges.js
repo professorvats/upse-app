@@ -13,8 +13,11 @@ const duration = 30_000;
 
 export const challengeCapacity = 50;
 const roster = `SELECT p.id, p.name, p.is_host, a.*,
-    COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id=p.id), 0) AS score
-    FROM players p JOIN attempts a ON a.player_id=p.id WHERE p.code=? ORDER BY p.is_host DESC, p.id`;
+    CASE WHEN a.finished_at IS NOT NULL THEN COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id=p.id), 0) ELSE 0 END AS score,
+    current_answer.option_id AS selected
+    FROM players p JOIN attempts a ON a.player_id=p.id
+    LEFT JOIN answers current_answer ON current_answer.player_id=p.id AND current_answer.round_index=a.round_index
+    WHERE p.code=? ORDER BY p.is_host DESC, p.id`;
 
 function fail(statusCode, message) {
   throw Object.assign(new Error(message), { statusCode });
@@ -49,10 +52,10 @@ export async function challengeState(db, room, player, time) {
   const attempt = stage(mine);
   const playing = attempt === 'playing';
   const finished = attempt === 'finished';
-  const answers = await db.all('SELECT round_index, option_id FROM answers WHERE player_id=?', player.id);
+  const answers = finished ? await db.all('SELECT round_index, option_id FROM answers WHERE player_id=?', player.id) : [];
   const choices = new Map(answers.map(a => [a.round_index, a.option_id]));
   const question = quiz.questions[mine.round_index];
-  const selected = choices.get(mine.round_index) ?? null;
+  const selected = mine.selected ?? null;
   const open = time < Number(settings.closes_at);
   let invited = [];
   if (finished && open && mine.is_host && room.mode === 'multiplayer') {
@@ -89,7 +92,7 @@ export async function challengeState(db, room, player, time) {
     }
   }
   return {
-    code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, randomCount: quiz.randomCount, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
+    code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, randomCount: quiz.randomCount, publishedCount: quiz.publishedCount, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
     durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,
     status: open ? 'open' : 'closed', closesAt: Number(settings.closes_at),
     serverTime: time, creatorName: rows.find(r => r.is_host).name,
@@ -127,8 +130,9 @@ export async function admitChallenge(db, room, profileToken, host, time, tokenHa
 }
 
 export async function playChallenge(db, room, player, time, action, body = {}) {
-  const settings = await db.get('SELECT closes_at FROM challenges WHERE code=?', room.code);
-  const open = time < Number(settings.closes_at);
+  const settings = ['close', 'visibility', 'start'].includes(action)
+    ? await db.get('SELECT closes_at FROM challenges WHERE code=?', room.code) : null;
+  const open = settings && time < Number(settings.closes_at);
   if (action === 'close' || action === 'visibility') {
     if (!player.is_host) fail(403, 'Only the creator can manage this room.');
     if (action === 'close') {
@@ -138,13 +142,15 @@ export async function playChallenge(db, room, player, time, action, body = {}) {
       if (room.mode === 'solo' && (body.visibility === 'public' || body.demoPlayers)) fail(400, 'Solo quizzes are private.');
       const currentQuiz = JSON.parse(room.quiz);
       const quizId = body.quizId ?? currentQuiz.id;
-      const countChanged = body.questionCount !== undefined && (body.questionCount === 0
+      const published = body.questionCount === -1;
+      const countChanged = published ? currentQuiz.randomCount !== undefined :
+        body.questionCount !== undefined && (body.questionCount === 0
         ? !currentQuiz.randomCount : currentQuiz.randomCount || body.questionCount !== currentQuiz.questions.length);
       if (quizId !== currentQuiz.id || (quizId && countChanged)) {
         const started = await db.get(`SELECT 1 FROM attempts a JOIN players p ON p.id=a.player_id
           WHERE p.code=? AND (a.deadline_at IS NOT NULL OR a.finished_at IS NOT NULL) LIMIT 1`, room.code);
         if (started) fail(409, 'A player has started. Keep this quiz or create another room.');
-        const quiz = !quizId ? unselectedQuiz : body.questionCount === undefined ? await loadQuiz(db, quizId)
+        const quiz = !quizId ? unselectedQuiz : (published || body.questionCount === undefined) ? await loadQuiz(db, quizId)
           : await timedQuiz(db, {
             quizId, count: body.questionCount,
             previousRandomCount: currentQuiz.randomCount ? currentQuiz.questions.length : undefined,

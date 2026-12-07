@@ -84,8 +84,7 @@ export function createStore(database, now) {
   `;
 
   async function loadRoom(db, code) {
-    if (db.rowLock) await db.get('SELECT code FROM rooms WHERE code = ?' + db.rowLock, code);
-    return db.get(getRoom, code);
+    return db.get(getRoom + (db.rowLock ? db.rowLock + ' OF rooms' : ''), code);
   }
 
   async function roundClosed(db, room, time) {

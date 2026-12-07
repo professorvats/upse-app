@@ -9,7 +9,7 @@ export type DurationHours = (typeof DURATIONS)[number];
 export const ROUND_MS = 30_000;
 
 export interface Option { id: string; text: string }
-export interface Question { id: string; number: number; prompt: string; options: Option[] }
+export interface Question { subject?: string; subjectId?: string; topicId?: string | null; id: string; number: number; prompt: string; options: Option[] }
 export interface ReviewItem extends Question { correctOptionId: string; explanation: string; selectedOptionId: string | null }
 
 export interface RoomPlayer { isDemo?: boolean; id: string; name: string; isCreator: boolean; attempt: AttemptState }
@@ -24,6 +24,7 @@ export interface Standings {
 export interface Room {
   sessionMinutes?: number;
   randomCount?: boolean;
+  publishedCount?: number;
   mode?: 'solo' | 'multiplayer';
   canAdvance?: boolean;
   durationHours?: DurationHours;

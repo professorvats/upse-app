@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,11 +57,16 @@ test('PostgreSQL imports an active ranked room and records one score from concur
   const output = execFileSync(process.execPath, [
     fileURLToPath(new URL('../src/migrate-sqlite.js', import.meta.url)), filename,
   ], { env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' });
-  assert.deepEqual(JSON.parse(output), {
-    rooms: 1, players: 1, answers: 0, profiles: 1, room_profiles: 1, quiz_bests: 0,
-    google_accounts: 0, account_sessions: 0, subscriptions: 0,
-    challenges: 0, attempts: 0, multiplayer_settings: 0, global_presence: 0, room_invites: 0, practice_invites: 0,
-  });
+  const counts = JSON.parse(output);
+  const source = new DatabaseSync(filename, { readOnly: true });
+  try {
+    const tables = source.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
+    for (const { name } of tables) {
+      assert.equal(counts[name], source.prepare(`SELECT COUNT(*) AS count FROM "${name}"`).get().count, name);
+    }
+  } finally {
+    source.close();
+  }
 
   const postgres = buildApp({ databaseUrl });
   try {

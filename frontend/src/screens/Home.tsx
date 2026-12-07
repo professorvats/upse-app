@@ -1,9 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type QuizSummary, type Topic } from '../api';
 import { ROOM_CODE, rooms, type Joined } from '../rooms';
 import { href, navigate, type QuizTab } from '../router';
 import { activeRoomCode } from '../session';
-import { Icon, SubjectIcon } from '../components/Icon';
+import { Icon, SubjectIcon, type IconName } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Dropdown } from '../components/Dropdown';
 import { QuizSetup } from '../components/CreateRoomForm';
@@ -28,29 +28,15 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   const [mode, setMode] = useState<{ value: 'solo' | 'friends'; revision: number }>({ value: 'solo', revision: 0 });
   const playQuery = new URLSearchParams(query);
   playQuery.delete('view');
-  const historyQuery = new URLSearchParams(playQuery);
-  historyQuery.set('view', 'history');
-  const chooserHeading = useRef<HTMLHeadingElement>(null);
-  const focusChooser = useRef(false);
-
-  function focusAndScroll() {
-    chooserHeading.current?.scrollIntoView({ block: 'start' });
-    chooserHeading.current?.focus({ preventScroll: true });
-  }
-
-  useLayoutEffect(() => {
-    if (!results && focusChooser.current) {
-      focusChooser.current = false;
-      focusAndScroll();
-    }
-  }, [results]);
-
+  const section = results ? 'progress' : tab === 'mine' ? 'global' : tab;
+  const destinations: { value: string; label: string; icon: IconName; url: string }[] = [
+    { value: 'home', label: 'Overview', icon: 'dashboard', url: href.home() },
+    { value: 'library', label: 'Quiz library', icon: 'book', url: href.browse('library', playQuery) },
+    { value: 'global', label: 'Rooms', icon: 'users', url: href.browse('global') },
+  ];
   function showChooser(value: 'solo' | 'friends') {
     setMode(current => ({ value, revision: current.revision + 1 }));
-    if (results) {
-      focusChooser.current = true;
-      navigate(href.browse('home', playQuery));
-    } else focusAndScroll();
+    navigate(href.browse('library', playQuery));
   }
 
   function addRoom(quizId: string, joined: Joined) {
@@ -59,33 +45,38 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   }
 
   return (
-    <div className={`container${landing ? ' home-page--landing' : ''}`}>
-      <AppBar />
-      <main className="home-main" id="main-content" tabIndex={-1}>
-        {landing && !results && <LandingHero onBrowse={() => showChooser('solo')}>
-          <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} compact />
-        </LandingHero>}
-        <div className="home-activity">
-          <nav className="section-nav catalog-tabs" aria-label="Quiz activity">
-            <a href={href.browse('home', playQuery)} aria-current={!results ? 'page' : undefined}>Play</a>
-            <a href={href.browse('home', historyQuery)} aria-current={results ? 'page' : undefined}>My progress</a>
-          </nav>
-          {!results && recent && <a className="resume-link" href={href.room(recent)}>
-            <Icon name="replay" />Resume last session<Icon name="arrowRight" />
-          </a>}
-        </div>
-        {results ? <Suspense fallback={<p role="status">Loading results…</p>}><History /></Suspense> : (
-          <div className="home-bento">
-            <QuizChooser key={playQuery.toString()} query={playQuery} tab={tab as QuizTab} heading={chooserHeading}
-              mode={mode} createdRooms={createdRooms} onCreated={addRoom} />
-            <div className="home-bento-side">
-              {!landing && <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} />}
+    <div className="workspace home-page--landing">
+      <AppBar current={results ? 'progress' : 'play'} />
+      <nav className="workspace-nav" aria-label="Workspace">
+        {destinations.map(item => <a key={item.value} href={item.url}
+          aria-current={section === item.value ? 'page' : undefined}>
+          <Icon name={item.icon} size={19} />{item.label}
+        </a>)}
+      </nav>
+      <main className="workspace-pane" id="main-content" tabIndex={-1}>
+        <div className="workspace-content">
+          {!results && <header className="workspace-heading">
+            <h1>{destinations.find(item => item.value === section)?.label}</h1>
+            {recent && <a className="resume-link" href={href.room(recent)}>
+              <Icon name="replay" />Resume session
+            </a>}
+          </header>}
+          {results ? <Suspense fallback={<p role="status">Loading results…</p>}><History /></Suspense> : <>
+            {landing && <LandingHero onBrowse={() => showChooser('solo')}>
+              <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} compact />
+            </LandingHero>}
+            {section === 'library' ? <div className="home-bento library-view">
+              <QuizChooser key={playQuery.toString()} query={playQuery} tab={tab as QuizTab}
+                mode={mode} createdRooms={createdRooms} onCreated={addRoom} />
+            </div> : <div className="home-bento">
               <RoomsHub key={`${profile?.profile.id ?? ''}:${roomRevision}`}
                 onCreate={() => showChooser('friends')} />
-              <Leaderboard periodToggle />
-            </div>
-          </div>
-        )}
+              {landing ? <Leaderboard periodToggle /> :
+                <JoinCard busy={actions.busy} onJoin={actions.join} error={actions.error} />}
+            </div>}
+          </>}
+          <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>
+        </div>
       </main>
     </div>
   );
@@ -93,8 +84,8 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
 
 const pageSize = 5;
 
-function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
-  query: URLSearchParams; tab: QuizTab; heading: RefObject<HTMLHeadingElement>;
+function QuizChooser({ query, tab, mode, createdRooms, onCreated }: {
+  query: URLSearchParams; tab: QuizTab;
   mode: { value: 'solo' | 'friends'; revision: number };
   createdRooms: Record<string, Joined>; onCreated: (quizId: string, joined: Joined) => void;
 }) {
@@ -131,7 +122,7 @@ function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
   return (
     <section className="card quiz-browser home-tile" aria-labelledby="quiz-list-heading">
       <div>
-        <h2 className="home-tile-title" id="quiz-list-heading" ref={heading} tabIndex={-1}>Start a quiz</h2>
+        <h2 className="home-tile-title" id="quiz-list-heading">Start a quiz</h2>
         <p className="small">Pick a quiz to play solo or invite friends.</p>
       </div>
       <div className="library-filters">
@@ -155,7 +146,7 @@ function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
         </p>
         {filtered && <a href={href.browse(tab)}>Clear filters</a>}
       </div>
-      <div className="feed-window quiz-feed" aria-label="Quiz choices" role="region" tabIndex={0}>
+      <div className="feed-window quiz-feed" aria-label="Quiz choices" role="region">
         {quizzes.length > 0 && <ul className="library-list">
           {quizzes.map(quiz => {
             const expanded = selectedQuiz === quiz.id;
@@ -166,7 +157,7 @@ function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
               <button type="button" className="library-quiz quiz-disclosure" aria-expanded={expanded}
                 aria-controls={expanded ? panelId : undefined} disabled={actions.busy !== null} onClick={() => select(quiz)}>
                 <span className="library-quiz__icon" data-subject={quiz.subjectId} aria-hidden="true">
-                  <SubjectIcon subjectId={quiz.subjectId} />
+                  <SubjectIcon subjectId={quiz.subjectId} topicId={quiz.topicId} />
                 </span>
                 <span className="library-quiz__text">
                   <strong>{quiz.title}</strong>
@@ -272,7 +263,7 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
         </button>
       </div>
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
-      <div className="feed-window room-feed" role="region" aria-label="Active rooms" tabIndex={0}>
+      <div className="feed-window room-feed" role="region" aria-label="Active rooms">
         <OpenRoomList list={active ?? null} error={active?.length ? null : feed.error ?? null}
           onRetry={feed.retry} showQuiz busy={actions.busy} onJoin={actions.join}
           empty="No rooms available to join right now." />

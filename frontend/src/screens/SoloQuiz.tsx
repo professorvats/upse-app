@@ -11,7 +11,7 @@ export function SoloQuiz() {
   const actions = useRoomActions();
   const [selected, setSelected] = useState<QuizSummary>();
   const [mixed, setMixed] = useState(true);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(-1);
   const busy = actions.busy !== null;
 
   return (
@@ -32,12 +32,12 @@ export function SoloQuiz() {
         <form className="practice-form" onSubmit={event => {
           event.preventDefault();
           if (busy) return;
-          if (mixed) void actions.startSolo('', count);
-          else if (selected) void actions.startSolo(selected.id, count);
+          if (mixed) void actions.startSolo('', Math.max(0, count));
+          else if (selected) void actions.startSolo(selected.id, count < 0 ? undefined : count);
         }}>
-          <QuestionCount value={count} onChange={setCount} disabled={busy} />
-          <p className="small">{mixed ? 'The timer gives you 72 seconds per question on average.'
-            : selected?.subjectId === 'school-maths' ? 'Starts with your selected class and adds maths questions from other classes as needed.'
+          <QuestionCount publishedCount={mixed ? undefined : selected?.questionCount} value={mixed ? Math.max(0, count) : count} onChange={setCount} disabled={busy} />
+          <p className="small">{mixed ? 'The timer gives you 30 seconds per question.'
+            : count < 0 ? 'Play the published quiz with 30 seconds per question.' : selected?.subjectId === 'school-maths' ? 'Starts with your selected class and adds maths questions from other classes as needed.'
             : 'Starts with your selected topic and adds General Studies questions as needed.'}</p>
           <button className="btn btn--accent btn--lg" disabled={busy || (!mixed && !selected)}>
             {busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button>

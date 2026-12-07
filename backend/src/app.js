@@ -198,7 +198,7 @@ export function buildApp({
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });
-      room.patch('/', { schema: { params, body: object({ visibility, questionCount, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
+      room.patch('/', { schema: { params, body: object({ visibility, questionCount: { type: 'integer', enum: [-1, ...questionCounts] }, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
         store.manage(request.roomCode, request.playerToken, 'visibility', request.body));
       room.post('/close', { schema: { params } }, request =>
         store.manage(request.roomCode, request.playerToken, 'close'));

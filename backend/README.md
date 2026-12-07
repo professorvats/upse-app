@@ -38,4 +38,4 @@ For a SQLite cutover, pause the API and take a consistent snapshot. Use the dire
 DATABASE_URL="$DATABASE_URL_UNPOOLED" node backend/src/migrate-sqlite.js /path/to/quiz.sqlite
 ```
 
-The importer requires empty destination tables and checks row counts before committing. Existing room and profile tokens continue to work after import.
+The importer copies the question bank, syllabus, sources, quiz memberships, pipeline history, rooms and accounts. It requires empty destination tables and checks row counts before committing. Verify the catalog against the source snapshot before switching API traffic. Existing room and profile tokens continue to work after import.

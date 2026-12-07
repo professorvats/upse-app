@@ -16,12 +16,14 @@ const practicePhotos: Record<string, string> = {
 
 export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }: LeaderboardScope & { periodToggle?: boolean }) {
   const [period, setPeriod] = useState<LeaderboardPeriod>('weekly');
+  const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; entries?: LeaderboardEntry[]; error?: string }>();
   const profileId = loadProfile()?.profile.id;
   const key = JSON.stringify([subjectId, topicId, quizId, periodToggle, period, attempt]);
   const current = result?.key === key ? result : undefined;
   const entries = current?.entries;
+  const visibleEntries = periodToggle && !expanded ? entries?.slice(0, 5) : entries;
   const error = current?.error;
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
         </div>}
       </div>
       <div className={'ranking-window scroll-window' + ((entries?.length ?? 0) >= 5 ? ' ranking-window--fade' : '')}
-        role="region" aria-label="Leaderboard rankings" tabIndex={(entries?.length ?? 0) > 5 ? 0 : undefined}>
+        role="region" aria-label="Leaderboard rankings" tabIndex={!periodToggle && (entries?.length ?? 0) > 5 ? 0 : undefined}>
         {error ? (
           <>
             <Alert>{error}</Alert>
@@ -63,7 +65,7 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
           <p className="small">{periodToggle ? `No scores in the last ${period === 'weekly' ? 7 : 30} days.` : 'No scores yet.'}</p>
         ) : (
           <ol className="list">
-            {entries.map(entry => (
+            {visibleEntries?.map(entry => (
               <li className="li" data-current-player={entry.playerId === profileId || undefined} key={entry.playerId}>
                 <span className="rank-chip" data-rank={entry.rank} aria-label={`Rank ${entry.rank}`}>{entry.rank}</span>
                 <Avatar id={entry.playerId} name={entry.name} photo={entry.isDemo ? practicePhotos[entry.playerId] : undefined} />
@@ -74,6 +76,10 @@ export function Leaderboard({ subjectId, topicId, quizId, periodToggle = false }
           </ol>
         )}
       </div>
+      {periodToggle && (entries?.length ?? 0) > 5 && <button type="button" className="btn btn--secondary"
+        aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+        {expanded ? 'Show top five' : 'Show all rankings'}
+      </button>}
       {(periodToggle || entries?.some(entry => entry.isDemo)) && <div className="ranking-note small">
         {entries?.some(entry => entry.isDemo) && 'Rankings include practice profiles with stock portraits.'}
       </div>}
