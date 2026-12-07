@@ -1,5 +1,5 @@
 {
-  "_comment": "How a question is classified. The first six subjects, and their topics marked starter, also exist in backend/src/catalog.js and must keep the same id and title there. Order is the display order.",
+  "_comment": "How a question is classified. The first seven subjects, and their topics marked starter, also exist in backend/src/catalog.js and must keep the same id and title there. Order is the display order.",
   "subjects": [
     {
       "id": "polity", "title": "Polity",
@@ -77,6 +77,18 @@
         { "id": "physics", "title": "Physics" },
         { "id": "chemistry", "title": "Chemistry" },
         { "id": "astronomy", "title": "Earth and Space" }
+      ]
+    },
+    {
+      "id": "school-maths", "title": "School maths",
+      "topics": [
+        { "id": "class-6", "title": "Class 6", "starter": true },
+        { "id": "class-7", "title": "Class 7", "starter": true },
+        { "id": "class-8", "title": "Class 8", "starter": true },
+        { "id": "class-9", "title": "Class 9", "starter": true },
+        { "id": "class-10", "title": "Class 10", "starter": true },
+        { "id": "class-11", "title": "Class 11", "starter": true },
+        { "id": "class-12", "title": "Class 12", "starter": true }
       ]
     },
     {
