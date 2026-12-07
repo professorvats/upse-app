@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), mode === 'telegram' && {
     name: 'telegram-mini-app-sdk',
     transformIndexHtml(html) {
-      return { html: html.replace(/QuizBattel/g, 'Quiz Battle'), tags: [{ tag: 'script', attrs: { src: 'https://telegram.org/js/telegram-web-app.js' }, injectTo: 'head-prepend' as const }] };
+      return { html, tags: [{ tag: 'script', attrs: { src: 'https://telegram.org/js/telegram-web-app.js' }, injectTo: 'head-prepend' as const }] };
     },
   }],
   server: { port: 5173, strictPort: true, proxy },

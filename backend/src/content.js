@@ -62,8 +62,10 @@ export async function seedStarter(db, now = Date.now) {
   const time = now();
   const subjectId = new Map(starterTopics.map(topic => [topic.id, topic.subjectId]));
   await insertRows(db, 'sources', ['id', 'kind', 'title', 'publisher', 'license', 'reuse', 'created_at'], [[
-    'starter-pack', 'other', 'Starter question set', 'QuizBattel', 'Original work', 'reuse', time,
+    'starter-pack', 'other', 'Starter question set', 'Quiz Battle', 'Original work', 'reuse', time,
   ]]);
+  // Correct the stored credit on installations that already seeded the starter pack.
+  await db.run('UPDATE sources SET publisher = ? WHERE id = ? AND publisher = ?', 'Quiz Battle', 'starter-pack', 'QuizBattel');
   await insertRows(db, 'subjects', ['id', 'title', 'sort_order'],
     starterSubjects.map((subject, order) => [subject.id, subject.title, order]));
   await insertRows(db, 'topics', ['id', 'subject_id', 'title', 'sort_order'],

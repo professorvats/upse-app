@@ -1,1 +1,1 @@
-export const appName = import.meta.env.MODE === 'telegram' ? 'Quiz Battle' : 'QuizBattel';
+export const appName = 'Quiz Battle';

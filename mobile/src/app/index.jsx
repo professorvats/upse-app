@@ -95,7 +95,7 @@ export default function Practice() {
     scores.set(subject, [score[0] + entry.score, score[1] + entry.quiz.questionCount]);
   }
   return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-    <View style={s.brand}><Image source={require('../../assets/icon.png')} style={s.icon} /><Text style={s.word}>QuizBattel</Text></View>
+    <View style={s.brand}><Image source={require('../../assets/icon.png')} style={s.icon} /><Text style={s.word}>Quiz Battle</Text></View>
     {!game && <View style={s.tabs}>{['Practice', 'Progress', 'Account'].map(v => buttons(v, () => changeSection(v), section === v))}</View>}
     {!!error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
     {game ? <View style={s.card}>
@@ -126,14 +126,14 @@ export default function Practice() {
       <Text style={s.body}>{session?.google ? 'Your quiz history is available on devices signed in to this account.' : 'This device remembers your completed quizzes.'}</Text>
       {session?.google ? buttons('Sign out', async () => { await signOut(session); setSession(null); setHistory([]); }) :
         client && buttons('Continue with Google', async () => setSession(await googleLogin(session, client)), true)}</View>
-      {billing && <View style={s.card}><Text style={s.quiz}>QuizBattel Plus</Text><Text style={s.body}>See your accuracy for each subject. Basic practice and quiz history are free.</Text>
+      {billing && <View style={s.card}><Text style={s.quiz}>Quiz Battle Plus</Text><Text style={s.body}>See your accuracy for each subject. Basic practice and quiz history are free.</Text>
         {billing.plus ? <Text style={s.action}>Plus active</Text> : [billing.catalog?.monthly, billing.catalog?.annual].filter(matchesPlan).map(pkg =>
           buttons(pkg.product.priceString + (pkg.packageType === 'MONTHLY' ? ' / month' : ' / year'), async () => setBilling({ ...billing, plus: await purchase(pkg) })))}
         <Text style={s.body}>Subscriptions renew until cancelled in Google Play.</Text>
         {buttons('Restore purchases', async () => setBilling({ ...billing, plus: await purchase(null) }))}</View>}
-      <View style={s.card}>{session && <Text selectable style={s.caption}>Player ID · {session.profile.id}</Text>}<Text style={s.quiz}>Privacy policy</Text><Text style={s.body}>QuizBattel stores your player name, quiz answers, scores and completion times on its server to show your history. Your device keeps a session token in secure storage. Connecting Google associates your Google account identifier with your player profile. For Play subscriptions, Google Play processes payment and RevenueCat checks subscription access. Other players may see your name and quiz scores on leaderboards.</Text>
+      <View style={s.card}>{session && <Text selectable style={s.caption}>Player ID · {session.profile.id}</Text>}<Text style={s.quiz}>Privacy policy</Text><Text style={s.body}>Quiz Battle stores your player name, quiz answers, scores and completion times on its server to show your history. Your device keeps a session token in secure storage. Connecting Google associates your Google account identifier with your player profile. For Play subscriptions, Google Play processes payment and RevenueCat checks subscription access. Other players may see your name and quiz scores on leaderboards.</Text>
         {buttons('Read privacy policy', () => Linking.openURL('https://quizbattel.expo.app/mobile-privacy.html'))}
-        {buttons('Request account deletion', () => Linking.openURL('mailto:hament.mailbox+quizbattel@gmail.com?subject=QuizBattel%20account%20deletion&body=' + encodeURIComponent('Please delete my QuizBattel profile and quiz history. Player ID: ' + (session?.profile.id || 'unknown'))))}
+        {buttons('Request account deletion', () => Linking.openURL('mailto:hament.mailbox+quizbattel@gmail.com?subject=Quiz%20Battle%20account%20deletion&body=' + encodeURIComponent('Please delete my Quiz Battle profile and quiz history. Player ID: ' + (session?.profile.id || 'unknown'))))}
       </View>
     </>}
   </ScrollView></SafeAreaView>;

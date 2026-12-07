@@ -9,7 +9,7 @@ npm start
 
 The API listens on `http://127.0.0.1:3000`. `GET /health` returns the health status. Run `npm test` for the catalog, scoring, and leaderboard integration tests, or `npm run dev` for watch mode.
 
-Copy `.env.example` to `.env` to customize the port, host, storage, or allowed browser origins. If the frontend runs on port 3000, set the API's `PORT` to 3001 and point the client there. Local development defaults to `data/quiz.sqlite`. The live QuizBattel web API stores rooms, profiles, and leaderboard best scores in PostgreSQL on the Hostinger server. New rooms take a snapshot of their quiz so existing games survive question edits.
+Copy `.env.example` to `.env` to customize the port, host, storage, or allowed browser origins. If the frontend runs on port 3000, set the API's `PORT` to 3001 and point the client there. Local development defaults to `data/quiz.sqlite`. The live Quiz Battle web API stores rooms, profiles, and leaderboard best scores in PostgreSQL on the Hostinger server. New rooms take a snapshot of their quiz so existing games survive question edits.
 
 The [API contract](../docs/quiz-api.md) covers catalog navigation, room scoring, and leaderboards. The [catalog](src/catalog.js) and [quiz bank](src/quizzes.js) contain six subjects, eight topics, and 32 original starter questions. The categories follow the relevant [UPSC Prelims syllabus](https://upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf#page=32). UPSC also publishes [previous papers](https://www.upsc.gov.in/exam-documents/question-papers/) as a separate source for future catalog work.
 

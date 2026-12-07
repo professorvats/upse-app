@@ -1,6 +1,6 @@
-# QuizBattel for Android
+# Quiz Battle for Android
 
-Install dependencies with `npm ci`. Run `npx expo start --go` and scan the QR code on the same network. Guest practice uses the live QuizBattel API. Set `EXPO_PUBLIC_API_BASE` to a reachable development API for isolated testing.
+Install dependencies with `npm ci`. Run `npx expo start --go` and scan the QR code on the same network. Guest practice uses the live Quiz Battle API. Set `EXPO_PUBLIC_API_BASE` to a reachable development API for isolated testing.
 
 ## Google sign-in
 
@@ -12,7 +12,7 @@ Use Google Play base plans that charge INR 599 monthly and INR 2,399 annually. C
 
 ## Release
 
-The EAS project is [QuizBattel](https://expo.dev/accounts/professorvats/projects/quizbattel). The preview profile builds an installable APK. The production profile builds an Android App Bundle. Publish the first bundle using Play Console. Use the [public privacy and deletion page](https://quizbattel.expo.app/mobile-privacy.html) for store listing fields. The source page lives in `frontend/public/mobile-privacy.html`.
+The EAS project is [Quiz Battle](https://expo.dev/accounts/professorvats/projects/quizbattel). The preview profile builds an installable APK. The production profile builds an Android App Bundle. Publish the first bundle using Play Console. Use the [public privacy and deletion page](https://quizbattel.expo.app/mobile-privacy.html) for store listing fields. The source page lives in `frontend/public/mobile-privacy.html`.
 
 ## Checks
 

@@ -25,8 +25,8 @@ https://www.vedantu.com/ | — | — | — | seen | seen | — | seen | seen | �
 https://www.meritnation.com/ | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a
 https://www.topperlearning.com/ | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a
 
-## Decisions applied to QuizBattel
+## Decisions applied to Quiz Battle
 
-* UPSCPrep shows question counts and topic choices before starting. QuizBattel keeps the count on each quiz row and lets a guest start solo practice with a default nickname. [UPSCPrep practice](https://upscprep.in/practice/random/)
-* EduRev groups school practice by class and chapter. Selecting School maths in QuizBattel now exposes a Class filter, with a four-question starter set and explanations for each class from 6 to 12. [EduRev school tests](https://edurev.in/ctet-exam/tests/ncert-textbooks-class-6-to-class-12-12167)
-* ClearIAS describes score and progress analysis. QuizBattel shows recent quiz count, weighted accuracy and per-attempt review for free. [ClearIAS practice tests](https://www.clearias.com/upsc-prelims-test-series/)
+* UPSCPrep shows question counts and topic choices before starting. Quiz Battle keeps the count on each quiz row and lets a guest start solo practice with a default nickname. [UPSCPrep practice](https://upscprep.in/practice/random/)
+* EduRev groups school practice by class and chapter. Selecting School maths in Quiz Battle now exposes a Class filter, with a four-question starter set and explanations for each class from 6 to 12. [EduRev school tests](https://edurev.in/ctet-exam/tests/ncert-textbooks-class-6-to-class-12-12167)
+* ClearIAS describes score and progress analysis. Quiz Battle shows recent quiz count, weighted accuracy and per-attempt review for free. [ClearIAS practice tests](https://www.clearias.com/upsc-prelims-test-series/)

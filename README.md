@@ -1,4 +1,4 @@
-# QuizBattel
+# Quiz Battle
 
 A quiz app for UPSC preparation with solo practice and multiplayer rooms.
 

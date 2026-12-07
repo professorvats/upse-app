@@ -1,6 +1,6 @@
 # Quiz API
 
-QuizBattel base URL is `https://quizbattel.com/api/v1`. For local development, use `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`.
+Quiz Battle base URL is `https://quizbattel.com/api/v1`. For local development, use `http://127.0.0.1:3000/api/v1`. Requests with a body use `Content-Type: application/json`.
 
 ## Browse subjects and quizzes
 
