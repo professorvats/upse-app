@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --include=dev
 COPY index.html tsconfig.json vite.config.ts ./
+COPY public ./public
 COPY src ./src
 ARG VITE_API_BASE=/api/v1
 RUN VITE_API_BASE="$VITE_API_BASE" npm run build

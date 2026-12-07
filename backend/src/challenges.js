@@ -1,3 +1,4 @@
+import { profileLookup } from './accounts.js';
 import { createHmac, randomUUID } from 'node:crypto';
 import { quizSummary } from './catalog.js';
 import { loadQuiz } from './content.js';
@@ -107,7 +108,7 @@ export async function challengeState(db, room, player, time) {
 
 export async function admitChallenge(db, room, profileToken, host, time, tokenHash) {
   if (!profileToken) fail(401, 'A profile is required.');
-  const profile = await db.get('SELECT id, name FROM profiles WHERE token_hash=?' + db.rowLock, tokenHash(profileToken));
+  const profile = await db.get(profileLookup + db.rowLock, tokenHash(profileToken), tokenHash(profileToken), Date.now());
   if (!profile) fail(401, 'A valid profile token is required.');
   const token = createHmac('sha256', profileToken).update('quiz-room/' + room.code).digest('base64url');
   let player = await db.get('SELECT player_id AS id FROM room_profiles WHERE code=? AND profile_id=?', room.code, profile.id);

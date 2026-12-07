@@ -9,7 +9,7 @@ import { Alert } from './ui';
 
 /** Join or create a room, asking for a name first if needed, then open it. */
 export function useRoomActions() {
-  const { requireProfile } = useProfile();
+  const { requireProfile, guestProfile } = useProfile();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export function useRoomActions() {
       return (await rooms()).join(code, profile);
     }),
     startSolo: (quizId: string) => go('solo', async () => {
-      const profile = await requireProfile();
+      const profile = await guestProfile();
       const client = await rooms();
       const joined = await client.create(quizId, profile, 24, 'private', false, 'solo');
       try {

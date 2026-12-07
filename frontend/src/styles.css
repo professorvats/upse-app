@@ -551,3 +551,10 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
   .quiz-toolbar { column-gap: 8px; }
   .quiz-toolbar .progress { flex-basis: 114px; }
 }
+.account-options {display:grid;gap:12px;border-top:1px solid var(--hairline);padding-top:16px}
+.account-options summary {cursor:pointer;min-height:44px;align-content:center;font-weight:650}
+.account-options details p {margin:8px 0 12px}
+.progress-overview {display:flex;flex-wrap:wrap;gap:32px;background:#f0eaff;padding:24px;border-radius:16px;color:#33215c}
+.progress-overview div {display:grid;gap:8px}
+.progress-overview strong {font-size:32px;line-height:1.1}
+.dialog {max-height:90dvh;overflow:auto}

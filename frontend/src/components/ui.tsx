@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { href } from '../router';
 import { ProfileChip } from '../profile';
-import logo from '../assets/logo.svg';
+import logo from '../assets/quiz-battle.webp';
 
 function AvatarInitials({ seed }: { seed: string }) {
   return <>{seed.slice(0, 2).toUpperCase()}</>;

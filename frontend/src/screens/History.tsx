@@ -25,9 +25,10 @@ export function History() {
 
   return <>
       <section className="page-head">
-        <h1 className="display">Quiz results</h1>
+        <h1 className="display">My progress</h1>
         <p className="sub">Revisit your scores and review the answers from completed quizzes.</p>
       </section>
+      {history && history.length > 0 && <div className="progress-overview"><div><strong>{history.length}</strong><span>Recent quizzes</span></div><div><strong>{Math.round(100 * history.reduce((n,e)=>n+e.score,0) / history.reduce((n,e)=>n+e.quiz.questionCount,0))}%</strong><span>Accuracy across these quizzes</span></div></div>}
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
       {historyError ? <div className="card">
         <Alert>{historyError}</Alert>

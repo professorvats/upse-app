@@ -92,7 +92,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     t.after(() => pipeline.close().catch(() => {}));
     const temple = { topic: 'temple-architecture', subject: 'art-culture' };
     await pipeline.transaction('write', async db => {
-      await db.run("INSERT INTO subjects (id, title, sort_order) VALUES ('art-culture', 'Art & Culture', 6)");
+      await db.run("INSERT INTO subjects (id, title, sort_order) VALUES ('art-culture', 'Art & Culture', 7)");
       await db.run("INSERT INTO topics (id, subject_id, title) VALUES ('temple-architecture', 'art-culture', 'Temple Architecture')");
       await db.run(`INSERT INTO sources (id, kind, title, publisher, license, reuse, created_at)
         VALUES ('ncert-test', 'textbook', 'An Introduction to Indian Art', 'NCERT', 'NCERT copyright', 'generate', 1)`);
@@ -139,18 +139,18 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       seen.add(warmup.id);
       warmup = (await call('GET', '/warmup?after=' + warmup.id)).question;
     } while (warmup.id !== firstWarmup.id);
-    assert.equal(seen.size, 35);
+    assert.equal(seen.size, 63);
     assert.ok(!seen.has('art-4'));
 
     const { subjects } = await call('GET', '/subjects');
     assert.deepEqual(subjects.map(subject => subject.id),
-      ['polity', 'geography', 'history', 'economy', 'environment', 'science', 'art-culture']);
+      ['polity', 'geography', 'history', 'economy', 'environment', 'science', 'school-maths', 'art-culture']);
     assert.equal(subjects.at(-1).topicCount, 1);
     const { topics } = await call('GET', '/subjects/art-culture/topics');
     assert.deepEqual(topics, [{ id: 'temple-architecture', subjectId: 'art-culture', title: 'Temple Architecture', quizCount: 1 }]);
     assert.deepEqual((await call('GET', '/topics/temple-architecture/quizzes')).quizzes.map(quiz => quiz.id), ['temple-set-2']);
     const { quizzes } = await call('GET', '/quizzes');
-    assert.equal(quizzes.length, 9);
+    assert.equal(quizzes.length, 16);
     // The starter quizzes keep their order, and bank content follows them.
     assert.deepEqual(quizzes.slice(0, 8).map(quiz => quiz.id), ['indian-polity', 'indian-geography', 'indian-parliament',
       'weather-and-climate', 'national-movement-basics', 'inflation-and-money', 'ecology-basics', 'human-biology-basics']);
@@ -192,6 +192,6 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     await restart();
     assert.equal((await call('GET', '/quizzes/temple-set-1')).quiz.questionCount, 3);
     assert.equal((await call('GET', '/subjects/art-culture/topics')).topics[0].quizCount, 2);
-    assert.equal((await call('GET', '/quizzes')).quizzes.length, 10);
+    assert.equal((await call('GET', '/quizzes')).quizzes.length, 17);
   });
 }

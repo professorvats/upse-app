@@ -182,3 +182,17 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
   started_at BIGINT NOT NULL,
   finished_at BIGINT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS google_accounts (
+  subject TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL UNIQUE REFERENCES profiles(id)
+);
+CREATE TABLE IF NOT EXISTS account_sessions (
+  token_hash TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id),
+  expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+  profile_id TEXT PRIMARY KEY REFERENCES profiles(id),
+  provider_id TEXT NOT NULL UNIQUE,
+  plan TEXT NOT NULL
+);

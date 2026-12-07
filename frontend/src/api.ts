@@ -18,7 +18,7 @@ export interface Topic { id: string; title: string; subjectId: string; quizCount
 export interface QuizPage { quizzes: QuizSummary[]; total: number }
 export interface QuizPageQuery { limit: number; offset: number; subjectId?: string; topicId?: string; search?: string }
 export interface Profile { id: string; name: string }
-export interface ProfileSession { profile: Profile; token: string }
+export interface ProfileSession { google?: boolean; profile: Profile; token: string }
 export interface LeaderboardEntry { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
 export interface LeaderboardScope { subjectId?: string; topicId?: string; quizId?: string }
 export type LeaderboardPeriod = 'weekly' | 'monthly';

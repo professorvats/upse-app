@@ -8,9 +8,11 @@ export const subjects = [
   { id: 'economy', title: 'Economy' },
   { id: 'environment', title: 'Environment' },
   { id: 'science', title: 'General Science' },
+  { id: 'school-maths', title: 'School maths' },
 ];
 
 export const topics = [
+  ...Array.from({length:7}, (_, i) => ({id: `class-${i+6}`, subjectId: 'school-maths', title: `Class ${i+6}`})),
   { id: 'constitution', subjectId: 'polity', title: 'Constitution' },
   { id: 'parliament', subjectId: 'polity', title: 'Parliament' },
   { id: 'physical-geography', subjectId: 'geography', title: 'Physical Geography' },

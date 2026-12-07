@@ -1,3 +1,4 @@
+import { schoolQuizzes } from './school-maths.js';
 // The hand-written starter pack. content.js seeds it into the question bank at startup, and the
 // rest of the bank arrives through the content pipeline.
 function question(id, prompt, choices, correctOptionId, explanation) {
@@ -163,6 +164,7 @@ export const quizzes = [
         'Insulin helps cells take up glucose and helps lower blood glucose after a meal.'),
     ],
   },
+  ...schoolQuizzes,
 ];
 
 // A question never leaves the server without its context. A context (a passage, or numbered

@@ -10,10 +10,10 @@ export function LandingHero({ onBrowse, children }: {
   return (
     <section className="landing-hero" aria-labelledby="landing-title">
       <div className="landing-intro">
-        <h1 id="landing-title">Make revision <em>a match.</em></h1>
-        <p>Practice for UPSC Prelims with topic quizzes. Play solo or challenge friends in a room everyone can finish on their own time.</p>
+        <h1 id="landing-title">What will you <em>practice today?</em></h1>
+        <p>Choose a UPSC topic or a Class 6–12 maths quiz. Practice on your own or share a room with friends.</p>
         <div className="landing-actions">
-          <button type="button" className="btn btn--lg landing-solo" onClick={onBrowse}>Pick a quiz <Icon name="arrowRight" size={18} /></button>
+          <button type="button" className="btn btn--lg landing-solo" onClick={onBrowse}>Browse free quizzes <Icon name="arrowRight" size={18} /></button>
         </div>
         {children}
       </div>
