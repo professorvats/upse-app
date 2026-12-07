@@ -36,6 +36,10 @@ The public, read-only web dashboard at `/admin` uses `GET /admin/coverage`. The 
 
 `POST /warmup/answer` accepts `{ questionId, optionId }` and returns `{ correct: false }` or `{ correct: true, explanation }`. Warm-up answers are separate from scored quiz attempts.
 
+## Simulated challenges
+
+Start a private practice challenge with `POST /practice` and `{ profileToken, questionCount: 10, practiceOpponents: true, practiceOpponentId }`. The opponent ID can be `demo-riya`, `demo-kabir`, `demo-meera`, `demo-arjun`, `demo-diya`, or `demo-aman`. The opponent progresses during the attempt and is marked as simulated on the roster and standings. Omitting the opponent ID keeps the default practice format.
+
 ## Shared-round play and scoring
 
 Room creation and joining issue a room-scoped guest token. Pass it as `Authorization: Bearer <token>` for subsequent room requests.

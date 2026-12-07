@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
+import { useChallengeCadence } from '../challengeCadence';
 import { useRoomActions } from './OpenRooms';
 import { useProfile } from '../profile';
 import { Alert, Avatar, PlayerName } from './ui';
@@ -31,34 +32,25 @@ export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: strin
   const { profile, challengeCards } = useProfile();
   const actions = useRoomActions();
   const [dismissed, setDismissed] = useState<string[]>([]);
-  const [practiceReady, setPracticeReady] = useState(false);
-  const practiceKey = 'quizbattel:practice-invite';
-  useEffect(() => {
-    if (!showPractice || !challengeCards) { setPracticeReady(false); return; }
-    try { if (localStorage.getItem(practiceKey)) return; } catch { /* Stay available during this visit. */ }
-    const timeout = window.setTimeout(() => setPracticeReady(true), 10000);
-    return () => window.clearTimeout(timeout);
-  }, [showPractice, challengeCards]);
-
-  function dismissPractice() {
-    setPracticeReady(false);
-    try { localStorage.setItem(practiceKey, 'seen'); } catch { /* Dismiss for this visit. */ }
-  }
   const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
-  const inbox = useList(checkInbox, Boolean(profile) && challengeCards, 5000);
+  const inbox = useList(checkInbox, Boolean(profile) && challengeCards && !currentRoom, 5000);
   const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code) && !actions.unavailable.includes(item.code));
+  const show = showPractice && challengeCards && !currentRoom;
+  const { offer, dismiss } = useChallengeCadence(show && !invite && !actions.busy, !show);
   if (currentRoom || !challengeCards) return null;
-  if (!invite) return showPractice && practiceReady ? <aside className="card invite-inbox" aria-label="Practice challenge">
-    <div role="status">
-      <h2 className="card__title">Practice challenge</h2>
-      <p className="small">Play 10 questions against Riya and Arjun, simulated opponents.</p>
+  if (!invite) return show && offer ? <aside className="card invite-inbox" aria-label="Practice challenge">
+    <div className="invite-sender" role="status">
+      <Avatar id={offer.id} name={offer.name} large />
+      <div>
+        <h2 className="card__title">{offer.name} challenges you</h2>
+        <p className="small">10 questions against a simulated opponent.</p>
+      </div>
     </div>
     {actions.error && <Alert>{actions.error}</Alert>}
     <div className="inline">
-      <button className="btn btn--accent btn--sm" disabled={actions.busy !== null} onClick={() => {
-        void actions.startPracticeChallenge(dismissPractice);
-      }}>{actions.busy ? 'Starting…' : 'Play challenge'}</button>
-      <button className="btn btn--secondary btn--sm" onClick={dismissPractice}>Dismiss</button>
+      <button className="btn btn--accent btn--sm" disabled={actions.busy !== null}
+        onClick={() => { void actions.startPracticeChallenge(offer.id, dismiss); }}>{actions.busy ? 'Starting…' : 'Play challenge'}</button>
+      <button className="btn btn--secondary btn--sm" disabled={actions.busy !== null} onClick={() => { actions.clearError(); dismiss(); }}>Dismiss</button>
     </div>
   </aside> : null;
 

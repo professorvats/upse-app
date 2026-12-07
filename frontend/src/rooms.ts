@@ -17,7 +17,7 @@ export interface RoomPlayer { isDemo?: boolean; id: string; name: string; isCrea
 export interface Standings {
   invited?: { profileId: string; name: string }[];
   finished: { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; finishedAt: number; totalTimeMs: number }[];
-  playing: { playerId: string; name: string; questionNumber: number }[];
+  playing: { isDemo?: boolean; playerId: string; name: string; questionNumber: number }[];
   notStarted: { playerId: string; name: string }[];
 }
 

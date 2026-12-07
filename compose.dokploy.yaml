@@ -1,5 +1,7 @@
 services:
   api:
+    volumes:
+      - /opt/quizbattel/database/postgres-ca.pem:/run/quizbattel/postgres-ca.pem:ro
     environment:
       TRUST_PROXY_HOPS: 2
       FRONTEND_ORIGINS: https://${QUIZBATTEL_DOMAIN:?Set QUIZBATTEL_DOMAIN},https://www.${QUIZBATTEL_DOMAIN:?Set QUIZBATTEL_DOMAIN}

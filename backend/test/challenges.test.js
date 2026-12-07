@@ -37,6 +37,20 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal(simulated.room.visibility, 'private');
     assert.deepEqual(simulated.room.players.filter(player => player.isDemo).map(player => player.name), ['Riya', 'Arjun']);
     await call('POST', '/rooms/' + simulated.room.code + '/close', { token: simulated.token });
+    await call('POST', '/practice', { body: {
+      questionCount: 10, practiceOpponentId: 'demo-meera', profileToken: c.token,
+    }, status: 400 });
+    const timedRival = await call('POST', '/practice', { body: {
+      questionCount: 10, practiceOpponents: true, practiceOpponentId: 'demo-meera', profileToken: c.token,
+    }, status: 201 });
+    assert.equal(timedRival.room.you.attempt, 'playing');
+    assert.deepEqual(timedRival.room.players.filter(player => player.isDemo).map(player => [player.name, player.attempt]),
+      [['Meera', 'playing']]);
+    const rivalPath = '/rooms/' + timedRival.room.code;
+    time += 100_000;
+    const withResult = await call('GET', rivalPath, { token: timedRival.token });
+    assert.equal(withResult.players.find(player => player.id === 'demo-meera').attempt, 'finished');
+    await call('POST', rivalPath + '/close', { token: timedRival.token });
     const options = await call('GET', '/practice');
     assert.deepEqual(options, { available: 120, paceSeconds: 72 });
     const practice = minutes => call('POST', '/practice', { body: { minutes, profileToken: a.token }, status: 201 });

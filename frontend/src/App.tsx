@@ -57,7 +57,7 @@ export function App() {
   }, [title]);
   return (
     <ProfileProvider>
-      {route.name !== 'admin' && <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name === 'home' && route.tab === 'home'} />}
+      {route.name !== 'admin' && <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name !== 'room' && route.name !== 'missing'} />}
       <ScreenBoundary key={route.name}>
         <Suspense fallback={<div className="container"><p role="status">Loading…</p></div>}>
           {route.name === 'admin' ? <Admin />

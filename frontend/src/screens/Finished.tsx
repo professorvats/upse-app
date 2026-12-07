@@ -30,7 +30,7 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
   const accuracy = result.maxScore ? Math.round((result.score / result.maxScore) * 100) : 0;
   const closed = room.status === 'closed';
   const pending = [
-    ...standings.playing.map(p => ({ id: p.playerId, name: p.name, tone: 'accent', status: `Playing · Q${p.questionNumber}` })),
+    ...standings.playing.map(p => ({ id: p.playerId, name: p.name, isDemo: p.isDemo, tone: 'accent', status: `Playing · Q${p.questionNumber}` })),
     ...standings.notStarted.map(p => ({ id: p.playerId, name: p.name, tone: closed ? 'neutral' : 'warning', status: closed ? 'Did not start' : 'Waiting to start' })),
     ...(standings.invited ?? []).map(p => ({ id: p.profileId, name: p.name, tone: 'warning', status: 'Invited · Waiting to join' })),
   ];
@@ -102,7 +102,7 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
                   {pending.map(p => (
                     <li key={p.id} className="li">
                       <Avatar id={p.id} name={p.name} />
-                      <span className="li__name">{p.name}</span>
+                      <PlayerName name={p.name} practice={'isDemo' in p && p.isDemo === true} />
                       <span className={`badge badge--${p.tone}`}>{p.status}</span>
                     </li>
                   ))}

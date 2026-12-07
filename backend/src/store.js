@@ -314,6 +314,10 @@ export function createStore(database, now) {
               await db.run("UPDATE rooms SET status='challenge' WHERE code=?", code);
               await db.run('INSERT INTO challenges VALUES (?,?,?,?,?,?,?)', code, quiz.id, quizSummary(quiz).subjectId ?? '',
                 player.visibility, time, time + Math.min(player.durationHours, 24) * 3600000, Number(player.demoPlayers === true));
+              if (player.practiceOpponentId) {
+                await db.run('INSERT INTO practice_invites (code, demo_id, joins_at) VALUES (?,?,?)',
+                  code, player.practiceOpponentId, time);
+              }
               return admitChallenge(db, await db.get(getRoom, code), player.profileToken, true, time, tokenHash, player.start);
             }
             if (player.mode === 'multiplayer') {

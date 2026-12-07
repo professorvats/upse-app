@@ -39,7 +39,7 @@ function standings(rows) {
       if (!i || finished[i - 1].score !== r.score || finished[i - 1].totalTimeMs !== r.totalTimeMs) rank = i + 1;
       return { ...r, rank };
     }),
-    playing: rows.filter(r => stage(r) === 'playing').map(r => ({ playerId: r.id, name: r.name, questionNumber: r.round_index + 1 })),
+    playing: rows.filter(r => stage(r) === 'playing').map(r => ({ playerId: r.id, name: r.name, isDemo: Boolean(r.isDemo), questionNumber: r.round_index + 1 })),
     notStarted: rows.filter(r => stage(r) === 'notStarted').map(r => ({ playerId: r.id, name: r.name })),
   };
 }

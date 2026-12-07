@@ -13,7 +13,7 @@ docker compose -f compose.yaml -f compose.local.yaml up -d --build --wait
 curl -fsS http://127.0.0.1:8080/readyz
 ```
 
-On the Hostinger VPS, set `QUIZBATTEL_DOMAIN=quizbattel.com` and use the Dokploy override. It attaches only Nginx to `dokploy-network` and registers the apex and `www` with Traefik. Nginx reaches the API as `quizbattel-backend:3080` on the private Compose network. The production release uses the existing Neon database. Guest browser tokens are scoped to the hostname where they were issued.
+On the Hostinger VPS, set `QUIZBATTEL_DOMAIN=quizbattel.com` and use the Dokploy override. It attaches only Nginx to `dokploy-network` and registers the apex and `www` with Traefik. Nginx reaches the API as `quizbattel-backend:3080` on the private Compose network. Production uses the QuizBattel PostgreSQL database on the Hostinger server. Reuse the running release’s private Compose environment when deploying a new image so the database connection stays on that server. The Dokploy override mounts the server certificate authority from `/opt/quizbattel/database/postgres-ca.pem` for certificate verification. Guest browser tokens are scoped to the hostname where they were issued.
 
 ```sh
 docker compose -f compose.yaml -f compose.dokploy.yaml config --quiet

@@ -53,10 +53,10 @@ export function useRoomActions() {
       const profile = await guestProfile();
       return (await rooms()).join(code, profile, start);
     }),
-    startPracticeChallenge: (afterAdmission?: () => void) => go('practice', async () => {
+    startPracticeChallenge: (practiceOpponentId: string, afterAdmission?: () => void) => go('practice', async () => {
       const profile = await guestProfile();
       const joined = await request<Joined>('/practice', {
-        method: 'POST', body: { questionCount: 10, practiceOpponents: true, profileToken: profile.token },
+        method: 'POST', body: { questionCount: 10, practiceOpponents: true, practiceOpponentId, profileToken: profile.token },
       });
       afterAdmission?.();
       return joined;

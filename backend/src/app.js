@@ -92,15 +92,19 @@ export function buildApp({
     accountRoutes(api, database, bearer, admissionLimit, store);
     api.get('/practice', () => content.practiceOptions());
     api.post('/practice', { schema: { body: object({
-      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 }, questionCount, practiceOpponents: { type: 'boolean' },
+      profileToken: playerBody.profileToken, minutes: { type: 'integer', minimum: 2, maximum: 1440 }, questionCount,
+      practiceOpponents: { type: 'boolean' }, practiceOpponentId: { enum: practiceNames.map(practiceId) },
     }, ['profileToken']), attachValidation: true }, config: admissionLimit }, async (request, reply) => {
-      const { minutes, questionCount, profileToken, practiceOpponents } = request.body ?? {};
+      const { minutes, questionCount, profileToken, practiceOpponents, practiceOpponentId } = request.body ?? {};
       if (request.validationError || (minutes === undefined) === (questionCount === undefined)) {
         return reply.code(400).send({ message: 'Choose a question count or session duration.' });
       }
+      if (practiceOpponentId && !practiceOpponents) {
+        return reply.code(400).send({ message: 'A simulated opponent requires a practice challenge.' });
+      }
       return reply.code(201).send(await store.createRoom(undefined, {
         mode: practiceOpponents ? 'multiplayer' : 'solo', visibility: 'private', durationHours: 24,
-        profileToken, sessionMinutes: minutes, questionCount, practiceOpponents, demoPlayers: practiceOpponents,
+        profileToken, sessionMinutes: minutes, questionCount, practiceOpponents, practiceOpponentId, demoPlayers: practiceOpponents && !practiceOpponentId,
         start: Boolean(practiceOpponents),
       }));
     });
