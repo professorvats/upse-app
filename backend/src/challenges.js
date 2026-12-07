@@ -222,10 +222,10 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50, 
     filters.push('EXISTS (SELECT 1 FROM room_profiles host WHERE host.player_id=h.id AND host.profile_id=?)');
     values.push(profileId);
   } else {
-    filters.push(`(${owner} OR (c.visibility='public' AND c.quiz_id<>''))`);
+    filters.push("c.quiz_id<>''", home ? "(c.visibility='public' OR member.profile_id IS NOT NULL)" : "c.visibility='public'");
   }
   if (profileId && !createdOnly) {
-    filters.push(`(${owner} OR NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL))`);
+    filters.push(`NOT EXISTS (SELECT 1 FROM room_profiles rp JOIN attempts own ON own.player_id=rp.player_id WHERE rp.code=c.code AND rp.profile_id=? AND own.finished_at IS NOT NULL)`);
     values.push(profileId);
   }
   if (quizId) { filters.push('c.quiz_id=?'); values.push(quizId); }
@@ -237,11 +237,11 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50, 
     MAX(CASE WHEN a.finished_at IS NOT NULL THEN COALESCE((SELECT CAST(SUM(points) AS INTEGER)
       FROM answers WHERE player_id=p.id),0) END) AS "topScore"
     FROM challenges c JOIN rooms r ON r.code=c.code JOIN players h ON h.code=c.code AND h.is_host=1
-    ${home ? 'LEFT JOIN room_profiles host ON host.player_id=h.id AND host.profile_id=?' : ''}
+    ${home ? 'LEFT JOIN room_profiles host ON host.player_id=h.id AND host.profile_id=? LEFT JOIN room_profiles member ON member.code=c.code AND member.profile_id=?' : ''}
     JOIN players p ON p.code=c.code JOIN attempts a ON a.player_id=p.id WHERE ${filters.join(' AND ')}
-    GROUP BY c.code,r.quiz,c.closes_at,h.name${home ? ',host.profile_id,c.created_at' : ''}
-    ${createdOnly ? '' : `HAVING ${owner} OR (COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*))`}
+    GROUP BY c.code,r.quiz,c.closes_at,h.name${home ? ',host.profile_id,member.profile_id,c.created_at' : ''}
+    ${createdOnly ? '' : `HAVING ${home ? 'member.profile_id IS NOT NULL' : 'FALSE'} OR (COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*))`}
     ORDER BY ${home ? 'owned DESC,c.created_at DESC' : '"playerCount" DESC,c.closes_at'},c.code LIMIT ? OFFSET ?`,
-  ...(home ? [profileId ?? null] : []), ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit), Number(offset));
+  ...(home ? [profileId ?? null, profileId ?? null] : []), ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit), Number(offset));
   return rows.map(({ closes_at, quiz, ...rest }) => ({ ...rest, closesAt: Number(closes_at), quiz: quizSummary(JSON.parse(quiz)) }));
 }

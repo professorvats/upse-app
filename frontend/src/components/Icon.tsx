@@ -37,3 +37,12 @@ export function Icon({ name, size = 16, strokeWidth = 1.5 }: { name: IconName; s
     </svg>
   );
 }
+
+const subjectIcons: Readonly<Record<string, IconName>> = {
+  polity: 'courthouse', geography: 'globe', history: 'scroll', economy: 'chart',
+  environment: 'leaf', science: 'flask',
+};
+
+export function SubjectIcon({ subjectId }: { subjectId: string | null }) {
+  return <Icon name={subjectIcons[subjectId ?? ''] ?? 'book'} size={20} />;
+}

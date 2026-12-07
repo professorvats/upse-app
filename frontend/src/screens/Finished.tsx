@@ -7,10 +7,20 @@ const seconds = (ms: number) => `${Math.round(ms / 1000)} s`;
 const textOf = (r: ReviewItem, id: string | null) => r.options.find(o => o.id === id)?.text ?? 'No answer';
 
 export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
+  const standingsPanel = useRef<HTMLDetailsElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 720px)');
+    function setLayout() {
+      if (standingsPanel.current) standingsPanel.current.open = desktop.matches;
+    }
+    setLayout();
+    desktop.addEventListener('change', setLayout);
+    return () => desktop.removeEventListener('change', setLayout);
   }, []);
   const result = room.result ?? { score: 0, maxScore: room.quiz.questionCount, answeredCount: 0 };
   const standings = room.standings ?? { finished: [], playing: [], notStarted: [] };
@@ -31,7 +41,11 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
       <main className="home-main" id="main-content" tabIndex={-1}>
         {banner}
 
-        <div className="row">
+        <div className="result-summary" aria-label="Quiz result">
+          <span><Icon name="check" size={16} /><strong>{result.score}/{result.maxScore}</strong> correct</span>
+          <span><Icon name="target" size={16} /><strong>{accuracy}%</strong> accuracy</span>
+        </div>
+        <div className={room.mode === 'solo' ? 'results-layout' : 'results-layout with-standings'}>
           <div className="col-main">
             <section className="card review-card" style={{ gap: 12 }}>
               <div className="spread">
@@ -65,23 +79,10 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
             </section>
           </div>
 
-          <aside className="col-side">
-            <div className="stats" style={{ flex: 'none' }}>
-              <div className="stat">
-                <span className="stat__icon"><Icon name="check" /></span>
-                <div><div className="stat__value">{result.score}<span className="stat__unit">/{result.maxScore}</span></div><div className="small">Correct answers</div></div>
-              </div>
-              <div className="stat">
-                <span className="stat__icon"><Icon name="target" /></span>
-                <div><div className="stat__value">{accuracy}<span className="stat__unit">%</span></div><div className="small">Accuracy</div></div>
-              </div>
-            </div>
-
-            {room.mode !== 'solo' && <section className="card" style={{ gap: 16 }}>
-              <div className="spread">
-                <h2 className="card__title">Room standings</h2>
+            {room.mode !== 'solo' && <aside className="col-side result-standings" aria-label="Room standings"><details ref={standingsPanel} className="card standings-panel">
+              <summary><span className="card__title">Room standings</span>
                 {(!closed || standings.playing.length > 0) && <span className="badge badge--neutral"><span className="dot" />Updates live</span>}
-              </div>
+              </summary>
               <ol className="list">
                 {standings.finished.map(s => {
                   const you = s.playerId === room.you.id;
@@ -112,8 +113,7 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
                   <Icon name="users" /><span>Waiting for other players</span>
                 </div>
               )}
-            </section>}
-          </aside>
+            </details></aside>}
         </div>
       </main>
     </div>

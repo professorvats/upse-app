@@ -196,9 +196,13 @@ export const mockRooms: RoomsClient = {
         .map(room => ({
           room, owned: Boolean(profileId && room.players.some(player => player.id === room.creatorId && player.profileId === profileId)),
         }))
-        .filter(({ room, owned }) => owned || (room.quizId && room.visibility === 'public'
-          && room.players.length < MAX_PLAYERS && room.players.some(player => player.finishedAt === null)
-          && !room.players.some(player => player.profileId === profileId && player.finishedAt !== null)))
+        .filter(({ room }) => {
+          if (!room.quizId) return false;
+          const member = profileId && room.players.find(player => player.profileId === profileId);
+          if (member) return member.finishedAt === null;
+          return room.visibility === 'public' && room.players.length < MAX_PLAYERS
+            && room.players.some(player => player.finishedAt === null);
+        })
         .sort((a, b) => Number(b.owned) - Number(a.owned) || b.room.createdAt - a.room.createdAt
           || a.room.code.localeCompare(b.room.code))
         .slice(offset, offset + limit)

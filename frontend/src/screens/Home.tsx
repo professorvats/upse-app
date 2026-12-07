@@ -3,7 +3,7 @@ import { api, type QuizSummary, type Topic } from '../api';
 import { ROOM_CODE, rooms, type Joined } from '../rooms';
 import { href, navigate, type QuizTab } from '../router';
 import { activeRoomCode } from '../session';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon, SubjectIcon } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
 import { Dropdown } from '../components/Dropdown';
 import { QuizSetup } from '../components/CreateRoomForm';
@@ -91,11 +91,6 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   );
 }
 
-const subjectIcons: Readonly<Record<string, IconName>> = {
-  polity: 'courthouse', geography: 'globe', history: 'scroll', economy: 'chart',
-  environment: 'leaf', science: 'flask',
-};
-
 const pageSize = 5;
 
 function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
@@ -171,7 +166,7 @@ function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
               <button type="button" className="library-quiz quiz-disclosure" aria-expanded={expanded}
                 aria-controls={expanded ? panelId : undefined} disabled={actions.busy !== null} onClick={() => select(quiz)}>
                 <span className="library-quiz__icon" data-subject={quiz.subjectId} aria-hidden="true">
-                  <Icon name={subjectIcons[quiz.subjectId ?? ''] ?? 'book'} size={20} />
+                  <SubjectIcon subjectId={quiz.subjectId} />
                 </span>
                 <span className="library-quiz__text">
                   <strong>{quiz.title}</strong>
@@ -267,7 +262,6 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
 
   const active = feed.items && [...new Map(feed.items.map(room => [room.code, room])).values()]
     .filter(room => room.closesAt > time);
-  const ownedCodes = new Set(active?.filter(room => room.owned).map(room => room.code));
 
   return (
     <section className="card rooms-browser home-tile" aria-labelledby="rooms-heading">
@@ -280,8 +274,8 @@ function RoomsHub({ onCreate }: { onCreate: () => void }) {
       {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
       <div className="feed-window room-feed" role="region" aria-label="Active rooms" tabIndex={0}>
         <OpenRoomList list={active ?? null} error={active?.length ? null : feed.error ?? null}
-          onRetry={feed.retry} showQuiz ownedCodes={ownedCodes} busy={actions.busy} onJoin={actions.join}
-          empty="No active rooms right now." />
+          onRetry={feed.retry} showQuiz busy={actions.busy} onJoin={actions.join}
+          empty="No rooms available to join right now." />
         {active?.length && feed.error ? <FeedError error={feed.error} retry={feed.retry} /> :
           <MoreResults label="rooms" pending={feed.pending} more={feed.more} onMore={feed.next} />}
       </div>

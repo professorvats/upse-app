@@ -4,7 +4,7 @@ import { useProfile } from '../profile';
 import { href, navigate } from '../router';
 import { rememberRoom, saveToken } from '../session';
 import { closesIn } from '../useRoom';
-import { Icon } from './Icon';
+import { SubjectIcon } from './Icon';
 import { Alert } from './ui';
 
 /** Join or create a room, asking for a name first if needed, then open it. */
@@ -94,12 +94,11 @@ export function usePublicRooms(filter: { quizId?: string; subjectId?: string; li
 }
 
 /** A list of open rooms with a Join button each. */
-export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRetry, ownedCodes }: {
+export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRetry }: {
   list: PublicRoom[] | null;
   error: string | null;
   showQuiz: boolean;
   onRetry?: () => void;
-  ownedCodes?: ReadonlySet<string>;
   empty: string;
   onJoin: (code: string) => void;
   busy: string | null;
@@ -113,27 +112,19 @@ export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRet
   if (list.length === 0) return <p className="empty">{empty}</p>;
   return (
     <ul className="list">
-      {list.map(r => {
-        const own = ownedCodes?.has(r.code);
-        return (
+      {list.map(r => (
         <li key={r.code} className="li li--lg">
-          <span className="well" aria-hidden="true"><Icon name="users" /></span>
+          <span className="library-quiz__icon" data-subject={r.quiz.subjectId} aria-hidden="true"><SubjectIcon subjectId={r.quiz.subjectId} /></span>
           <div className="room-row__text">
-            <div className="li__title">{showQuiz ? r.quiz.title : `${r.creatorName}’s room`}</div>
-            <div className="small">
-              {own && !r.quiz.id && `Room ${r.code} · `}
-              {showQuiz && r.quiz.id && `${r.quiz.subject} · ${own ? 'Created by you' : `by ${r.creatorName}`} · `}
-              {r.playerCount} {r.playerCount === 1 ? 'player' : 'players'}
-              {r.topScore !== null && ` · top score ${r.topScore}/${r.quiz.questionCount}`}
-              {` · ${closesIn(r.closesAt).toLowerCase()}`}
-            </div>
+            <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
+            <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)}</div>
           </div>
-          <button className="btn btn--primary btn--sm" disabled={busy !== null} onClick={() => onJoin(r.code)}
-            aria-label={own ? `Open your ${r.quiz.title} room` : `Join ${r.creatorName}’s ${r.quiz.title} room`}>
-            {busy === r.code ? 'Opening…' : own ? 'Open' : 'Join'}
+          <button className="btn btn--primary room-join" disabled={busy !== null} onClick={() => onJoin(r.code)}
+            aria-label={`Join ${r.quiz.title}, room ${r.code}`}>
+            {busy === r.code ? 'Joining…' : 'Join'}
           </button>
         </li>
-      ); })}
+      ))}
     </ul>
   );
 }

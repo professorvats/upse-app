@@ -39,6 +39,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.deepEqual((await call('GET', '/profiles/rooms', { token: a.token })).rooms, []);
     const draft = await call('POST', '/rooms', { status: 201, body: { profileToken: a.token, visibility: 'public', durationHours: 24 } });
     const draftPath = '/rooms/' + draft.room.code;
+    assert.deepEqual((await call('GET', '/rooms/public?pace=self&feed=home', { token: a.token })).rooms, []);
     assert.equal(draft.room.quiz.id, '');
     assert.equal(draft.room.quiz.questionCount, 0);
     assert.deepEqual((await call('GET', '/rooms/public?pace=self')).rooms, []);
@@ -131,6 +132,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       await call('POST', path + '/answers', { token: guest.token, body });
       room = await call('POST', path + '/advance', { token: guest.token, body: { questionId } });
     }
+    assert.deepEqual(await readFeed(b.token, 0), []);
     assert.equal(room.result.score, 4);
     assert.equal(room.standings.finished.find(r => r.playerId === guest.room.you.id).totalTimeMs, 4000);
     assert.deepEqual(room.standings.notStarted.map(p => p.name), ['Ananya S']);

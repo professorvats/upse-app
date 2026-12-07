@@ -558,3 +558,21 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .progress-overview div {display:grid;gap:8px}
 .progress-overview strong {font-size:32px;line-height:1.1}
 .dialog {max-height:90dvh;overflow:auto}
+
+.result-summary {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.result-summary span {display:inline-flex;gap:5px;align-items:center;color:var(--ink-muted)}
+.result-summary strong {color:var(--ink);font-variant-numeric:tabular-nums}
+.results-layout {display:grid;gap:var(--space-3);align-items:start;min-width:0}
+.room-join {min-width:5rem;min-height:44px;flex:none}
+@media (min-width:720px) {
+  .results-layout.with-standings {grid-template-columns:minmax(0,1fr) minmax(265px,33%)}
+  .result-standings {position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}
+  .result-standings .card {padding:16px}
+}
+
+.standings-panel summary {cursor:pointer;line-height:1.6}
+.standings-panel summary .badge {margin-inline-start:8px;vertical-align:middle}
+.standings-panel[open] > :not(summary) {margin-top:12px}
+@media (max-width:719px) {
+  .result-standings {grid-row:1}
+}
