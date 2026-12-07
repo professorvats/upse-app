@@ -24,12 +24,12 @@ export function readTaxonomy(taxonomy = read('taxonomy.json')) {
 /** The selected books — textbooks and, with `kind: "exemplar"`, NCERT's Exemplar Problems — each joined to
  *  NCERT's own listing of it, and checked against the taxonomy. */
 export function readSelection({ taxonomy = readTaxonomy(), selection = read('selection.json'), ncert = readNcertCatalog(),
-  exemplars = readNcertExemplars() } = {}) {
+  exemplars = readNcertExemplars(), licensed = read('licensed-books.json') } = {}) {
   const byCode = new Map(ncert.books.filter(book => book.language === 'en').map(book => [book.code, book]));
   const exemplarByCode = new Map(exemplars.filter(book => book.language === 'en').map(book => [book.code, book]));
   const topicSubject = new Map(taxonomy.topics.map(topic => [topic.id, topic.subjectId]));
   const ids = new Set();
-  return selection.books.map(entry => {
+  const ncertBooks = selection.books.map(entry => {
     const label = entry.id ?? entry.code;
     const exemplar = entry.kind === 'exemplar';
     const listed = (exemplar ? exemplarByCode : byCode).get(entry.code);
@@ -55,5 +55,29 @@ export function readSelection({ taxonomy = readTaxonomy(), selection = read('sel
         : number => ncertIndex.chapterUrl(entry.code, number),
     };
   });
+  const https = value => {
+    try { return new URL(value).protocol === 'https:'; } catch { return false; }
+  };
+  const licensedBooks = licensed.books.map(book => {
+    const { id, classLevel, license, chapters } = book;
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id ?? '') || ids.has(id)) throw new Error(`Invalid or duplicate licensed source: ${id}.`);
+    if (!Number.isInteger(classLevel) || classLevel < 6 || classLevel > 12 ||
+        !book.title || !book.publisher || !book.edition || !https(book.url) ||
+        !['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'written-permission'].includes(license?.id) || !https(license?.url)) {
+      throw new Error(`${id}: class, edition, publisher, URL and commercial adaptation rights are required.`);
+    }
+    if (!Array.isArray(chapters) || !chapters.length ||
+        chapters.some((chapter, index) => chapter.number !== index + 1 ||
+          !chapter.title || !topicSubject.has(chapter.topic) || !https(chapter.url))) {
+      throw new Error(`${id}: provide sequential chapters with a title, taxonomy topic and HTTPS PDF URL.`);
+    }
+    ids.add(id);
+    return {
+      ...book, kind: 'textbook', code: id, priority: 'foundation', chapterCount: chapters.length,
+      topics: [...new Set(chapters.map(chapter => chapter.topic))],
+      chapterUrl: number => chapters[number - 1].url,
+    };
+  });
+  return [...ncertBooks, ...licensedBooks];
 }
 

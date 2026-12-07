@@ -131,6 +131,12 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
       // A question takes the topic it was given, else its chapter's, else its book's default.
       const topic = question.topic ?? chapterTopic.get(chapterId) ?? book.defaultTopic ?? null;
       if (!topic || !subjectOf.has(topic)) { count('invalid', 'no-topic'); outcome.rejected.push(`${where}: no-topic`); continue; }
+      const mappedTopic = chapterTopic.get(chapterId) ?? book.defaultTopic;
+      if (mappedTopic && subjectOf.get(mappedTopic) !== subjectOf.get(topic)) {
+        count('invalid', 'chapter-subject-mismatch');
+        outcome.rejected.push(`${where}: chapter-subject-mismatch`);
+        continue;
+      }
       const { wordingHash, answerHash } = fingerprint(question);
       const originKey = `ch${pad(file.chapter)}-${file.chunk}/${candidate.key}`;
       const row = {

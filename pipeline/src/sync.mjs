@@ -4,7 +4,7 @@ import { readNcertCatalog, readResources, readSelection, readTaxonomy } from './
 // again is safe: titles and topics are brought up to date, chapters are never removed.
 export async function syncCatalog(database, { books, taxonomy = readTaxonomy(), now = Date.now } = {}) {
   books ??= readSelection({ taxonomy, ncert: readNcertCatalog() });
-  const license = readResources().licenses['ncert-textbook'];
+  const ncertLicense = readResources().licenses['ncert-textbook'];
   const subjectOf = new Map(taxonomy.topics.map(topic => [topic.id, topic.subjectId]));
   const time = now();
   // Lower numbers are generated first.
@@ -21,13 +21,14 @@ export async function syncCatalog(database, { books, taxonomy = readTaxonomy(), 
     }
     let chapterCount = 0;
     for (const book of books) {
+      const license = book.license ?? ncertLicense;
       const subjectId = subjectOf.get(book.defaultTopic ?? book.chapters.find(chapter => chapter.topic)?.topic) ?? null;
       await db.run(`INSERT INTO sources (id, kind, title, publisher, code, class_level, subject_id, language, priority, url, license, license_url, reuse, notes, created_at)
-        VALUES (?, ?, ?, 'NCERT', ?, ?, ?, 'en', ?, ?, ?, ?, 'generate', ?, ?)
-        ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, code = excluded.code, class_level = excluded.class_level,
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'en', ?, ?, ?, ?, 'generate', ?, ?)
+        ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, title = excluded.title, publisher = excluded.publisher, code = excluded.code, class_level = excluded.class_level,
           subject_id = excluded.subject_id, priority = excluded.priority, url = excluded.url, license = excluded.license,
           license_url = excluded.license_url, notes = excluded.notes`,
-      book.id, book.kind ?? 'textbook', book.title, book.code, book.classLevel, subjectId, priority.indexOf(book.priority) + 1, book.url, license.id,
+      book.id, book.kind ?? 'textbook', book.title, book.publisher ?? 'NCERT', book.code, book.classLevel, subjectId, priority.indexOf(book.priority) + 1, book.url, license.id,
       license.url, book.edition, time);
       const curated = new Map(book.chapters.map(chapter => [chapter.number, chapter]));
       for (let number = 1; number <= book.chapterCount; number++) {

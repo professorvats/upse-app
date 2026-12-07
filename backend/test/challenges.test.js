@@ -57,12 +57,14 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
       else assert.ok(room.quiz.questionCount >= 10 && room.quiz.questionCount <= 120);
     }
     await call('POST', '/practice', { body: { questionCount: 15, profileToken: a.token }, status: 400 });
+    await call('POST', '/rooms', { status: 409, body: { quizId: 'indian-geography',
+      profileToken: a.token, visibility: 'private', durationHours: 24, questionCount: 40 } });
     const longRoom = await call('POST', '/rooms', { status: 201, body: { quizId: 'class-6-maths',
       profileToken: a.token, visibility: 'private', durationHours: 24, questionCount: 0 } });
     const longPath = '/rooms/' + longRoom.room.code;
     const longGuest = await call('POST', longPath + '/join', { status: 201, body: { profileToken: b.token } });
     const picked = longRoom.room.quiz.questionCount;
-    assert.ok(picked >= 10 && picked <= 120);
+    assert.ok(picked >= 10 && picked <= 18);
     assert.equal(longGuest.room.quiz.questionCount, picked);
     const saved = await call('PATCH', longPath, { token: longRoom.token, body: { visibility: 'private', questionCount: 0 } });
     assert.equal(saved.quiz.questionCount, picked);

@@ -140,7 +140,7 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
 
     // Nothing new is playable before approval.
     let status = await bankStatus(ctx.database);
-    assert.deepEqual(status.questions.byStatus, { approved: 60, draft: 3 });
+    assert.deepEqual(status.questions.byStatus, { approved: 246, draft: 3 });
     assert.equal(status.quizzes.playable, 15);
     assert.equal(await setQuestionStatus(ctx.database, { status: 'approved', source: book }), 3);
 
@@ -185,11 +185,11 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal((await call('GET', '/quizzes')).quizzes.length, 16);
 
     status = await bankStatus(ctx.database);
-    assert.deepEqual(status.questions.byStatus, { approved: 62, rejected: 1 });
+    assert.deepEqual(status.questions.byStatus, { approved: 248, rejected: 1 });
     assert.equal(status.quizzes.playable, 16);
     assert.equal(status.runs.filter(run => run.stage === 'import').length, 3);
     const report = formatStatus(status);
-    assert.match(report, /Questions: 63 in the bank/);
+    assert.match(report, /Questions: 249 in the bank/);
     assert.match(report, /Quizzes: 16 playable of 17 \(15 starter, 2 built\)/);
   });
 }
@@ -201,8 +201,8 @@ test('a model writes candidates from a chunk, and answers drafts blind', async t
   await ctx.database.transaction('write', db => db.run("UPDATE chapters SET status = 'extracted' WHERE id = ?", `${book}-ch01`));
 
   const llm = await startModel(t, request => {
-    const checking = request.messages[0].content.includes('Reply with JSON only');
-    if (checking) return { answer: 1, confidence: 'high' };
+    const checking = request.messages[0].content.includes('independently classify');
+    if (checking) return { answer: 1, confidence: 'high', subjectId: 'polity' };
     // The "model" quotes the first sentence of the source text it was given as its evidence.
     const excerpt = /The Vice-President of India[^.]*\./.exec(request.messages.at(-1).content)?.[0];
     return { questions: [{
@@ -232,7 +232,7 @@ test('a model writes candidates from a chunk, and answers drafts blind', async t
   assert.equal(verified.checked, 1);
   const id = questionId(book, 'ch01-1/q1');
   const row = await ctx.database.transaction('read', db => db.get('SELECT verification FROM questions WHERE id = ?', id));
-  assert.deepEqual(JSON.parse(row.verification), { method: 'blind-answer', model: 'test-model', answer: 1, agreed: true, confidence: 'high', at: JSON.parse(row.verification).at });
+  assert.deepEqual(JSON.parse(row.verification), { method: 'blind-answer', model: 'test-model', answer: 1, agreed: true, subjectId: 'polity', subjectAgreed: true, confidence: 'high', at: JSON.parse(row.verification).at });
   // Only the question whose key the blind answer confirmed goes through.
   assert.equal(await setQuestionStatus(ctx.database, { status: 'approved', verifiedOnly: true }), 1);
   assert.deepEqual((await bankStatus(ctx.database)).runs.map(run => run.stage), ['verify', 'import', 'generate']);

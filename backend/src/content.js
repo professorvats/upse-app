@@ -8,6 +8,11 @@ import { subjects as starterSubjects, topics as starterTopics } from './catalog.
 // The question bank lives in the database. This module seeds the starter pack that ships with the
 // app, reads the catalog of playable quizzes, and loads a quiz's questions for a room snapshot.
 
+// Sources approved for adaptation can feed original generated items. Direct imports
+// require explicit reuse rights even when a legacy database calls them approved.
+export const reuseAllowed = alias => `EXISTS (SELECT 1 FROM sources src WHERE src.id=${alias}.source_id
+  AND (src.reuse='reuse' OR (src.reuse='generate' AND ${alias}.origin='generated')))`;
+
 const questionColumns = ['id', 'wording_hash', 'answer_hash', 'context', 'prompt', 'options', 'answer', 'explanation',
   'subject_id', 'topic_id', 'tags', 'source_id', 'origin', 'origin_key', 'status', 'created_at', 'updated_at'];
 
@@ -15,7 +20,8 @@ const questionColumns = ['id', 'wording_hash', 'answer_hash', 'context', 'prompt
 // reach a player. `count` is the number of those approved questions.
 const playableQuizzes = `SELECT q.id, q.title, q.subject_id, q.topic_id, CAST(COUNT(*) AS INTEGER) AS count
   FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
-  LEFT JOIN questions x ON x.id = qq.question_id AND x.status = 'approved'
+  LEFT JOIN questions x ON x.id = qq.question_id AND x.status = 'approved' AND ${reuseAllowed('x')}
+    AND x.subject_id = q.subject_id AND (q.topic_id IS NULL OR x.topic_id = q.topic_id)
   GROUP BY q.id, q.title, q.subject_id, q.topic_id
   HAVING COUNT(*) = COUNT(x.id)
   ORDER BY q.sort_order, q.id`;
@@ -67,11 +73,14 @@ export async function seedStarter(db, now = Date.now) {
 /** The quiz with its questions, in the shape rooms snapshot, or null when it is unknown or not playable. */
 export async function loadQuiz(db, id) {
   const questions = await db.all(`SELECT x.id, x.context, x.prompt, x.options, x.answer, x.explanation, x.status,
+    CASE WHEN ${reuseAllowed('x')} THEN 1 ELSE 0 END AS reuse_allowed, x.subject_id AS question_subject_id, x.topic_id AS question_topic_id,
     q.title, q.subject_id, q.topic_id, s.title AS subject_title
     FROM quizzes q JOIN subjects s ON s.id = q.subject_id
     JOIN quiz_questions qq ON qq.quiz_id = q.id JOIN questions x ON x.id = qq.question_id
     WHERE q.id = ? ORDER BY qq.position`, id);
-  if (!questions.length || questions.some(question => question.status !== 'approved')) return null;
+  if (!questions.length || questions.some(question => question.status !== 'approved' || !Number(question.reuse_allowed)
+    || question.question_subject_id !== question.subject_id
+    || (question.topic_id && question.question_topic_id !== question.topic_id))) return null;
   const quiz = questions[0];
   return {
     id,
@@ -90,7 +99,9 @@ export async function loadQuiz(db, id) {
   };
 }
 
-const gsPool = "FROM questions WHERE status='approved' AND subject_id NOT IN ('school-maths','csat')";
+const approvedPool = `FROM questions x WHERE status='approved' AND ${reuseAllowed('x')}
+  AND (topic_id IS NULL OR EXISTS (SELECT 1 FROM topics t WHERE t.id=x.topic_id AND t.subject_id=x.subject_id))`;
+const gsPool = approvedPool + " AND subject_id NOT IN ('school-maths','csat')";
 export const practicePaceSeconds = 72;
 
 export const questionCounts = [0, 10, 40, 80, 120];
@@ -98,20 +109,27 @@ export const questionCounts = [0, 10, 40, 80, 120];
 export async function timedQuiz(db, { minutes, count, quizId, previousRandomCount }) {
   const quiz = quizId ? await loadQuiz(db, quizId) : null;
   if (quizId && !quiz) return null;
-  const pool = quiz?.subjectId === 'school-maths'
-    ? "FROM questions WHERE status='approved' AND subject_id='school-maths'"
-    : gsPool;
+  let pool = gsPool;
+  const scope = [];
+  if (quiz) {
+    pool = approvedPool + " AND subject_id=?";
+    scope.push(quiz.subjectId);
+    if (quiz.subjectId === 'school-maths' && quiz.topicId) {
+      pool += ' AND topic_id=?';
+      scope.push(quiz.topicId);
+    }
+  }
   let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
   if (questionCount === 0) {
-    const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`);
+    const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`, ...scope);
     const max = Math.max(10, Math.min(120, Number(available)));
     questionCount = previousRandomCount ?? randomInt(10, max + 1);
   }
   const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation ${pool}
     ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM() LIMIT ?`,
-  quiz?.topicId ?? '', quiz?.subjectId ?? '', questionCount);
+  ...scope, quiz?.topicId ?? '', quiz?.subjectId ?? '', questionCount);
   if (rows.length !== questionCount) {
-    throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a smaller set.`), { statusCode: 409 });
+    throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a smaller set for this subject or class.`), { statusCode: 409 });
   }
   return {
     ...quiz,
@@ -198,15 +216,13 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
     },
     warmup(after = '') {
       return database.transaction('read', async db => {
-        const next = cursor => db.get(`SELECT id, context, prompt, options FROM questions
-          WHERE status='approved' AND id>? ORDER BY id LIMIT 1`, cursor);
+        const next = cursor => db.get(`SELECT id, context, prompt, options ${approvedPool} AND id>? ORDER BY id LIMIT 1`, cursor);
         const question = (await next(after)) ?? (after ? await next('') : null);
         return question ? { ...question, options: questionOptions(question.options) } : null;
       });
     },
     async answerWarmup(id, optionId) {
-      const row = await database.transaction('read', db => db.get(`SELECT options, answer, explanation FROM questions
-        WHERE id=? AND status='approved'`, id));
+      const row = await database.transaction('read', db => db.get(`SELECT options, answer, explanation ${approvedPool} AND id=?`, id));
       if (!row) throw Object.assign(new Error('This warm-up question is no longer available.'), { statusCode: 404 });
       if (!questionOptions(row.options).some(option => option.id === optionId)) {
         throw Object.assign(new Error('Invalid option.'), { statusCode: 400 });

@@ -42,8 +42,8 @@ export function QuizSetup({ quiz, actions, inline = false, initialMode = 'solo',
       </fieldset>
       <QuestionCount value={count} onChange={setCount} disabled={actions.busy !== null} />
       <p className="small">{quiz.subjectId === 'school-maths'
-        ? 'Starts with the selected class and adds maths questions from other classes as needed.'
-        : 'Starts with the selected topic and adds General Studies questions as needed.'}</p>
+        ? 'Questions stay in the selected class.'
+        : 'Starts with the selected topic and stays within its subject.'}</p>
       {mode === 'friends' && <>
         <fieldset className="fieldset" disabled={actions.busy !== null}>
           <legend className="field">Who can join</legend>

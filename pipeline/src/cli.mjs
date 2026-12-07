@@ -12,6 +12,7 @@ import { importCandidates, readCandidates } from './import.mjs';
 import { setQuestionStatus } from './review.mjs';
 import { verifyQuestions } from './verify.mjs';
 import { buildQuizzes } from './build.mjs';
+import { coverage } from './coverage.mjs';
 import { bankStatus, formatStatus } from './status.mjs';
 
 const log = line => console.log(line);
@@ -47,6 +48,7 @@ const usage = `Usage: node src/cli.mjs <command> [options]
   reject     <question id>... [--note "..."]
   build      [--topic id] [--size 10] [--min-size 5]
                                   pack approved questions into quizzes
+  coverage                         audit subject consistency and class 6–12 coverage as JSON
   status                           what the bank holds`;
 
 const commands = {
@@ -164,7 +166,7 @@ const commands = {
     const { database } = await openDatabase();
     try {
       const result = await verifyQuestions({ database }, { llm: createLlm(), source: values.source, limit: Number(values.limit ?? 500), log });
-      log(`A model answered ${result.checked} draft questions blind and agreed with ${result.agreed} keys; ${result.failures.length} could not be checked.`);
+      log(`A model answered ${result.checked} draft questions blind and agreed with ${result.agreed} keys and ${result.subjectAgreed} subject labels; ${result.failures.length} could not be checked.`);
     } finally {
       await database.close();
     }
@@ -199,6 +201,15 @@ const commands = {
       log(`Target: ${target}\nBuilt ${result.created.length} quizzes with ${result.created.reduce((sum, quiz) => sum + quiz.questions.length, 0)} questions` +
         (result.waiting ? `; ${result.waiting} approved questions wait for more before they make a full quiz.` : '.'));
       for (const quiz of result.created) log(`  ${quiz.id}  ${quiz.questions.length} questions`);
+    } finally {
+      await database.close();
+    }
+  },
+
+  async coverage() {
+    const { database } = await openDatabase();
+    try {
+      log(JSON.stringify(await coverage(database), null, 2));
     } finally {
       await database.close();
     }

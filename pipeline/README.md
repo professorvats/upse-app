@@ -1,6 +1,6 @@
 # Content pipeline
 
-Turns NCERT textbooks and exemplar books into a reviewed, duplicate-free question bank the API serves. Nothing reaches players until it has passed checks and review.
+Turns NCERT textbooks and exemplar books into a reviewed, duplicate-free question bank the API serves. Nothing reaches players until it has passed checks and review. See the [50,000-question plan](../docs/question-bank-scale.md) for source intake, curriculum coverage and database design.
 
 ```
 catalog → sync → fetch → extract → (generate | hand-written candidates) → import → verify → approve/reject → build
@@ -23,9 +23,10 @@ node src/cli.mjs <command> [options]
 | `plan` | List the chunks that still need questions, with the file to read and the file to write. |
 | `generate` | Ask a model to write candidates for those chunks (see "The model" below). |
 | `import <file.json>... \| --all` | Validate candidates, keep out repeats, load the rest as drafts. `--approve` approves in the same step. |
-| `verify` | Ask a model to answer every draft blind; agreement is recorded on the question. |
-| `approve` / `reject <ids>` | Review. `--verified` approves only blind-verified drafts. |
+| `verify` | Ask a model to answer every draft blind; answer and independent subject agreement are recorded on the question. |
+| `approve` / `reject <ids>` | Review. `--verified` approves only drafts with agreement on both the answer and the subject. |
 | `build` | Pack approved questions into fixed quizzes per topic (`<topic>-set-N`). |
+| `coverage` | Compare approved grade, subject and topic counts with the 50,000-question target. |
 | `status` | What the bank holds: questions by status, chapters, quizzes playable. |
 
 Scoped commands accept `-s/--source <id>` and `-p/--priority core|foundation|optional`; `fetch` and `extract` also accept `-f/--force`.

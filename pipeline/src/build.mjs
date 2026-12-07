@@ -1,3 +1,4 @@
+import { reuseAllowed } from '../../backend/src/content.js';
 import { readTaxonomy } from './catalog.mjs';
 import { recordRun } from './runs.mjs';
 
@@ -5,7 +6,8 @@ const difficultyOrder = `CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1
 
 /** Approved questions that no quiz uses yet, easiest first, in a stable order. */
 const looseQuestions = (db, topic) => db.all(`SELECT id, topic_id FROM questions
-  WHERE status = 'approved' AND topic_id IS NOT NULL ${topic ? 'AND topic_id = ?' : ''}
+  WHERE status = 'approved' AND source_id <> 'starter-pack' AND ${reuseAllowed('questions')} AND topic_id IS NOT NULL ${topic ? 'AND topic_id = ?' : ''}
+    AND EXISTS (SELECT 1 FROM topics t WHERE t.id = questions.topic_id AND t.subject_id = questions.subject_id)
     AND NOT EXISTS (SELECT 1 FROM quiz_questions qq WHERE qq.question_id = questions.id)
   ORDER BY topic_id, ${difficultyOrder}, id`, ...(topic ? [topic] : []));
 

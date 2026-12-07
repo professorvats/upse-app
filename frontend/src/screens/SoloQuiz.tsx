@@ -37,8 +37,8 @@ export function SoloQuiz() {
         }}>
           <QuestionCount value={count} onChange={setCount} disabled={busy} />
           <p className="small">{mixed ? 'The timer gives you 72 seconds per question on average.'
-            : selected?.subjectId === 'school-maths' ? 'Starts with your selected class and adds maths questions from other classes as needed.'
-            : 'Starts with your selected topic and adds General Studies questions as needed.'}</p>
+            : selected?.subjectId === 'school-maths' ? 'Questions stay in your selected class.'
+            : 'Starts with your selected topic and stays within its subject.'}</p>
           <button className="btn btn--accent btn--lg" disabled={busy || (!mixed && !selected)}>
             {busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button>
         </form>
