@@ -33,7 +33,10 @@ export function get(url, { headers = {}, timeout = 60_000, redirects = 5 } = {})
 
 export async function getText(url, options) {
   const response = await get(url, options);
-  if (response.statusCode !== 200) { response.resume(); throw new Error(`${new URL(url).host} answered ${response.statusCode}.`); }
+  if (response.statusCode !== 200) {
+    response.resume();
+    throw Object.assign(new Error(`${new URL(url).host} answered ${response.statusCode}.`), { statusCode: response.statusCode });
+  }
   response.setEncoding('utf8');
   let text = '';
   for await (const chunk of response) text += chunk;

@@ -48,7 +48,7 @@ export function useRoute() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
   const hash = location.hash;
-  const admin = /^\/admin\/?$/.test(window.location.pathname);
+  const admin = import.meta.env.MODE !== 'telegram' && /^\/admin\/?$/.test(window.location.pathname);
   return { route: admin ? { name: 'admin' } as const : parse(hash), path: admin ? '/admin' : readPath(hash), query: new URLSearchParams(hash.split('?')[1]) };
 }
 
@@ -71,5 +71,9 @@ export function navigate(to: string) {
 }
 
 export function inviteLink(code: string) {
+  if (import.meta.env.MODE === 'telegram') {
+    const username = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'QuizBattleStudyBot';
+    return `https://t.me/${username}?startapp=room_${encodeURIComponent(code)}`;
+  }
   return `${window.location.origin}${window.location.pathname}${href.room(code)}`;
 }

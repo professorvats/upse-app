@@ -28,20 +28,54 @@ function stage(a) {
   return a.deadline_at === null ? 'notStarted' : 'playing';
 }
 
-function standings(rows) {
+export function rankFinishers(rows) {
   const finished = rows.filter(r => r.finished_at !== null).map(r => ({
     playerId: r.id, name: r.name, isDemo: Boolean(r.isDemo), score: r.score,
     totalTimeMs: r.total_ms, finishedAt: Number(r.finished_at),
   })).sort((a, b) => b.score - a.score || a.totalTimeMs - b.totalTimeMs || a.playerId.localeCompare(b.playerId));
   let rank = 0;
+  return finished.map((r, i) => {
+    if (!i || finished[i - 1].score !== r.score || finished[i - 1].totalTimeMs !== r.totalTimeMs) rank = i + 1;
+    return { ...r, rank };
+  });
+}
+
+function standings(rows) {
   return {
-    finished: finished.map((r, i) => {
-      if (!i || finished[i - 1].score !== r.score || finished[i - 1].totalTimeMs !== r.totalTimeMs) rank = i + 1;
-      return { ...r, rank };
-    }),
+    finished: rankFinishers(rows),
     playing: rows.filter(r => stage(r) === 'playing').map(r => ({ playerId: r.id, name: r.name, isDemo: Boolean(r.isDemo), questionNumber: r.round_index + 1 })),
     notStarted: rows.filter(r => stage(r) === 'notStarted').map(r => ({ playerId: r.id, name: r.name })),
   };
+}
+
+export function addPracticePlayers(rows, room, quiz, settings, requests, time) {
+  const invited = [];
+  if (settings.demos && quiz.id) {
+    for (const [i, demo] of demoPlayers(room, quiz, quiz.questions.length, true, time, duration).entries()) {
+      rows.push({ ...demo, finished_at: settings.created_at, total_ms: (8+i*3)*1000*quiz.questions.length });
+    }
+  }
+  if (room.mode === 'multiplayer') {
+    for (const request of requests) {
+      const name = practiceNames.find(n => practiceId(n) === request.demo_id);
+      if (!name || rows.some(r => r.id === request.demo_id)) continue;
+      const joinedAt = Number(request.joins_at);
+      if (joinedAt >= Number(settings.closes_at)) continue;
+      if (joinedAt > time) {
+        invited.push({ profileId: request.demo_id, name });
+        continue;
+      }
+      const stepMs = (8 + practiceNames.indexOf(name)) * 1000;
+      const start = request.starts_at === null ? null : Number(request.starts_at);
+      const rounds = start === null ? 0 : Math.min(quiz.questions.length, Math.floor((time - start) / stepMs));
+      const score = practiceScore(room.code, name, quiz.questions.slice(0, rounds));
+      const done = start !== null && rounds === quiz.questions.length;
+      rows.push({ id: request.demo_id, name, isDemo: true, score, round_index: rounds, total_ms: rounds * stepMs,
+        deadline_at: start === null ? null : start + (rounds + 1) * stepMs,
+        finished_at: done ? start + rounds * stepMs : null });
+    }
+  }
+  return invited;
 }
 
 export async function challengeState(db, room, player, time) {
@@ -65,32 +99,10 @@ export async function challengeState(db, room, player, time) {
         SELECT 1 FROM room_profiles rp WHERE rp.code=i.code AND rp.profile_id=i.profile_id
       ) ORDER BY p.name, p.id`, room.code, time);
   }
-  if (settings.demos && quiz.id) {
-    for (const [i, demo] of demoPlayers(room, quiz, quiz.questions.length, true, time, duration).entries()) {
-      rows.push({ ...demo, finished_at: settings.created_at, total_ms: (8+i*3)*1000*quiz.questions.length });
-    }
-  }
-  if (room.mode === 'multiplayer') {
-    const requests = await db.all('SELECT * FROM practice_invites WHERE code=? ORDER BY joins_at, demo_id', room.code);
-    for (const request of requests) {
-      const name = practiceNames.find(n => practiceId(n) === request.demo_id);
-      if (!name || rows.some(r => r.id === request.demo_id)) continue;
-      const joinedAt = Number(request.joins_at);
-      if (joinedAt >= Number(settings.closes_at)) continue;
-      if (joinedAt > time) {
-        if (finished && mine.is_host && open) invited.push({ profileId: request.demo_id, name });
-        continue;
-      }
-      const stepMs = (8 + practiceNames.indexOf(name)) * 1000;
-      const start = request.starts_at === null ? null : Number(request.starts_at);
-      const rounds = start === null ? 0 : Math.min(quiz.questions.length, Math.floor((time - start) / stepMs));
-      const score = practiceScore(room.code, name, quiz.questions.slice(0, rounds));
-      const done = start !== null && rounds === quiz.questions.length;
-      rows.push({ id: request.demo_id, name, isDemo: true, score, round_index: rounds, total_ms: rounds * stepMs,
-        deadline_at: start === null ? null : start + (rounds + 1) * stepMs,
-        finished_at: done ? start + rounds * stepMs : null });
-    }
-  }
+  const practice = room.mode === 'multiplayer'
+    ? await db.all('SELECT * FROM practice_invites WHERE code=? ORDER BY joins_at, demo_id', room.code) : [];
+  const scheduled = addPracticePlayers(rows, room, quiz, settings, practice, time);
+  if (finished && mine.is_host && open) invited.push(...scheduled);
   return {
     code: room.code, mode: room.mode, sessionMinutes: quiz.sessionMinutes, randomCount: quiz.randomCount, publishedCount: quiz.publishedCount, quiz: quizSummary(quiz), visibility: settings.visibility, demoPlayers: Boolean(settings.demos),
     durationHours: (Number(settings.closes_at) - Number(settings.created_at)) / 3600000,

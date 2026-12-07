@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { QuizSummary } from '../api';
 import { QuizPicker } from './QuizPicker';
+import { usePracticeCapacity, playableCount } from '../usePracticeCapacity';
 import { QuestionCount } from './QuestionCount';
 import { Icon } from './Icon';
 import type { useRoomActions } from './OpenRooms';
@@ -9,7 +10,9 @@ import { Alert } from './ui';
 export function SoloSetup({ actions }: { actions: ReturnType<typeof useRoomActions> }) {
   const [selected, setSelected] = useState<QuizSummary>();
   const [mixed, setMixed] = useState(true);
-  const [count, setCount] = useState(0);
+  const [selectedCount, setCount] = useState(0);
+  const available = usePracticeCapacity(mixed ? '' : selected?.id);
+  const count = playableCount(mixed ? Math.max(0, selectedCount) : selectedCount, available);
   const busy = actions.busy !== null;
 
   return <div className="quiz-options">
@@ -28,11 +31,11 @@ export function SoloSetup({ actions }: { actions: ReturnType<typeof useRoomActio
       if (mixed) void actions.startSolo('', Math.max(0, count));
       else if (selected) void actions.startSolo(selected.id, count < 0 ? undefined : count);
     }}>
-      <QuestionCount publishedCount={mixed ? undefined : selected?.questionCount} value={mixed ? Math.max(0, count) : count} onChange={setCount} disabled={busy} />
+      <QuestionCount available={available} publishedCount={mixed ? undefined : selected?.questionCount} value={mixed ? Math.max(0, count) : count} onChange={setCount} disabled={busy} />
       <p className="small">{mixed ? 'The timer gives you 72 seconds per question on average.'
         : count < 0 ? 'Play the published quiz with 30 seconds per question.' : selected?.subjectId === 'school-maths' ? 'Questions stay in your selected class.'
         : 'Starts with your selected topic and stays within its subject.'}</p>
-      <button className="btn btn--accent btn--lg" disabled={busy || (!mixed && !selected)}>
+      <button className="btn btn--accent btn--lg" disabled={busy || available === 0 || (!mixed && !selected)}>
         {busy ? 'Starting…' : 'Start quiz'}<Icon name="arrowRight" /></button>
     </form>
   </div>;

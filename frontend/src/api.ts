@@ -21,7 +21,15 @@ export interface QuizPage { quizzes: QuizSummary[]; total: number }
 export interface QuizPageQuery { limit: number; offset: number; subjectId?: string; topicId?: string; search?: string; classLevel?: string }
 export type LibraryDimension = 'subjectId' | 'classLevel' | 'topicId' | 'sourceId' | 'chapterId';
 export type LibraryScope = Partial<Record<LibraryDimension, string>> & { search?: string };
+export interface LibraryTopic {
+  topicId: string;
+  title: string;
+  subjectId: string;
+  subject: string;
+  available: number;
+}
 export interface LibraryPage extends QuizPage {
+  topics?: LibraryTopic[];
   available?: number;
   facets?: Record<LibraryDimension, { value: string; label: string }[]>;
   applied?: Partial<Record<LibraryDimension, string>>;
@@ -31,7 +39,14 @@ export interface ProfileSession { google?: boolean; profile: Profile; token: str
 export interface LeaderboardEntry { isDemo?: boolean; rank: number; playerId: string; name: string; score: number; quizzesCompleted: number }
 export interface LeaderboardScope { subjectId?: string; topicId?: string; quizId?: string }
 export type LeaderboardPeriod = 'weekly' | 'monthly';
-export interface WarmupQuestion { subject: string; subjectId: string; topicId: string | null; id: string; context: string; prompt: string; options: { id: string; text: string }[] }
+export interface QuestionSource {
+  title: string;
+  publisher: string;
+  url: string | null;
+  license: string;
+  licenseUrl: string | null;
+}
+export interface WarmupQuestion { subject: string; subjectId: string; topicId: string | null; id: string; context: string; prompt: string; options: { id: string; text: string }[]; source?: QuestionSource }
 export type WarmupAnswer = { correct: false } | { correct: true; explanation: string };
 
 export class ApiError extends Error {
@@ -41,6 +56,25 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
+  if (import.meta.env.MODE === 'telegram') {
+    const sdk = window.Telegram?.WebApp?.Serverless;
+    if (!sdk) throw new ApiError('Open Quiz Battle in Telegram to play.', 401);
+    const [route, search] = path.split('?');
+    const input = { path: route, method: init.method ?? 'GET', query: Object.fromEntries(new URLSearchParams(search)), body: init.body ?? {} };
+    return new Promise<T>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new ApiError('Telegram took too long to respond.', 0)), 15000);
+      try {
+        sdk.call<T>('quiz', input, (error, result) => {
+          window.clearTimeout(timer);
+          if (error) reject(new ApiError(error.message, error.parameters?.status ?? (error.type === 'UNAUTHORIZED' ? 401 : 0)));
+          else resolve(result);
+        });
+      } catch {
+        window.clearTimeout(timer);
+        reject(new ApiError('Reopen Quiz Battle from the Telegram bot.', 401));
+      }
+    });
+  }
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
@@ -62,13 +96,14 @@ export async function request<T>(path: string, init: { method?: string; body?: u
   return data as T;
 }
 
-const cacheKey = (path: string) => `${API_BASE}${path}`;
+const cacheKey = (path: string) => `${import.meta.env.MODE === 'telegram' ? 'tg' : API_BASE}${path}`;
 const publicRequest = <T>(path: string, ttl = 5 * 60_000) =>
   cachedPublic(cacheKey(path), () => request<T>(path), () => Date.now() + ttl);
 
 export interface GlobalPlayer extends Profile { invited: boolean; isDemo?: boolean; joined?: boolean }
 export interface GlobalRoom { code: string; quiz: QuizSummary; creatorName: string }
 export const api = {
+  practiceCapacity: (quizId: string) => request<{ available: number }>(`/practice/capacity${quizId ? `?quizId=${encodeURIComponent(quizId)}` : ''}`),
   cachedDaily: () => readPublicCache<DailyPractice>(cacheKey('/daily-practice')),
   dailyPractice: () => cachedPublic(cacheKey('/daily-practice'),
     () => request<DailyPractice>('/daily-practice'), data => data.refreshAt),
@@ -85,8 +120,8 @@ export const api = {
   subjects: () => publicRequest<{ subjects: Subject[] }>('/subjects').then(r => r.subjects),
   topics: (subjectId: string) =>
     publicRequest<{ topics: Topic[] }>(`/subjects/${encodeURIComponent(subjectId)}/topics`).then(r => r.topics),
-  libraryPage: (scope: LibraryScope, limit: number, offset: number) => {
-    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  libraryTopics: (scope: LibraryScope) => {
+    const params = new URLSearchParams({ view: 'topics' });
     for (const [key, value] of Object.entries(scope)) if (value) params.set(key, value);
     return publicRequest<LibraryPage>(`/library?${params}`, 60_000);
   },

@@ -4,7 +4,10 @@ import type { ProfileSession } from './api';
 // Guest tokens live in sessionStorage: one tab is one player, so two tabs
 // (or two browser profiles) can play against each other.
 
-const key = (code: string) => `upsc-prep:room:${code.toUpperCase()}`;
+const namespace = import.meta.env.MODE === 'telegram'
+  ? `quizbattel:telegram:${window.Telegram?.WebApp?.initDataUnsafe?.user?.id ?? 'guest'}`
+  : 'upsc-prep';
+const key = (code: string) => `${namespace}:room:${code.toUpperCase()}`;
 const NAME_KEY = 'upsc-prep:name';
 
 export function saveToken(code: string, token: string) {
@@ -27,7 +30,7 @@ export function loadName(): string {
   try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; }
 }
 
-const PROFILE_KEY = 'upsc-prep:profile';
+const PROFILE_KEY = `${namespace}:profile`;
 
 export function saveProfile(profile: ProfileSession) {
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* storage unavailable */ }
@@ -43,7 +46,7 @@ export function loadProfile(): ProfileSession | null {
   }
 }
 
-const ACTIVE_ROOM_KEY = 'upsc-prep:active-room';
+const ACTIVE_ROOM_KEY = `${namespace}:active-room`;
 
 export function activeRoomCode(): string | null {
   try { return sessionStorage.getItem(ACTIVE_ROOM_KEY); } catch { return null; }

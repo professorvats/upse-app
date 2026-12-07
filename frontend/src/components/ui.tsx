@@ -1,3 +1,4 @@
+import { appName } from '../brand';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { href } from '../router';
 import { ProfileChip } from '../profile';
@@ -16,9 +17,9 @@ export function AppBar({ onLeave, homeHref = href.home() }: { onLeave?: () => vo
         event.preventDefault();
         document.getElementById('main-content')?.focus();
       }}>Skip to content</a>
-      <a className="brand" href={homeHref} aria-label="QuizBattel home">
+      <a className="brand" href={homeHref} aria-label={`${appName} home`}>
         <img className="brand__logo" src={logo} alt="" width={28} height={28} />
-        QuizBattel
+        {appName}
       </a>
       <div className="appbar__end">
         {onLeave && <button className="btn btn--secondary" onClick={onLeave}>Leave quiz</button>}

@@ -1,4 +1,25 @@
 {
-  "_comment": "Approved third-party PDF chapter sources. Require per-edition commercial adaptation rights and a reviewed class/topic map. See docs/question-bank-scale.md.",
-  "books": []
+  "_comment": "Approved third-party PDF chapter sources with a reviewed class and topic map.",
+  "books": [
+    {
+      "id": "usgs-water-cycle",
+      "classLevel": 6,
+      "title": "The Water Cycle",
+      "publisher": "U.S. Geological Survey",
+      "edition": "General Information Product 221, 2023",
+      "url": "https://pubs.usgs.gov/publication/gip221",
+      "license": {
+        "id": "public-domain",
+        "url": "https://www.usgs.gov/media/images/water-cycle-diagram-diagram-only"
+      },
+      "chapters": [
+        {
+          "number": 1,
+          "title": "The Water Cycle",
+          "topic": "natural-resources",
+          "url": "https://pubs.usgs.gov/gip/221/gip221_english.pdf"
+        }
+      ]
+    }
+  ]
 }

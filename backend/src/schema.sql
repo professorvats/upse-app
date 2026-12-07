@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS room_profiles (
   profile_id TEXT NOT NULL REFERENCES profiles(id),
   UNIQUE (code, profile_id)
 );
+CREATE INDEX IF NOT EXISTS room_profiles_by_profile ON room_profiles(profile_id, player_id);
 CREATE TABLE IF NOT EXISTS quiz_bests (
   profile_id TEXT NOT NULL REFERENCES profiles(id),
   quiz_id TEXT NOT NULL,

@@ -29,7 +29,7 @@ export async function syncCatalog(database, { books, taxonomy = readTaxonomy(), 
           subject_id = excluded.subject_id, priority = excluded.priority, url = excluded.url, license = excluded.license,
           license_url = excluded.license_url, notes = excluded.notes`,
       book.id, book.kind ?? 'textbook', book.title, book.publisher ?? 'NCERT', book.code, book.classLevel, subjectId, priority.indexOf(book.priority) + 1, book.url, license.id,
-      license.url, book.edition, time);
+      license.url, book.edition ?? null, time);
       const curated = new Map(book.chapters.map(chapter => [chapter.number, chapter]));
       for (let number = 1; number <= book.chapterCount; number++) {
         const curatedChapter = curated.get(number);

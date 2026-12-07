@@ -1,3 +1,4 @@
+import { approvedPool, playableQuizzes } from '../../backend/src/content.js';
 import { readSelection } from './catalog.mjs';
 
 const pairs = rows => Object.fromEntries(rows.map(row => [row.name, Number(row.count)]));
@@ -11,8 +12,9 @@ export async function bankStatus(database) {
   return database.transaction('read', async db => ({
     questions: {
       byStatus: pairs(await db.all('SELECT status AS name, CAST(COUNT(*) AS INTEGER) AS count FROM questions GROUP BY status')),
+      playable: await count(db, `SELECT CAST(COUNT(*) AS INTEGER) AS count ${approvedPool}`),
       nearIdentical: await count(db, "SELECT CAST(COUNT(*) AS INTEGER) AS count FROM questions WHERE near_duplicate_of IS NOT NULL AND status <> 'rejected'"),
-      verified: await count(db, `SELECT CAST(COUNT(*) AS INTEGER) AS count FROM questions WHERE verification LIKE '%"agreed":true%'`),
+      verified: await count(db, `SELECT CAST(COUNT(*) AS INTEGER) AS count FROM questions WHERE verification LIKE '%"agreed":true%' OR verification LIKE '%"blindAnswerAgreed":true%'`),
       bySubject: (await db.all(`SELECT s.title, CAST(COUNT(*) AS INTEGER) AS total,
           CAST(SUM(CASE WHEN q.status = 'approved' THEN 1 ELSE 0 END) AS INTEGER) AS approved,
           CAST(SUM(CASE WHEN q.status = 'draft' THEN 1 ELSE 0 END) AS INTEGER) AS draft
@@ -28,12 +30,7 @@ export async function bankStatus(database) {
         GROUP BY s.id, s.title, s.class_level ORDER BY s.class_level, s.title`, ...withDefault),
     },
     quizzes: {
-      // A quiz is playable when every one of its questions is approved.
-      playable: await count(db, `SELECT CAST(COUNT(*) AS INTEGER) AS count FROM (
-        SELECT q.id FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id JOIN questions x ON x.id = qq.question_id
-        WHERE x.status = 'approved'
-        GROUP BY q.id HAVING CAST(COUNT(*) AS INTEGER) = (SELECT CAST(COUNT(*) AS INTEGER) FROM quiz_questions WHERE quiz_id = q.id)
-      ) AS playable`),
+      playable: await count(db, `SELECT CAST(COUNT(*) AS INTEGER) AS count FROM (${playableQuizzes}) AS playable`),
       byOrigin: pairs(await db.all('SELECT origin AS name, CAST(COUNT(*) AS INTEGER) AS count FROM quizzes GROUP BY origin')),
     },
     runs: await db.all('SELECT stage, label, stats, started_at FROM pipeline_runs ORDER BY started_at DESC LIMIT 5'),
@@ -45,7 +42,7 @@ export function formatStatus(status) {
   const total = Object.values(q.byStatus).reduce((sum, count) => sum + count, 0);
   const lines = [`Questions: ${total} in the bank`];
   for (const [name, count] of Object.entries(q.byStatus)) lines.push(`  ${name}: ${count}`);
-  lines.push(`  verified by a blind second opinion: ${q.verified}`, `  flagged as near-identical to another question (allowed; for review): ${q.nearIdentical}`);
+  lines.push(`  playable in the app: ${q.playable}`, `  verified by a blind second opinion: ${q.verified}`, `  flagged as near-identical to another question (allowed; for review): ${q.nearIdentical}`);
   if (q.bySubject.length) {
     lines.push('By subject:');
     for (const row of q.bySubject) lines.push(`  ${row.title.padEnd(16)} ${String(row.total).padStart(6)}   approved ${String(row.approved).padStart(6)}   draft ${String(row.draft).padStart(6)}`);

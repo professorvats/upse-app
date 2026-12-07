@@ -7,6 +7,7 @@ import { quizSummary } from './catalog.js';
 import { loadQuiz, timedQuiz } from './content.js';
 import { curatedQuiz } from './library.js';
 import { publicQuestion } from './quizzes.js';
+import { historyPage, playerProgress } from './progress.js';
 
 const roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const roundDuration = 30_000;
@@ -276,11 +277,13 @@ export function createStore(database, now) {
     history(token, limit = 100, offset = 0) {
       return database.transaction('read', async db => {
         const profile = await requireProfile(db, token);
-        const rows = await db.all(`SELECT rp.code,r.quiz,a.finished_at,
-          (SELECT CAST(COALESCE(SUM(points),0) AS INTEGER) FROM answers WHERE player_id=rp.player_id) AS score
-          FROM room_profiles rp JOIN rooms r ON r.code=rp.code JOIN attempts a ON a.player_id=rp.player_id
-          WHERE rp.profile_id=? AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC, rp.code LIMIT ? OFFSET ?`, profile.id, limit, offset);
-        return rows.map(row => ({ code: row.code, quiz: quizSummary(JSON.parse(row.quiz)), score: row.score, finishedAt: Number(row.finished_at) }));
+        return historyPage(db, profile.id, limit, offset, now());
+      });
+    },
+    progress(token) {
+      return database.transaction('read', async db => {
+        const profile = await requireProfile(db, token);
+        return playerProgress(db, profile.id, now());
       });
     },
     createdRooms(filter, token) {

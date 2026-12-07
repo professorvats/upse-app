@@ -2,7 +2,7 @@ import { SoundToggle, useQuizSound } from './components/QuizSound';
 import { Icon } from './components/Icon';
 import { AccountOptions } from './components/AccountOptions';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, type ProfileSession } from './api';
+import { api, request, type ProfileSession } from './api';
 import { loadProfile, saveProfile } from './session';
 import { Alert, Avatar } from './components/ui';
 
@@ -26,7 +26,7 @@ export function useProfile() {
 }
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState(() => { const saved = loadProfile(); return saved?.token ? saved : null; });
+  const [profile, setProfile] = useState(() => import.meta.env.MODE === 'telegram' ? null : loadProfile());
   const [challengeCards, setShowChallenges] = useState(() => {
     try { return localStorage.getItem(challengeKey) !== 'off'; } catch { return true; }
   });
@@ -36,6 +36,22 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }
   const [asking, setAsking] = useState(false);
   const guestRequest = useRef<Promise<ProfileSession>>();
+  const [loginError, setLoginError] = useState('');
+  const [loginAttempt, setLoginAttempt] = useState(0);
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'telegram') return;
+    let active = true;
+    void request<ProfileSession>('/session', { method: 'POST' }).then(saved => {
+      if (active) {
+        saveProfile(saved);
+        setProfile(saved);
+      }
+    }).catch(error => {
+      if (active) setLoginError(error instanceof Error ? error.message : 'Telegram sign-in failed.');
+    });
+    return () => { active = false; };
+  }, [loginAttempt]);
+
   function guestProfile() {
     if (profile) return Promise.resolve(profile);
     if (!guestRequest.current) guestRequest.current = api.createProfile('Quiz player').then(saved => {
@@ -54,6 +70,16 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       saveProfile(saved);
       setProfile(saved);
     }
+  }
+
+  if (import.meta.env.MODE === 'telegram' && !profile) {
+    return <main className="container" id="main-content">
+      <section className="card center-card">
+        {loginError ? <><Alert>{loginError}</Alert>
+          <button className="btn btn--primary" onClick={() => { setLoginError(''); setLoginAttempt(n => n + 1); }}>Retry sign-in</button>
+        </> : <p role="status">Signing in with Telegram…</p>}
+      </section>
+    </main>;
   }
 
   return (
@@ -94,7 +120,7 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
     <dialog ref={ref} className="dialog" aria-labelledby="profile-dialog-title" onCancel={e => { e.preventDefault(); onDone(null); }}>
       <form className="card" style={{ gap: 20 }} onSubmit={submit} noValidate>
         <div className="page-head">
-          <h2 className="hero__title" id="profile-dialog-title">{current ? 'Your account' : 'Log in or choose a name'}</h2>
+          <h2 className="hero__title" id="profile-dialog-title">{current ? 'Your account' : import.meta.env.MODE === 'telegram' ? 'Choose a display name' : 'Log in or choose a name'}</h2>
           <p className="sub">Pick a display name for rooms and leaderboards.</p>
         </div>
         <label className="field">Your name
@@ -105,7 +131,7 @@ function NameDialog({ current, onDone }: { current: ProfileSession | null; onDon
           <button type="button" className="btn btn--secondary btn--lg" onClick={() => onDone(null)}>Cancel</button>
           <button className="btn btn--primary btn--lg" disabled={busy}>{busy ? 'Saving…' : 'Continue'}</button>
         </div>
-        <AccountOptions current={current} onDone={onDone} />
+        {import.meta.env.MODE !== 'telegram' && <AccountOptions current={current} onDone={onDone} />}
         <a className="small" href="/privacy.html">Privacy and contact</a>
       </form>
     </dialog>
@@ -136,7 +162,7 @@ export function ProfileChip() {
     </summary>
     <div className="card profile-menu__panel">
       <button type="button" className="btn btn--secondary btn--sm" onClick={openAccount}>
-        {profile?.google ? 'Manage account' : 'Log in'}
+        {import.meta.env.MODE === 'telegram' ? 'Display name' : profile?.google ? 'Manage account' : 'Log in'}
       </button>
       <SoundToggle sound={sound} />
       <label className="profile-challenges">

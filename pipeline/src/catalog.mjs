@@ -63,7 +63,7 @@ export function readSelection({ taxonomy = readTaxonomy(), selection = read('sel
     if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id ?? '') || ids.has(id)) throw new Error(`Invalid or duplicate licensed source: ${id}.`);
     if (!Number.isInteger(classLevel) || classLevel < 6 || classLevel > 12 ||
         !book.title || !book.publisher || !book.edition || !https(book.url) ||
-        !['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'written-permission'].includes(license?.id) || !https(license?.url)) {
+        !['CC0-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'public-domain', 'written-permission'].includes(license?.id) || !https(license?.url)) {
       throw new Error(`${id}: class, edition, publisher, URL and commercial adaptation rights are required.`);
     }
     if (!Array.isArray(chapters) || !chapters.length ||

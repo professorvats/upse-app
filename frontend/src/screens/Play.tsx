@@ -5,6 +5,7 @@ import { useQuizSound } from '../components/QuizSound';
 import { Icon, SubjectIcon } from '../components/Icon';
 import { href } from '../router';
 import { AppBar, Progress } from '../components/ui';
+import { QuestionCredit } from '../components/QuestionCredit';
 
 const LETTERS = 'ABCDEFGH';
 
@@ -71,6 +72,7 @@ export function Play({ room, game, banner }: { room: Room; game: RoomGame; banne
               {room.mode !== 'solo' && <span className="badge badge--neutral">Room {room.code}</span>}
             </div>
             <h1 className="question" ref={heading} tabIndex={-1}>{question.prompt}</h1>
+            <QuestionCredit source={question.source} />
           </section>
 
           <section className="card quiz-answers">

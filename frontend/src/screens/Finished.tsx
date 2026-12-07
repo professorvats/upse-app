@@ -1,6 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { QuestionCredit } from '../components/QuestionCredit';
 import type { Room, ReviewItem } from '../rooms';
+import { href } from '../router';
 import { Icon } from '../components/Icon';
+import { ResultMetrics } from '../components/ResultMetrics';
 import { AppBar, Avatar, PlayerName } from '../components/ui';
 
 const seconds = (ms: number) => `${Math.round(ms / 1000)} s`;
@@ -27,7 +30,8 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
   const others = standings.finished.length - 1;
   const review = room.review ?? [];
   const missed = review.filter(r => r.selectedOptionId !== r.correctOptionId);
-  const accuracy = result.maxScore ? Math.round((result.score / result.maxScore) * 100) : 0;
+  const ownRank = standings.finished.find(entry => entry.playerId === room.you.id);
+  const placement = ownRank && standings.finished.length > 1 ? { rank: ownRank.rank, total: standings.finished.length } : null;
   const closed = room.status === 'closed';
   const pending = [
     ...standings.playing.map(p => ({ id: p.playerId, name: p.name, isDemo: p.isDemo, tone: 'accent', status: `Playing · Q${p.questionNumber}` })),
@@ -41,9 +45,9 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
       <main className="home-main" id="main-content" tabIndex={-1}>
         {banner}
 
-        <div className="result-summary" aria-label="Quiz result">
-          <span><Icon name="check" size={16} /><strong>{result.score}/{result.maxScore}</strong> correct</span>
-          <span><Icon name="target" size={16} /><strong>{accuracy}%</strong> accuracy</span>
+        <div className="result-summary">
+          <ResultMetrics score={result.score} total={result.maxScore} answered={result.answeredCount} placement={placement} />
+          {import.meta.env.MODE === 'telegram' && <a className="btn btn--secondary" href={href.rankings()}>View leaderboard</a>}
         </div>
         <div className={room.mode === 'solo' ? 'results-layout' : 'results-layout with-standings'}>
           <div className="col-main">
@@ -71,6 +75,7 @@ export function Finished({ room, banner }: { room: Room; banner: ReactNode }) {
                           )}
                         </div>
                         <span className="small" style={{ lineHeight: '18px', color: 'var(--ink-muted)' }}>{r.explanation}</span>
+                        <QuestionCredit source={r.source} linkToSource />
                       </div>
                     </li>
                   );

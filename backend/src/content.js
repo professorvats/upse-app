@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { mathsPractice } from './school-maths.js';
 import { practiceQuestions } from './practice-bank.js';
+import { curriculumSections } from './curriculum-bank.js';
 import { fingerprint } from './wording.js';
 import { quizzes as starterQuizzes } from './quizzes.js';
 import { subjects as starterSubjects, topics as starterTopics } from './catalog.js';
@@ -42,6 +43,19 @@ async function insertRows(db, table, columns, rows) {
 }
 
 export const questionOptions = options => JSON.parse(options).map((text, index) => ({ id: String(index + 1), text }));
+export function creditFields(question, source) {
+  const fields = ['title', 'publisher', 'license', 'license_url'].map(field =>
+    `CASE WHEN ${question}.origin='imported' THEN ${source}.${field} END AS "credit_${field}"`);
+  fields.push(`CASE WHEN ${question}.origin='imported' THEN COALESCE(
+    CASE WHEN ${question}.locator LIKE 'https://%' THEN ${question}.locator END,
+    (SELECT c.url FROM chapters c WHERE c.id=${question}.chapter_id), ${source}.url) END AS "credit_url"`);
+  return fields.join(', ');
+}
+
+export function questionCredit(row) {
+  return row.credit_title ? { source: { title: row.credit_title, publisher: row.credit_publisher,
+    url: row.credit_url, license: row.credit_license, licenseUrl: row.credit_license_url } } : {};
+}
 
 /** Adds the hand-written starter catalog, topics, quizzes and questions unless they are already there. */
 export async function seedStarter(db, now = Date.now) {
@@ -75,13 +89,41 @@ export async function seedStarter(db, now = Date.now) {
     starterQuizzes.flatMap(quiz => quiz.questions.map((question, position) => [quiz.id, question.id, position])));
 }
 
+export async function seedContent(db, now = Date.now) {
+  await seedStarter(db, now);
+  await seedCurriculum(db, now());
+}
+
+async function seedCurriculum(db, time) {
+  await insertRows(db, 'topics', ['id', 'subject_id', 'title'], curriculumSections.map(({ chapter }) =>
+    [chapter.topicId, chapter.subjectId, chapter.topic]));
+  await insertRows(db, 'sources', ['id', 'kind', 'title', 'publisher', 'code', 'class_level', 'subject_id', 'url',
+    'license', 'license_url', 'reuse', 'created_at'], curriculumSections.map(({ source, chapter }) => [
+    source.id, 'textbook', source.title, source.publisher, source.code, source.classLevel, chapter.subjectId,
+    source.url, source.license, source.licenseUrl, 'generate', time,
+  ]));
+  await insertRows(db, 'chapters', ['id', 'source_id', 'number', 'title', 'topic_id', 'url', 'updated_at'],
+    curriculumSections.map(({ source, chapter }) =>
+      [chapter.id, source.id, chapter.number, chapter.title, chapter.topicId, chapter.url, time]));
+  await insertRows(db, 'questions', [...questionColumns, 'chapter_id', 'locator'], curriculumSections.flatMap(({ source, chapter, questions }) =>
+    questions.map(question => {
+      const { wordingHash, answerHash } = fingerprint(question);
+      return [
+        question.id, wordingHash, answerHash, '', question.prompt, JSON.stringify(question.options), question.answer, question.explanation,
+        chapter.subjectId, chapter.topicId, '[]', source.id, 'generated', 'curriculum-' + question.key, 'approved', time, time,
+        chapter.id, 'Chapter ' + chapter.number,
+      ];
+    })));
+}
+
 /** The quiz with its questions, in the shape rooms snapshot, or null when it is unknown or not playable. */
 export async function loadQuiz(db, id) {
   const questions = await db.all(`SELECT x.id, x.context, x.prompt, x.options, x.answer, x.explanation, x.status,
     CASE WHEN ${reuseAllowed('x')} THEN 1 ELSE 0 END AS reuse_allowed, x.subject_id AS question_subject_id, x.topic_id AS question_topic_id,
-    q.title, q.subject_id, q.topic_id, s.title AS subject_title
+    q.title, q.subject_id, q.topic_id, s.title AS subject_title, ${creditFields('x', 'src')}
     FROM quizzes q JOIN subjects s ON s.id = q.subject_id
     JOIN quiz_questions qq ON qq.quiz_id = q.id LEFT JOIN eligible_questions x ON x.id = qq.question_id
+    LEFT JOIN sources src ON src.id=x.source_id
     WHERE q.id = ? ORDER BY qq.position`, id);
   if (!questions.length || questions.some(question => question.status !== 'approved' || !Number(question.reuse_allowed)
     || question.question_subject_id !== question.subject_id
@@ -100,6 +142,7 @@ export async function loadQuiz(db, id) {
       options: questionOptions(question.options),
       correctOptionId: String(question.answer + 1),
       explanation: question.explanation,
+      ...questionCredit(question),
     })),
   };
 }
@@ -109,11 +152,7 @@ export const approvedPool = `FROM eligible_questions x WHERE status='approved' A
 const gsPool = approvedPool + " AND subject_id NOT IN ('school-maths','csat')";
 export const practicePaceSeconds = 72;
 
-export const questionCounts = [0, 10, 40, 80, 120];
-
-export async function timedQuiz(db, { minutes, count, quizId, previousRandomCount }) {
-  const quiz = quizId ? await loadQuiz(db, quizId) : null;
-  if (quizId && !quiz) return null;
+function practicePool(quiz) {
   let pool = gsPool;
   const scope = [];
   if (quiz) {
@@ -124,17 +163,35 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
       scope.push(quiz.topicId);
     }
   }
+  return { pool, scope };
+}
+
+export async function practiceCapacity(db, quizId) {
+  const quiz = quizId ? await loadQuiz(db, quizId) : null;
+  if (quizId && !quiz) return null;
+  const { pool, scope } = practicePool(quiz);
+  const row = await db.get(`SELECT COUNT(*) AS available ${pool}`, ...scope);
+  return { available: Number(row.available) };
+}
+
+export async function timedQuiz(db, { minutes, count, quizId, previousRandomCount }) {
+  const quiz = quizId ? await loadQuiz(db, quizId) : null;
+  if (quizId && !quiz) return null;
+  const { pool, scope } = practicePool(quiz);
   let questionCount = count ?? Math.floor(minutes * 60 / practicePaceSeconds);
   if (questionCount === 0) {
     const { count: available } = await db.get(`SELECT COUNT(*) AS count ${pool}`, ...scope);
     const max = Math.min(120, Number(available));
-    if (max < 10) throw Object.assign(new Error('Fewer than 10 questions are available. Choose the published set or a different quiz.'), { statusCode: 409 });
-    questionCount = previousRandomCount ?? randomInt(10, max + 1);
+    if (!max) throw Object.assign(new Error('There are no questions available for this selection.'), { statusCode: 409 });
+    questionCount = previousRandomCount ?? (quiz
+      ? randomInt(Math.min(max, 5), Math.min(max, 20) + 1)
+      : randomInt(Math.min(max, 10), max + 1));
   }
-  const rows = await db.all(`SELECT id, context, prompt, options, answer, explanation, subject_id, topic_id,
-    (SELECT title FROM subjects s WHERE s.id=x.subject_id) AS subject ${pool}
-    ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM() LIMIT ?`,
-  ...scope, quiz?.topicId ?? '', quiz?.subjectId ?? '', questionCount);
+  const rows = await db.all(`SELECT x.*, s.title AS subject, ${creditFields('x', 'src')}
+    FROM (SELECT x.*, ROW_NUMBER() OVER (ORDER BY CASE WHEN topic_id=? THEN 0 WHEN subject_id=? THEN 1 ELSE 2 END, RANDOM()) AS position
+      ${pool} ORDER BY position LIMIT ?) x
+    JOIN subjects s ON s.id=x.subject_id JOIN sources src ON src.id=x.source_id ORDER BY x.position`,
+  quiz?.topicId ?? '', quiz?.subjectId ?? '', ...scope, questionCount);
   if (rows.length !== questionCount) {
     throw Object.assign(new Error(`Only ${rows.length} questions are available. Choose a smaller set for this subject or class.`), { statusCode: 409 });
   }
@@ -147,7 +204,7 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
     randomCount: count === 0,
     sessionMinutes: minutes ?? questionCount * practicePaceSeconds / 60,
     questions: rows.map(q => ({ id: q.id, subject: q.subject, subjectId: q.subject_id, topicId: q.topic_id, context: q.context, prompt: q.prompt, options: questionOptions(q.options),
-      correctOptionId: String(q.answer + 1), explanation: q.explanation })),
+      correctOptionId: String(q.answer + 1), explanation: q.explanation, ...questionCredit(q) })),
   };
 }
 
@@ -155,6 +212,8 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
   let cached = null;
   let expires = 0;
   let refreshing;
+  let warmupDeck;
+  let warmupExpires = 0;
 
   async function catalog() {
     if (cached && now() < expires) return cached;
@@ -215,7 +274,7 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
   }
 
   return {
-    seed: db => seedStarter(db, now),
+    seed: db => seedContent(db, now),
     practiceOptions() {
       return database.transaction('read', async db => ({
         available: Number((await db.get(`SELECT COUNT(*) AS count ${gsPool}`)).count),
@@ -234,11 +293,27 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
     },
     warmup(after = '') {
       return database.transaction('read', async db => {
-        const next = cursor => db.get(`SELECT id, context, prompt, options, subject_id AS "subjectId", topic_id AS "topicId",
-          (SELECT title FROM subjects WHERE id=x.subject_id) AS subject ${approvedPool}
-          AND id>? ORDER BY id LIMIT 1`, cursor);
-        const question = (await next(after)) ?? (after ? await next('') : null);
-        return question ? { ...question, options: questionOptions(question.options) } : null;
+        // Interleave subjects so a large bank cannot fill the first cards with one subject.
+        if (!warmupDeck || now() >= warmupExpires) {
+          const rows = await db.all(`SELECT id ${approvedPool}
+            ORDER BY ROW_NUMBER() OVER (PARTITION BY subject_id ORDER BY id), subject_id, id`);
+          const ids = rows.map(row => row.id);
+          warmupDeck = { ids, positions: new Map(ids.map((id, i) => [id, i])) };
+          warmupExpires = now() + Math.max(cacheFor, 60_000);
+        }
+        const deck = warmupDeck;
+        const start = (deck.positions.get(after) ?? -1) + 1;
+        let question;
+        for (let i = 0; i < deck.ids.length && !question; i++) {
+          const id = deck.ids[(start + i) % deck.ids.length];
+          question = await db.get(`SELECT x.id, x.context, x.prompt, x.options, x.subject_id AS "subjectId", x.topic_id AS "topicId",
+            s.title AS subject, ${creditFields('x', 'src')}
+            FROM (SELECT x.* ${approvedPool} AND id=?) x JOIN subjects s ON s.id=x.subject_id
+            JOIN sources src ON src.id=x.source_id`, id);
+        }
+        if (!question) return null;
+        const { id, context, prompt, options, subjectId, topicId, subject } = question;
+        return { id, context, prompt, subjectId, topicId, subject, options: questionOptions(options), ...questionCredit(question) };
       });
     },
     async answerWarmup(id, optionId) {

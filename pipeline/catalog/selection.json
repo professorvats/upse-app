@@ -2783,6 +2783,150 @@
           null
         ]
       }
+    },
+    {
+      "id": "ncert-class-6-mathematics",
+      "code": "fegp1",
+      "priority": "foundation",
+      "topics": [
+        "class-6"
+      ],
+      "defaultTopic": "class-6",
+      "chapters": {
+        "1": [null, "class-6"],
+        "2": [null, "class-6"],
+        "3": [null, "class-6"],
+        "4": [null, "class-6"],
+        "5": [null, "class-6"],
+        "6": [null, "class-6"],
+        "7": ["Fractions", "class-6"],
+        "8": [null, "class-6"],
+        "9": [null, "class-6"],
+        "10": [null, "class-6"]
+      }
+    },
+    {
+      "id": "ncert-class-7-mathematics",
+      "code": "gegp1",
+      "priority": "foundation",
+      "topics": [
+        "class-7"
+      ],
+      "defaultTopic": "class-7",
+      "chapters": {
+        "1": [null, "class-7"],
+        "2": [null, "class-7"],
+        "3": [null, "class-7"],
+        "4": [null, "class-7"],
+        "5": [null, "class-7"],
+        "6": [null, "class-7"],
+        "7": [null, "class-7"],
+        "8": [null, "class-7"]
+      }
+    },
+    {
+      "id": "ncert-class-8-mathematics",
+      "code": "hegp1",
+      "priority": "foundation",
+      "topics": [
+        "class-8"
+      ],
+      "defaultTopic": "class-8",
+      "chapters": {
+        "1": [null, "class-8"],
+        "2": [null, "class-8"],
+        "3": [null, "class-8"],
+        "4": [null, "class-8"],
+        "5": [null, "class-8"],
+        "6": [null, "class-8"],
+        "7": [null, "class-8"]
+      }
+    },
+    {
+      "id": "ncert-class-9-mathematics",
+      "code": "iemh1",
+      "priority": "foundation",
+      "topics": [
+        "class-9"
+      ],
+      "defaultTopic": "class-9",
+      "chapters": {
+        "1": [null, "class-9"],
+        "2": [null, "class-9"],
+        "3": [null, "class-9"],
+        "4": [null, "class-9"],
+        "5": [null, "class-9"],
+        "6": [null, "class-9"],
+        "7": [null, "class-9"],
+        "8": [null, "class-9"]
+      }
+    },
+    {
+      "id": "ncert-class-10-mathematics",
+      "code": "jemh1",
+      "priority": "foundation",
+      "topics": [
+        "class-10"
+      ],
+      "defaultTopic": "class-10",
+      "chapters": {
+        "1": ["Real Numbers", "class-10"],
+        "2": ["Polynomials", "class-10"],
+        "3": [null, "class-10"],
+        "4": [null, "class-10"],
+        "5": ["Arithmetic Progressions", "class-10"],
+        "6": [null, "class-10"],
+        "7": [null, "class-10"],
+        "8": [null, "class-10"],
+        "9": [null, "class-10"],
+        "10": [null, "class-10"],
+        "11": [null, "class-10"],
+        "12": [null, "class-10"],
+        "13": [null, "class-10"],
+        "14": [null, "class-10"]
+      }
+    },
+    {
+      "id": "ncert-class-11-mathematics",
+      "code": "kemh1",
+      "priority": "foundation",
+      "topics": [
+        "class-11"
+      ],
+      "defaultTopic": "class-11",
+      "chapters": {
+        "1": ["Sets", "class-11"],
+        "2": [null, "class-11"],
+        "3": [null, "class-11"],
+        "4": [null, "class-11"],
+        "5": [null, "class-11"],
+        "6": [null, "class-11"],
+        "7": [null, "class-11"],
+        "8": [null, "class-11"],
+        "9": [null, "class-11"],
+        "10": [null, "class-11"],
+        "11": [null, "class-11"],
+        "12": [null, "class-11"],
+        "13": [null, "class-11"],
+        "14": [null, "class-11"]
+      }
+    },
+    {
+      "id": "ncert-class-12-mathematics",
+      "code": "lemh1",
+      "priority": "foundation",
+      "topics": [
+        "class-12"
+      ],
+      "defaultTopic": "class-12",
+      "chapters": {
+        "1": [null, "class-12"],
+        "2": [null, "class-12"],
+        "3": [null, "class-12"],
+        "4": [null, "class-12"],
+        "5": ["Continuity and Differentiability", "class-12"],
+        "6": [null, "class-12"]
+      }
     }
   ]
 }

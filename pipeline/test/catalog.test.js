@@ -107,9 +107,13 @@ test('the checked-in catalogue and the selection agree with each other and with 
   const exemplarPrefix = new Map(readNcertExemplars().filter(book => book.language === 'en').map(book => [book.code, book.urlPrefix]));
   for (const book of books) {
     // An exemplar's chapters sit under their own path, a textbook's under /textbook/pdf/.
-    assert.equal(book.chapterUrl(3), book.kind === 'exemplar'
-      ? `https://ncert.nic.in/${exemplarPrefix.get(book.code)}03.pdf`
-      : `https://ncert.nic.in/textbook/pdf/${book.code}03.pdf`);
+    if (book.license) {
+      assert.ok(book.chapters.every(chapter => book.chapterUrl(chapter.number) === chapter.url));
+    } else {
+      assert.equal(book.chapterUrl(3), book.kind === 'exemplar'
+        ? `https://ncert.nic.in/${exemplarPrefix.get(book.code)}03.pdf`
+        : `https://ncert.nic.in/textbook/pdf/${book.code}03.pdf`);
+    }
     assert.ok(book.priority === 'core' || book.priority === 'foundation' || book.priority === 'optional');
     for (const chapter of book.chapters) assert.ok(book.topics.includes(chapter.topic) || chapter.topic === null);
   }

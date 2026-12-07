@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError, type QuizSummary, type WarmupAnswer, type WarmupQuestion } from '../api';
 import { useQuizSound } from '../components/QuizSound';
 import { Icon, SubjectIcon } from '../components/Icon';
+import { QuestionCredit } from '../components/QuestionCredit';
+import { href } from '../router';
 import './landing.css';
 
 export function LandingHero({ onPlay, onTimed }: { onPlay: (quiz: QuizSummary) => void; onTimed: () => void }) {
@@ -36,7 +38,7 @@ export function LandingHero({ onPlay, onTimed }: { onPlay: (quiz: QuizSummary) =
         <div className="daily-quiz" aria-live="polite">
           {quiz ? <>
             <h2>{quiz.title}</h2>
-            <p><SubjectIcon {...quiz} />{quiz.subject}<span>·</span>{quiz.questionCount} questions</p>
+            <p><SubjectIcon {...quiz} />{quiz.subject}</p>
           </> : <p>{failed ? 'Couldn’t load today’s quiz.' : daily ? 'There’s no featured quiz today.' : 'Finding today’s quiz…'}</p>}
         </div>
         <div className="landing-actions">
@@ -195,14 +197,21 @@ function Warmup() {
               ))}
             </div>}
             <p className="warmup-feedback" role="status">{feedback}</p>
+            <QuestionCredit source={question?.source} linkToSource={answer?.correct} />
           </div>
+          <nav className="warmup-controls" aria-label="Warm-up cards">
+            <button type="button" className="btn btn--secondary" aria-label="Previous card" disabled={!index} aria-disabled={loading || checking || undefined}
+              onClick={() => void move(-1)}><Icon name="arrowLeft" /> Previous</button>
+            <button type="button" className="btn btn--primary" aria-disabled={loading || checking || undefined}
+              onClick={() => void move(1)}>{question ? 'Next' : 'Try again'} <Icon name="arrowRight" /></button>
+          </nav>
         </article>
       </div>
-      <nav className="warmup-controls" aria-label="Warm-up cards">
-        <button type="button" className="btn btn--secondary" aria-label="Previous card" disabled={!index} aria-disabled={loading || checking || undefined}
-          onClick={() => void move(-1)}><Icon name="arrowLeft" /> Previous</button>
-        <button type="button" className="btn btn--primary" aria-disabled={loading || checking || undefined}
-          onClick={() => void move(1)}>{question ? 'Next' : 'Try again'} <Icon name="arrowRight" /></button>
+      <nav className="warmup-subject-links" aria-label="Browse quiz subjects">
+        <a className="btn btn--secondary" href={href.browse('library')}>All subjects</a>
+        <a className="btn btn--secondary" href={href.browse('library', new URLSearchParams({ subject: 'school-maths' }))}>
+          <Icon name="maths" size={16} /> School maths
+        </a>
       </nav>
     </section>
   );

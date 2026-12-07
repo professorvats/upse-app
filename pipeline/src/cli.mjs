@@ -14,10 +14,17 @@ import { verifyQuestions } from './verify.mjs';
 import { buildQuizzes } from './build.mjs';
 import { coverage } from './coverage.mjs';
 import { bankStatus, formatStatus } from './status.mjs';
+import { growBank } from './run.mjs';
+import { importWebQuestions } from './web-import.mjs';
 
 const log = line => console.log(line);
 const seconds = started => `(${((Date.now() - started) / 1000).toFixed(1)} s)`;
 const scope = values => ({ sources: values.source, priority: values.priority });
+function positiveOption(values, key, fallback, max, min = 1) {
+  const value = Number(values[key] ?? fallback);
+  if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`--${key} must be between ${min} and ${max}.`);
+  return value;
+}
 
 // Every candidate file under out/, which is what `import --all` reads.
 function candidateFiles(directory = paths.out) {
@@ -30,6 +37,10 @@ function candidateFiles(directory = paths.out) {
 
 const usage = `Usage: node src/cli.mjs <command> [options]
 
+  run [--source id]... [--priority ...] [--limit 20] [--chapter-limit 30] [--verify-limit 400] [--publish]
+                                  download, extract, generate, import and verify a resumable batch
+  web-import [--source id]... [--limit 20] [--publish]
+                                  import published questions and answer keys from approved web sources
   catalog                         refresh catalog/ncert-textbooks.json and ncert-exemplars.json from NCERT
   sync                            load the taxonomy and selected books into the database
   fetch      [--source id]... [--priority core|foundation|optional] [--force]
@@ -52,6 +63,48 @@ const usage = `Usage: node src/cli.mjs <command> [options]
   status                           what the bank holds`;
 
 const commands = {
+  async 'web-import'({ values }) {
+    const { database, target } = await openDatabase();
+    try {
+      log(`Target: ${target}`);
+      const results = await importWebQuestions(database, {
+        sources: values.source, limit: positiveOption(values, 'limit', 20, 50), publish: values.publish, log,
+      });
+      if (results.some(result => result.error)) process.exitCode = 1;
+    } finally {
+      await database.close();
+    }
+  },
+
+  async run({ values }) {
+    if (values.priority && !['core', 'foundation', 'optional'].includes(values.priority)) throw new Error('Unknown priority.');
+    const options = {
+      scope: scope(values), publish: values.publish, log,
+      limit: positiveOption(values, 'limit', 20, 100, 0),
+      chapterLimit: positiveOption(values, 'chapter-limit', 30, 100, 0),
+      verifyLimit: positiveOption(values, 'verify-limit', 400, 2000),
+      concurrency: positiveOption(values, 'concurrency', 2, 16),
+    };
+    const llm = createLlm();
+    const verifier = process.env.LLM_VERIFY_MODEL ? createLlm({
+      model: process.env.LLM_VERIFY_MODEL,
+      baseUrl: process.env.LLM_VERIFY_BASE_URL,
+      apiKey: process.env.LLM_VERIFY_API_KEY,
+    }) : llm;
+    const { database, target } = await openDatabase();
+    try {
+      log(`Target: ${target}`);
+      const result = await growBank({ database, ...paths, out: paths.cache + '/candidates' }, { ...options, llm, verifier });
+      const { imported, verified, generated, fetched, extracted, built } = result;
+      log(`Fetched ${fetched.fetched}, extracted ${extracted.extracted}, generated ${generated.written} chunks.`);
+      log(`Imported ${imported?.inserted ?? 0} new drafts and verified ${verified.checked} questions.`);
+      if (built) log(`Approved ${built.approved} questions and built ${built.quizzes} sets.`);
+      if (fetched.failed || result.extractionFailures || generated.failures.length || verified.failures.length) process.exitCode = 1;
+    } finally {
+      await database.close();
+    }
+  },
+
   async catalog() {
     const books = await fetchNcertCatalog();
     writeFileSync(paths.catalog + '/ncert-textbooks.json', JSON.stringify({
@@ -234,6 +287,9 @@ const { values, positionals } = parseArgs({
     'chunk-words': { type: 'string' },
     density: { type: 'string' },
     limit: { type: 'string' },
+    'chapter-limit': { type: 'string' },
+    'verify-limit': { type: 'string' },
+    publish: { type: 'boolean' },
     concurrency: { type: 'string' },
     all: { type: 'boolean', short: 'a' },
     approve: { type: 'boolean' },

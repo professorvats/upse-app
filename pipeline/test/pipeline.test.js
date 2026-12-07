@@ -18,6 +18,7 @@ import { setQuestionStatus } from '../src/review.mjs';
 import { buildQuizzes } from '../src/build.mjs';
 import { bankStatus, formatStatus } from '../src/status.mjs';
 import { verifyQuestions } from '../src/verify.mjs';
+import { growBank } from '../src/run.mjs';
 
 const pg = createRequire(new URL('../../backend/package.json', import.meta.url))('pg');
 // PostgreSQL tests need a development database; SQLite, the local default, always runs.
@@ -185,11 +186,11 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.equal((await call('GET', '/quizzes')).quizzes.length, 16);
 
     status = await bankStatus(ctx.database);
-    assert.deepEqual(status.questions.byStatus, { approved: 248, rejected: 1 });
+    assert.deepEqual(status.questions.byStatus, { approved: 378, rejected: 1 });
     assert.equal(status.quizzes.playable, 16);
     assert.equal(status.runs.filter(run => run.stage === 'import').length, 3);
     const report = formatStatus(status);
-    assert.match(report, /Questions: 249 in the bank/);
+    assert.match(report, /Questions: 379 in the bank/);
     assert.match(report, /Quizzes: 16 playable of 17 \(15 starter, 2 built\)/);
   });
 }
@@ -247,4 +248,47 @@ test('a model reply is read even when fenced, and a reply that is not JSON is re
   const deepSeek = createLlm({ apiKey: 'test' });
   assert.deepEqual([deepSeek.model, Boolean(process.env.LLM_BASE_URL || process.env.LLM_MODEL)], ['deepseek-chat', false]);
   assert.equal(createLlm({ apiKey: 'test', baseUrl: 'http://127.0.0.1:9/v1', model: 'other' }).model, 'other');
+});
+
+test('OpenCode requests identify the pipeline and give each one-turn conversation a session ID', async () => {
+  const sessions = [];
+  const model = createLlm({ apiKey: 'fixture', model: 'hy4-flash', baseUrl: 'https://opencode.ai/inference/go/v1',
+    async fetchImpl(url, options) {
+      assert.equal(url, 'https://opencode.ai/inference/go/v1/chat/completions');
+      assert.equal(options.headers['user-agent'], 'QuizBattle-Content-Pipeline/1.0');
+      assert.match(options.headers['x-opencode-session'], /^[0-9a-f-]{36}$/);
+      assert.deepEqual(JSON.parse(options.body).thinking, { type: 'disabled' });
+      sessions.push(options.headers['x-opencode-session']);
+      return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] });
+    },
+  });
+  for (let request = 0; request < 2; request++) assert.deepEqual(await model.json([]), { ok: true });
+  assert.notEqual(sessions[0], sessions[1]);
+});
+
+test('an automated batch resumes, publishes grounded verified drafts and keeps failed checks out', async t => {
+  const { ctx } = await openBank(t, 'SQLite');
+  writeChapter(ctx);
+  await ctx.database.transaction('write', db => db.run("UPDATE chapters SET status = 'extracted' WHERE id = ?", `${book}-ch01`));
+  let generated = 0;
+  const llm = await startModel(t, () => {
+    generated++;
+    return { questions: [
+      chairman, statements, { ...near, key: 'unsupported', excerpt: 'This sentence was never in the source.' },
+    ] };
+  });
+  const verifier = await startModel(t, () => ({ answer: 1, subjectId: 'polity', confidence: 'high' }));
+  const options = { scope: { sources: [book] }, llm, verifier, chapterLimit: 0, concurrency: 1 };
+  const staged = await growBank(ctx, options);
+  assert.equal(staged.imported.inserted, 2);
+  assert.equal(staged.imported.invalid['excerpt-not-in-source'], 1);
+  assert.equal(staged.built, null);
+  const resumed = await growBank(ctx, { ...options, publish: true });
+  assert.equal(generated, 1);
+  assert.equal(resumed.verified.checked, 0);
+  assert.equal(resumed.built.approved, 1);
+  const status = key => ctx.database.get('SELECT status FROM questions WHERE id = ?', questionId(book, `ch01-1/${key}`));
+  assert.equal((await status('q1')).status, 'approved');
+  assert.equal((await status('q2')).status, 'draft');
+  assert.equal(await status('unsupported'), undefined);
 });

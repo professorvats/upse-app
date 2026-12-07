@@ -46,6 +46,7 @@
   grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, .63fr) minmax(0, .98fr) minmax(0, 1fr) auto;
 }
+.workspace-content--telegram { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
 .workspace-content--dashboard :is(.landing-hero, .dashboard-bento) { display: contents; }
 .workspace-content--dashboard > .landing-hero > .landing-intro { grid-area: 1 / 1; }
 .workspace-content--dashboard > .landing-hero > .warmup { grid-area: 1 / 2 / span 2; }
@@ -79,7 +80,7 @@
   gap: 7px;
 }
 .library-facets .field { min-width: 0; gap: 3px; }
-.library-facets .dropdown-trigger { min-height: 38px; padding-inline: 9px; }
+.library-facets .dropdown-trigger { min-height: 44px; padding-inline: 9px; }
 .library-intent-search { width: 100%; }
 .home-bento .quiz-search-controls { position: relative; display: block; }
 .home-bento .quiz-search-controls .input { width: 100%; padding-inline-end: 42px; }
@@ -166,10 +167,10 @@
 .landing-intro :focus-visible { outline-color: var(--daily-action); }
 .landing-intro ::selection { background: var(--daily-action); color: #2e2047; }
 
+.warmup-subject-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .warmup {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 8px;
   min-height: 0;
   min-width: 0;
   position: relative;
@@ -198,7 +199,7 @@
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   padding: clamp(12px, 1.55vw, 23px);
   background: #fffcff;
   border: 1px solid #a58abf;
@@ -266,8 +267,8 @@
   font-weight: 650;
 }
 .warmup-feedback:not(:empty) { margin-block-start: 8px; color: #51386d; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-.warmup-controls { display: flex; justify-content: space-between; gap: 8px; padding-inline: 8px; }
-.warmup-controls .btn { min-height: 42px; }
+.warmup-controls { display: flex; justify-content: space-between; gap: 8px; padding-top: 7px; border-top: 1px solid #dfd3eb; }
+.warmup-controls .btn { min-height: 36px; height: 36px; }
 .warmup-controls [aria-disabled="true"] { opacity: .55; cursor: default; }
 @media (prefers-reduced-motion: no-preference) {
   .landing-warmup[data-direction="1"] { animation: warmup-enter 235ms cubic-bezier(.2, .8, .25, 1) both; }
@@ -294,10 +295,8 @@
 .history-panel { flex: 1 1 0; padding: 4px; margin: 0 -4px -4px; }
 .history-resume { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px; border: 1px solid #e2d9ee; border-radius: 8px; }
 .history-empty { display: grid; justify-items: start; gap: 12px; }
-.workspace .history-entry { min-height: 53px; padding-block: 5px; gap: clamp(4px, 1vw, 12px); }
 .history-entry .library-quiz__icon { width: 32px; height: 32px; }
 .history-entry strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.history-score { white-space: nowrap; }
 .history-entry .btn { height: 34px; padding-inline: 10px; }
 
 .workspace--admin { grid-template-columns: minmax(0, 1fr); }
@@ -362,7 +361,6 @@
   .school-books { padding: 0; border: 0; }
   .school-books a { min-height: 32px; line-height: 1.25; font-size: 12px; }
   .history-entry .library-quiz__icon { display: none; }
-  .history-entry .history-score { font-size: 11px; }
   .admin-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .admin-table th, .admin-table td { padding-inline: 6px; font-size: 12px; }
   .admin-totals > div { padding-inline: 6px; }
@@ -371,9 +369,11 @@
   .workspace-nav { gap: 2px; }
   .workspace-nav a { flex-direction: column; gap: 1px; font-size: clamp(10px, 2.8vw, 12px); line-height: 15px; }
   .workspace-content--dashboard { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, min(152px, 31dvh)) minmax(0, 1fr) auto; }
+  .workspace-content--telegram { grid-template-rows: minmax(0, 1fr) auto; }
   .workspace-content--dashboard > .landing-hero > .warmup { grid-area: 2 / 1; }
   .workspace-content--dashboard > .privacy-footer { grid-area: 3 / 1; }
-  .workspace-content--dashboard > .dashboard-bento { display: none; }
+  .workspace-content--dashboard > .dashboard-bento,
+  .workspace-content--telegram > .dashboard-bento { display: none; }
   .landing-intro { gap: 7px; padding: 12px 16px; }
   .daily-quiz h2 { margin-bottom: 5px; }
   .landing-actions .btn { height: 37px; }

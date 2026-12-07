@@ -1,17 +1,25 @@
-const counts = [10, 40, 80, 120];
+import { useId } from 'react';
+import { Dropdown } from './Dropdown';
 
-export function QuestionCount({ value, onChange, disabled, publishedCount }: {
+export function QuestionCount({ value, onChange, disabled, publishedCount, available }: {
   value: number;
   onChange: (count: number) => void;
   disabled?: boolean;
   publishedCount?: number;
+  available?: number;
 }) {
-  return <label className="question-count">
-    <span>Number of questions</span>
-    <select value={value} disabled={disabled} onChange={event => onChange(Number(event.target.value))}>
-      {publishedCount !== undefined && <option value={-1}>Published set</option>}
-      <option value={0}>Random</option>
-      {counts.map(count => <option key={count} value={count}>{count}</option>)}
-    </select>
-  </label>;
+  const id = useId();
+  const max = available === undefined ? undefined : Math.min(120, available);
+  const counts = max === undefined ? [] : [3, 5, 10, 20, 40, 80, max].filter(count => count > 0 && count <= max);
+  const choices = [...new Set([...counts, ...(value > 0 && max !== undefined && value <= max ? [value] : [])])].sort((a, b) => a - b);
+  return <div className="field">
+    <label htmlFor={id}>Questions</label>
+    <Dropdown id={id} label="Questions" value={String(value)} disabled={disabled}
+      onChange={next => onChange(Number(next))}
+      options={[
+        { value: '0', label: 'Random' },
+        ...choices.map(count => ({ value: String(count), label: String(count) })),
+        ...(publishedCount === undefined ? [] : [{ value: '-1', label: 'Published set' }]),
+      ]} />
+  </div>;
 }

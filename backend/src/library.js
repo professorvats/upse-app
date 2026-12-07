@@ -1,5 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
-import { approvedPool, practicePaceSeconds, questionClass, questionOptions } from './content.js';
+import { approvedPool, creditFields, practicePaceSeconds, questionClass, questionCredit, questionOptions } from './content.js';
 
 const dimensions = ['subjectId', 'classLevel', 'topicId', 'sourceId', 'chapterId'];
 const words = text => (text ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -9,7 +9,7 @@ const bank = `SELECT q.id, q.context, q.prompt, q.options, q.answer, q.explanati
   q.subject_id AS "subjectId", q.topic_id AS "topicId", q.source_id AS "sourceId",
   q.chapter_id AS "chapterId", ${questionClass} AS "classLevel",
   b.title AS subject, t.title AS topic, s.title AS source, c.title AS chapter, c.number AS "chapterNumber",
-  s.kind, s.publisher
+  s.kind, s.publisher, ${creditFields('q', 's')}
   FROM (SELECT x.* ${approvedPool}) q JOIN sources s ON s.id=q.source_id JOIN subjects b ON b.id=q.subject_id
   LEFT JOIN topics t ON t.id=q.topic_id LEFT JOIN chapters c ON c.id=q.chapter_id`;
 
@@ -50,7 +50,7 @@ async function searchIntent(db, query) {
   const topicId = await db.all(`SELECT id AS value, title AS label, subject_id AS "subjectId" FROM topics
     WHERE id NOT IN ('class-6','class-7','class-8','class-9','class-10','class-11','class-12')`);
   const sourceId = await db.all(`SELECT id AS value, title AS label, class_level AS "classLevel"
-    FROM sources WHERE kind IN ('textbook','exemplar')`);
+    FROM sources WHERE kind IN ('textbook','exemplar','dataset')`);
   const chapterId = await db.all(`SELECT id AS value, title AS label, source_id AS "sourceId" FROM chapters
     WHERE LOWER(title) NOT LIKE 'chapter %'`);
   subjectId.push(...subjectId.filter(row => row.value === 'school-maths').flatMap(row =>
@@ -80,7 +80,7 @@ export async function libraryPage(database, published, query) {
     const criteria = await searchIntent(db, query);
     const { where, params } = predicates(criteria, { published: true });
     let quizzes = published;
-    if (where) {
+    if (where && query.view !== 'topics') {
       const matches = await db.all(`SELECT DISTINCT k.id FROM (${bank}) b
         JOIN quiz_questions j ON j.question_id=b.id JOIN quizzes k ON k.id=j.quiz_id ${where}`, ...params);
       const ids = new Set(matches.map(row => row.id));
@@ -97,25 +97,43 @@ export async function libraryPage(database, published, query) {
       GROUP BY b."subjectId", b."classLevel", b."topicId", b."sourceId", b."chapterId", b.subject, b.topic, b.source, b.chapter, b.kind`,
     ...eligible.params);
     const options = Object.fromEntries(dimensions.map(key => [key, new Map()]));
+    const matchingTopics = new Map();
+    const bookClasses = new Map();
     let available = 0;
     for (const row of groups) {
       const mismatches = dimensions.filter(key => criteria.scope[key] && String(row[key]) !== criteria.scope[key]);
-      if (!mismatches.length) available += row.count;
+      if (!mismatches.length) {
+        available += row.count;
+        if (row.topicId) {
+          const item = matchingTopics.get(row.topicId) ?? {
+            topicId: row.topicId, title: row.topic, subjectId: row.subjectId, subject: row.subject, available: 0,
+          };
+          item.available += row.count;
+          matchingTopics.set(row.topicId, item);
+        }
+      }
       if (mismatches.length > 1) continue;
       const labels = {
         subjectId: row.subject,
         classLevel: row.classLevel >= 6 && row.classLevel <= 12 ? `Class ${row.classLevel}` : null,
         topicId: row.topic,
-        sourceId: ['textbook', 'exemplar'].includes(row.kind) ? row.source : null,
+        sourceId: ['textbook', 'exemplar', 'dataset'].includes(row.kind) ? row.source : null,
         chapterId: row.chapter && `${row.chapter} · ${row.source}`,
       };
       for (const key of mismatches.length ? mismatches : dimensions) {
         if (labels[key]) options[key].set(String(row[key]), labels[key]);
+        if (key === 'sourceId' && labels[key] && row.classLevel) bookClasses.set(row.sourceId, row.classLevel);
       }
+    }
+    for (const [label, books] of Map.groupBy(options.sourceId, ([, title]) => title)) {
+      if (books.length < 2) continue;
+      for (const [id] of books) if (bookClasses.has(id)) options.sourceId.set(id, `${label} · Class ${bookClasses.get(id)}`);
     }
     const facets = Object.fromEntries(dimensions.map(key => [key, [...options[key]].map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))]));
-    return { ...response, available, facets, applied: criteria.scope };
+    const topics = [...matchingTopics.values()].sort((a, b) => a.subject.localeCompare(b.subject) || b.available - a.available ||
+      a.title.localeCompare(b.title, 'en', { numeric: true }));
+    return { ...response, available, facets, applied: criteria.scope, topics };
   });
 }
 
@@ -127,7 +145,7 @@ export async function curatedQuiz(db, query, count) {
     throw Object.assign(new Error(total ? `Only ${total} questions match these filters.` : 'No questions match these filters.'), { statusCode: 409 });
   }
   const max = Math.min(total, 120);
-  const size = count || randomInt(Math.min(max, 10), max + 1);
+  const size = count || randomInt(Math.min(max, 3), Math.min(max, 20) + 1);
   const rows = await db.all(`SELECT * FROM (${bank}) b ${where} ORDER BY RANDOM() LIMIT ?`, ...params, size);
   if (rows.length !== size) throw Object.assign(new Error('The matching questions changed. Try again.'), { statusCode: 409 });
   const common = (key, fallback) => rows.every(row => row[key] === rows[0][key]) ? rows[0][key] ?? fallback : fallback;
@@ -139,6 +157,6 @@ export async function curatedQuiz(db, query, count) {
     sessionMinutes: size * practicePaceSeconds / 60, randomCount: count === 0,
     questions: rows.map(q => ({ id: q.id, subject: q.subject, subjectId: q.subjectId, topicId: q.topicId,
       context: q.context, prompt: q.prompt, options: questionOptions(q.options),
-      correctOptionId: String(q.answer + 1), explanation: q.explanation })),
+      correctOptionId: String(q.answer + 1), explanation: q.explanation, ...questionCredit(q) })),
   };
 }

@@ -1,3 +1,4 @@
+import { appName } from './brand';
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { InviteInbox } from './components/GlobalInvites';
 import { AppBar } from './components/ui';
@@ -53,11 +54,11 @@ export function App() {
     : route.name === 'history' && query.get('view') === 'rankings' ? 'Leaderboard'
     : { admin: 'Question bank coverage', solo: 'Solo quiz', history: 'Quiz history', quiz: 'Quiz details', room: 'Quiz room', missing: 'Page not found' }[route.name];
   useEffect(() => {
-    document.title = title ? `${title} · QuizBattel` : 'QuizBattel';
+    document.title = title ? `${title} · ${appName}` : appName;
   }, [title]);
   return (
     <ProfileProvider>
-      {route.name !== 'admin' && <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={route.name !== 'room' && route.name !== 'missing'} />}
+      {route.name !== 'admin' && <InviteInbox currentRoom={route.name === 'room' ? route.code : undefined} showPractice={import.meta.env.MODE !== 'telegram' && route.name !== 'room' && route.name !== 'missing'} />}
       <ScreenBoundary key={route.name}>
         <Suspense fallback={<div className="container"><p role="status">Loading…</p></div>}>
           {route.name === 'admin' ? <Admin />

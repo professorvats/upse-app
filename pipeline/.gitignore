@@ -3,3 +3,5 @@
 node_modules/
 # The model API key lives here; see .env.example. Never committed.
 .env
+
+__pycache__/

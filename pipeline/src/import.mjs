@@ -72,7 +72,7 @@ export function readCandidates(paths) {
  * Checks every candidate, keeps out anything that repeats a question already in the bank, and loads
  * the rest as drafts. Nothing loaded here reaches players until `approve` says so.
  */
-export async function importCandidates(ctx, { files, near = nearDuplicateThreshold, now = Date.now }) {
+export async function importCandidates(ctx, { files, requireGrounding = false, near = nearDuplicateThreshold, now = Date.now }) {
   const startedAt = now();
   const books = new Map(readSelection().map(book => [book.id, book]));
   const state = await ctx.database.transaction('read', async db => ({
@@ -104,6 +104,7 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
 
   const inserted = [];
   const revised = [];
+  const groundedIds = [];
   const outcome = { candidates: 0, inserted: 0, revised: 0, unchanged: 0, nearIdentical: 0, excerptUnverified: 0, duplicates: {}, invalid: {}, rejected: [] };
   const count = (group, code) => { outcome[group][code] = (outcome[group][code] ?? 0) + 1; };
 
@@ -119,6 +120,7 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
       const where = `${file.source} ch${pad(file.chapter)}-${file.chunk} ${candidate?.key ?? '(no key)'}`;
       if (!known) { count('invalid', 'unknown-chapter'); outcome.rejected.push(`${where}: unknown-chapter`); continue; }
       const { problems, question } = validateQuestion(candidate, { allowedTopics: book.topics, sourceText });
+      if (requireGrounding && sourceText === null) problems.push('source-text-unavailable');
       if (candidate?.key && keys.has(candidate.key)) problems.push('key-repeated-in-file');
       keys.add(candidate?.key);
       if (problems.length) {
@@ -171,6 +173,7 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
         outcome.rejected.push(`${where}: ${code} (already ${clash.id})`);
         continue;
       }
+      if (sourceText !== null) groundedIds.push(row.id);
       if (earlier && compared.every(name => row[name] === earlier[name])) {
         // The same item, unchanged: importing the file again changes nothing.
         outcome.unchanged += 1;
@@ -203,7 +206,7 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
     }
     const changed = [...compared, 'near_duplicate_of'];
     for (const row of revised) {
-      await db.run(`UPDATE questions SET ${changed.map(name => `${name} = ?`).join(', ')}, status = 'draft', updated_at = ? WHERE id = ?`,
+      await db.run(`UPDATE questions SET ${changed.map(name => `${name} = ?`).join(', ')}, status = 'draft', verification = NULL, updated_at = ? WHERE id = ?`,
         ...changed.map(name => row[name]), time, row.id);
     }
     await recordRun(db, {
@@ -215,5 +218,5 @@ export async function importCandidates(ctx, { files, near = nearDuplicateThresho
       finishedAt: time,
     });
   });
-  return outcome;
+  return requireGrounding ? { ...outcome, groundedIds } : outcome;
 }

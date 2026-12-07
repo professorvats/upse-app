@@ -8,7 +8,7 @@ const key = '[a-z0-9][a-z0-9-]{0,39}';
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
 const difficulties = ['easy', 'medium', 'hard'];
 
-export function validateQuestion(question, { allowedTopics = [], sourceText = null } = {}) {
+export function validateQuestion(question, { allowedTopics = [], sourceText = null, optionCount = 4 } = {}) {
   const problems = [];
   const fail = code => problems.push(code);
   const context = typeof question.context === 'string' ? question.context.trim() : '';
@@ -26,7 +26,7 @@ export function validateQuestion(question, { allowedTopics = [], sourceText = nu
   if (!context && /\b(the (passage|text|chapter|paragraph|extract)|this (passage|chapter)|as per the (text|chapter|passage))\b/i.test(prompt)) {
     fail('prompt-refers-to-missing-context');
   }
-  if (options.length !== 4) fail('needs-four-options');
+  if (options.length !== optionCount) fail(optionCount === 4 ? 'needs-four-options' : 'wrong-option-count');
   if (options.some(option => !option)) fail('option-empty');
   if (options.some(option => option.length > limits.option)) fail('option-too-long');
   const distinct = new Set(options.map(normalizeWording));

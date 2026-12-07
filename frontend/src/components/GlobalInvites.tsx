@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { useChallengeCadence } from '../challengeCadence';
 import { useRoomActions } from './OpenRooms';
 import { useProfile } from '../profile';
 import { Alert, Avatar, PlayerName } from './ui';
+import { useQuizSound } from './QuizSound';
 
 function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
   const [rows, setRows] = useState<T[]>([]);
@@ -30,11 +31,24 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
 
 export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: string; showPractice: boolean }) {
   const { profile, challengeCards } = useProfile();
+  const { play } = useQuizSound(true);
+  const announced = useRef(new Set<string>());
   const actions = useRoomActions();
   const [dismissed, setDismissed] = useState<string[]>([]);
   const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
   const inbox = useList(checkInbox, Boolean(profile) && challengeCards && !currentRoom, 5000);
-  const invite = inbox.rows.find(item => item.code !== currentRoom && !dismissed.includes(item.code) && !actions.unavailable.includes(item.code));
+  const invites = useMemo(() => inbox.rows.filter(item => item.code !== currentRoom &&
+    !dismissed.includes(item.code) && !actions.unavailable.includes(item.code)),
+  [inbox.rows, currentRoom, dismissed, actions.unavailable]);
+  const invite = invites[0];
+  const profileId = profile?.profile.id;
+  useEffect(() => { announced.current.clear(); }, [profileId]);
+  useEffect(() => {
+    if (!profileId || currentRoom || !challengeCards) return;
+    const newInvites = invites.filter(item => !announced.current.has(item.code));
+    for (const item of newInvites) announced.current.add(item.code);
+    if (newInvites.length) play('challenge');
+  }, [profileId, invites, currentRoom, challengeCards, play]);
   const show = showPractice && challengeCards && !currentRoom;
   const { offer, dismiss } = useChallengeCadence(show && !invite && !actions.busy, !show);
   if (currentRoom || !challengeCards) return null;

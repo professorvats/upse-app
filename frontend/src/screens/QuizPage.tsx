@@ -33,7 +33,7 @@ export function QuizPage({ quizId }: { quizId: string }) {
         {error === 'connection' && <button className="btn btn--primary" onClick={() => { setError(undefined); setAttempt(value => value + 1); }}>Try again</button>}
       </section> : <>
         <header className="card quiz-page-header">
-          <div><h1 className="hero__title">{quiz.title}</h1><p className="small">{quiz.subject} · {quiz.questionCount} questions</p></div>
+          <div><h1 className="hero__title">{quiz.title}</h1><p className="small">{quiz.subject}</p></div>
           <button className="btn btn--primary" onClick={() => { actions.clearError(); setMode('solo'); }}>Play quiz</button>
         </header>
         <div className="quiz-overview">

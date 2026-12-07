@@ -4,11 +4,13 @@ import { Icon } from './Icon';
 import { Alert } from './ui';
 import { QuizDialog } from './QuizDialog';
 import { RoomInvite } from './RoomInvite';
+import { usePracticeCapacity, playableCount } from '../usePracticeCapacity';
 import { QuestionCount } from './QuestionCount';
+import { RoomAccess } from './RoomAccess';
 import type { useRoomActions } from './OpenRooms';
 import type { LibraryScope, QuizSummary } from '../api';
 
-export type QuizTarget = { quiz: QuizSummary } | { scope: LibraryScope; available: number; description: string };
+export type QuizTarget = { quiz: QuizSummary } | { scope: LibraryScope; available: number; title: string; description?: string };
 
 export function QuizPlayDialog({ target, actions, onClose, initialMode = 'solo', onRoomCreated }: {
   target: QuizTarget;
@@ -20,22 +22,21 @@ export function QuizPlayDialog({ target, actions, onClose, initialMode = 'solo',
   const [created, setCreated] = useState<Joined>();
   const [mode, setMode] = useState(initialMode);
   const [visibility, setVisibility] = useState<Visibility>('private');
-  const [count, setCount] = useState('available' in target ? Math.min(10, target.available) : -1);
+  const [selectedCount, setCount] = useState(0);
   const radioName = useId();
   const busy = actions.busy !== null;
   const quiz = 'quiz' in target ? target.quiz : undefined;
-  const available = 'available' in target ? target.available : undefined;
-  const curatedCount = available === undefined ? [] : [...new Set([Math.min(10, available), 20, 40, 80, Math.min(120, available)])]
-    .filter(value => value <= available).sort((a, b) => a - b);
-
+  const capacity = usePracticeCapacity(quiz?.id);
+  const available = 'available' in target ? target.available : capacity;
+  const count = playableCount(selectedCount, available);
   function roomReady(joined: Joined) {
     setCreated(joined);
     onRoomCreated?.();
   }
 
-  return <QuizDialog title={created ? 'Your room is ready' : quiz?.title ?? 'Build a curated quiz'}
-    subtitle={quiz ? `${quiz.subject} · ${quiz.questionCount} questions in the published set`
-      : 'description' in target ? target.description : undefined} busy={busy} onClose={onClose}>
+  return <QuizDialog title={created ? 'Your room is ready' : ('scope' in target ? target.title : target.quiz.title)}
+    subtitle={['scope' in target ? target.description : quiz?.subject,
+      available === undefined ? null : `${available.toLocaleString('en-IN')} ${available === 1 ? 'question' : 'questions'} available`].filter(Boolean).join(' · ')} busy={busy} onClose={onClose}>
     {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
     {created ? <RoomInvite room={created.room} inline>
       <button type="button" className="btn btn--primary" disabled={busy} onClick={() => actions.startCreated(created)}>
@@ -65,19 +66,10 @@ export function QuizPlayDialog({ target, actions, onClose, initialMode = 'solo',
           </label>
         </div>
       </fieldset>
-      {available === undefined ? <QuestionCount publishedCount={quiz?.questionCount} value={count} onChange={setCount} disabled={busy} />
-        : <label className="field">Number of questions
-          <select className="input" value={count} onChange={event => setCount(Number(event.target.value))} disabled={busy}>
-            <option value={0}>Random</option>
-            {curatedCount.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>}
-      {mode === 'friends' && <label className="field">Who can join
-        <select className="input" value={visibility} onChange={event => setVisibility(event.target.value as Visibility)} disabled={busy}>
-          <option value="private">Anyone with the invite</option>
-          <option value="public">Anyone in Live rooms</option>
-        </select>
-      </label>}
+      <div className="quiz-setup-controls">
+        <QuestionCount publishedCount={quiz?.questionCount} available={available} value={count} onChange={setCount} disabled={busy} />
+        {mode === 'friends' && <RoomAccess value={visibility} disabled={busy} onChange={setVisibility} />}
+      </div>
       <button className="btn btn--primary btn--lg" disabled={busy || available === 0}>
         {busy ? mode === 'solo' ? 'Starting…' : 'Creating…' : mode === 'solo' ? 'Start quiz' : 'Create room'} <Icon name="arrowRight" />
       </button>

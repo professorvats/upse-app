@@ -169,9 +169,10 @@ export const quizzes = [
 
 // A question never leaves the server without its context. A context (a passage, or numbered
 // statements) leads the prompt for clients that render one text field, and is also sent on its own.
-export function publicQuestion({ id, context, prompt, options, subject, subjectId, topicId }, index) {
+export function publicQuestion({ id, context, prompt, options, subject, subjectId, topicId, source }, index) {
   const question = { id, number: index + 1, prompt: context ? context + '\n\n' + prompt : prompt, options };
   if (subjectId) Object.assign(question, { subject, subjectId, topicId });
   if (context) Object.assign(question, { context, stem: prompt });
+  if (source) question.source = source;
   return question;
 }

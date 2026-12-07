@@ -14,6 +14,7 @@ export function RoomInvite({ room, inline = false, children }: {
   useEffect(() => {
     if (inline) heading.current?.focus();
   }, [inline]);
+  const link = inviteLink(room.code);
   const isPublic = room.visibility === 'public';
 
   async function copy(text: string, what: 'code' | 'link') {
@@ -44,17 +45,17 @@ export function RoomInvite({ room, inline = false, children }: {
           <div className="code code--md" aria-label={`Room code ${room.code.split('').join(' ')}`}>{room.code}</div>
         </div>
         <div className="inline">
-          {!inline && <button type="button" className="btn btn--secondary" onClick={() => copy(room.code, 'code')}>
+          {(!inline || !link) && <button type="button" className="btn btn--secondary" onClick={() => copy(room.code, 'code')}>
             <Icon name="copy" />Copy code
           </button>}
-          <button type="button" className="btn btn--secondary" onClick={() => copy(inviteLink(room.code), 'link')}>
+          {link && <button type="button" className="btn btn--secondary" onClick={() => copy(link, 'link')}>
             <Icon name="link" />{inline ? 'Copy invite link' : 'Copy link'}
-          </button>
+          </button>}
         </div>
       </div>
       <p className="small copy-status" role="status">{status}</p>
       {showLink && <label className="field">Invite link
-        <input className="input" readOnly value={inviteLink(room.code)} onFocus={event => event.currentTarget.select()} />
+        <input className="input" readOnly value={link} onFocus={event => event.currentTarget.select()} />
       </label>}
       {children}
     </section>

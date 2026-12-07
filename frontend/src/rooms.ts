@@ -1,5 +1,5 @@
 import { loadProfile } from './session';
-import { ApiError, request, type ProfileSession, type QuizSummary } from './api';
+import { ApiError, request, type ProfileSession, type QuestionSource, type QuizSummary } from './api';
 
 
 export type Visibility = 'private' | 'public';
@@ -9,7 +9,7 @@ export type DurationHours = (typeof DURATIONS)[number];
 export const ROUND_MS = 30_000;
 
 export interface Option { id: string; text: string }
-export interface Question { subject?: string; subjectId?: string; topicId?: string | null; id: string; number: number; prompt: string; options: Option[] }
+export interface Question { subject?: string; subjectId?: string; topicId?: string | null; id: string; number: number; prompt: string; options: Option[]; source?: QuestionSource }
 export interface ReviewItem extends Question { correctOptionId: string; explanation: string; selectedOptionId: string | null }
 
 export interface RoomPlayer { isDemo?: boolean; id: string; name: string; isCreator: boolean; attempt: AttemptState }
@@ -60,7 +60,15 @@ export interface PublicRoom {
 
 export interface Joined { token: string; room: Room }
 
-export interface HistoryEntry { code: string; quiz: QuizSummary; score: number; finishedAt: number }
+export interface HistoryEntry {
+  code: string;
+  quiz: QuizSummary;
+  score: number;
+  finishedAt: number;
+  answeredCount?: number;
+  accuracy?: number | null;
+  placement?: { rank: number; total: number } | null;
+}
 export interface HistoryPage { entries: HistoryEntry[]; next: number | null }
 export interface RoomSettings { questionCount?: number; quizId: string; visibility: Visibility; durationHours?: DurationHours; demoPlayers: boolean }
 

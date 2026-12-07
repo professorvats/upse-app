@@ -240,7 +240,8 @@ export async function extractChapters(ctx, { chapters, force = false, chunkWords
   // Everything that depends on the chapter's title is written here, so a corrected title can be written again.
   const write = async (chapter, pages, title) => {
     const paragraphs = pages.flatMap(page => page.paragraphs.map(text => ({ page: page.number, text })));
-    const header = `Source: ${chapter.source_title} (NCERT, Class ${chapter.class_level}), chapter ${chapter.number}: ${title}\nPages ${pages.length ? pages[0].number + '–' + pages.at(-1).number : ''}`;
+    const publisher = books.get(chapter.source_id)?.publisher ?? 'NCERT';
+    const header = `Source: ${chapter.source_title} (${publisher}, Class ${chapter.class_level}), chapter ${chapter.number}: ${title}\nPages ${pages.length ? pages[0].number + '–' + pages.at(-1).number : ''}`;
     const chunks = buildChunks(paragraphs, { target: chunkWords });
     ensureDir(textFile(ctx, chapter.source_id, chapter.number));
     ensureDir(chunksFile(ctx, chapter.source_id, chapter.number));

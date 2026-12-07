@@ -140,13 +140,16 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     await call('POST', '/warmup/answer', { body: { questionId: 'art-broken', optionId: '1' }, status: 404 });
     await call('GET', '/quizzes/temple-set-3', { status: 404 });
     const seen = new Set();
+    const openingSubjects = new Set();
     let warmup = firstWarmup;
     do {
       assert.ok(!seen.has(warmup.id));
+      if (seen.size < 8) openingSubjects.add(warmup.subjectId);
       seen.add(warmup.id);
       warmup = (await call('GET', '/warmup?after=' + warmup.id)).question;
     } while (warmup.id !== firstWarmup.id);
-    assert.equal(seen.size, 249);
+    assert.equal(openingSubjects.size, 8);
+    assert.equal(seen.size, 379);
     assert.ok(!seen.has('art-4'));
 
     const { subjects } = await call('GET', '/subjects');
@@ -260,6 +263,14 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     const schoolMaths = await get('/library?search=Class+8+maths');
     assert.equal(schoolMaths.quizzes[0].id, 'class-8-maths');
     assert.equal(schoolMaths.available, 18);
+    const economy = await get('/library?view=topics&subjectId=economy');
+    assert.ok(economy.topics.some(topic => topic.topicId === 'microeconomics'));
+    assert.ok(economy.topics.some(topic => topic.topicId === 'public-finance'));
+    assert.equal(new Set(economy.topics.map(topic => topic.topicId)).size, economy.topics.length);
+    assert.deepEqual(economy.quizzes, []);
+    const macro = await get('/library?view=topics&subjectId=economy&classLevel=12&sourceId=ncert-class-12-macroeconomics');
+    assert.deepEqual(macro.topics.map(topic => topic.topicId).sort(), ['national-income', 'public-finance']);
+    assert.equal(macro.available, 10);
 
     async function post(path, payload, status) {
       const response = await app.inject({ method: 'POST', url: '/api/v1' + path, payload });

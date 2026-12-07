@@ -12,6 +12,8 @@ QuizBattel base URL is `https://quizbattel.com/api/v1`. For local development, u
 | `GET /quizzes/:quizId` | `{ quiz: quizSummary }` |
 | `GET /quizzes` | `{ quizzes: [quizSummary] }` |
 
+`GET /practice/capacity?quizId=indian-polity` returns the number of eligible questions in the subject practice pool. School maths uses the selected class. Omit the quiz ID for mixed General Studies. A fixed practice count can be any integer from 1 through the smaller of the available count and 120. Zero requests a random length.
+
 A `quizSummary` contains `{ id, title, subject, subjectId, topicId, questionCount }`. Start a room with its `id` to get the timed questions.
 
 Both quiz lists accept `limit` (1–50) and `offset` (starting at 0). With either argument present, the response includes `total`, the count before pagination. For example, `GET /quizzes?subjectId=polity&limit=6&offset=0` gives the first six polity quizzes. The global quiz list also accepts `subjectId`, `topicId`, `classLevel` (6–12), and `search`, which matches quiz titles case-insensitively. Class filtering includes playable sets with questions tagged for that class.
@@ -20,9 +22,9 @@ For new self-paced rooms, each player starts and advances independently. See the
 
 ## Library search and curated quizzes
 
-`GET /library` accepts `subjectId`, `classLevel` (6–12), `topicId`, `sourceId`, `chapterId`, `search`, `limit`, and `offset`. Search can recognize class, subject, book, topic and named or numbered chapters. For example, search for “NCERT geography class 9 chapter 2”. Published quiz results appear in `quizzes` and `total`. The first page also carries `facets`, `applied` filters and `available`, the number of eligible questions matching that scope.
+`GET /library` accepts `subjectId`, `classLevel` (6–12), `topicId`, `sourceId`, `chapterId`, `search`, `limit`, and `offset`. Search can recognize class, subject, book, topic and named or numbered chapters. Published quiz results appear in `quizzes` and `total`. The first page also carries `facets`, `applied` filters, `available` and `topics`. Each topic includes its eligible question count for the active filters. With `view=topics`, the response skips published quiz lookup.
 
-`POST /library/curated` takes `{ scope, profileToken, mode, visibility, questionCount }`. The scope uses the same filters and search as the library. A count of 0 picks a random size from the available pool, up to 120. An explicit count must fit the pool. The response is a normal self-paced room with a snapshot of the selected questions. Solo play starts immediately. Multiplayer returns the invite details before the host starts.
+`POST /library/curated` takes `{ scope, profileToken, mode, visibility, questionCount }`. The scope uses the same filters and search as the library. A count of 0 picks between 3 and 20 questions, capped by the pool size. An explicit count may be up to 120 if the pool has enough questions. The response is a self-paced room with a snapshot of the selected questions. Solo play starts immediately. Multiplayer returns the invite details before the host starts.
 
 ## Daily practice and coverage
 
@@ -90,3 +92,10 @@ Call `GET /leaderboard` for the global top 50, or add any combination of `subjec
 Use `period=weekly` for the last 7 days or `period=monthly` for the last 30 days. Each player’s best completed self-paced attempt per quiz counts in that period. Dated rankings use recorded attempts.
 
 The board totals each profile's best score per quiz in that scope. Linked players who answered at least one question become eligible when the room finishes. Replays can improve a best score. Players with equal totals share a rank. Existing anonymous games keep their room results.
+
+
+## Player progress
+
+`GET /profiles/progress` uses the profile bearer token. It returns the last 14 India calendar days of completed quizzes and accuracy, compares them with the prior 14 days, and groups question outcomes by subject. Accuracy uses all questions in each completed attempt, including unanswered ones. The API returns `null` for accuracy changes when either period has no questions.
+
+Each `GET /profiles/history` entry includes accuracy, answered count and room placement when at least two players have finished. Placement follows the room standings and can change as other players finish.

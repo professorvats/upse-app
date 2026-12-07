@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { readSelection, readTaxonomy } from './catalog.mjs';
 import { chunkFile, chunksFile } from './extract.mjs';
 import { listChapters } from './fetch.mjs';
@@ -67,6 +68,7 @@ export async function planChunks(ctx, { sources, priority, force = false, densit
         textFile: chunkFile(ctx, chapter.source_id, chapter.number, chunk.index),
         outFile,
         book: chapter.source_title,
+        publisher: book.publisher ?? 'NCERT',
         classLevel: chapter.class_level,
         title,
         topics: book.topics.map(id => topics.get(id)).join('; '),
@@ -98,7 +100,7 @@ export function renderPrompt(task, template) {
   return [
     { role: 'system', content: template.replace('{{count}}', String(task.count)) },
     { role: 'user', content: [
-      `BOOK: ${task.book} (NCERT, Class ${task.classLevel}), chapter ${task.chapter}: ${task.title}`,
+      `BOOK: ${task.book} (${task.publisher ?? 'NCERT'}, Class ${task.classLevel}), chapter ${task.chapter}: ${task.title}`,
       `TOPICS (use the id as "topic"): ${task.topics}`,
       `DEFAULT TOPIC: ${task.defaultTopic}`,
       'SOURCE TEXT (page markers such as [p. 12] give the locator):',
@@ -108,14 +110,16 @@ export function renderPrompt(task, template) {
 }
 
 export async function generateChunk(ctx, llm, task, template) {
-  const reply = await llm.json(renderPrompt(task, template));
+  const reply = await llm.json(renderPrompt(task, template), { maxTokens: Math.max(4000, task.count * 350) });
   const questions = Array.isArray(reply) ? reply : reply?.questions;
-  if (!Array.isArray(questions)) throw new Error('The model returned no questions.');
+  if (!Array.isArray(questions) || !questions.length) throw new Error('The model returned no questions.');
   ensureDir(task.outFile);
-  writeFileSync(task.outFile, JSON.stringify({
+  const tempFile = `${task.outFile}.${randomUUID()}.tmp`;
+  writeFileSync(tempFile, JSON.stringify({
     source: task.source, chapter: task.chapter, chunk: task.chunk, pages: task.pages, producer: 'llm', model: llm.model,
     questions: questions.map((question, index) => ({ key: `q${index + 1}`, ...question })),
   }, null, 1) + '\n');
+  renameSync(tempFile, task.outFile);
 }
 
 /** Writes one candidate file per chunk. A chunk whose file exists is not asked for again. */

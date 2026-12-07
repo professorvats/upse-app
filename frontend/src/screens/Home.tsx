@@ -14,6 +14,7 @@ import { SoloSetup } from '../components/SoloSetup';
 import { FeedEnd, useInfiniteList } from '../components/InfiniteList';
 
 const History = lazy(() => import('./History').then(module => ({ default: module.History })));
+const telegram = import.meta.env.MODE === 'telegram';
 
 export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearchParams }) {
   const actions = useRoomActions();
@@ -47,18 +48,27 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
         }}><Icon name={item.icon} size={19} />{item.label}</a>)}
     </nav>
     <main className="workspace-pane" id="main-content" tabIndex={-1}>
-      <div className={`workspace-content${dashboard ? ' workspace-content--dashboard' : results && !rankings ? ' workspace-content--history' : ''}`}>
+      <div className={`workspace-content${dashboard ? telegram ? ' workspace-content--telegram' : ' workspace-content--dashboard' : results && !rankings ? ' workspace-content--history' : ''}`}>
         {rankings ? <Leaderboard periodToggle subjectFilter /> : results
           ? <Suspense fallback={<div className="skeleton" aria-label="Opening history" />}><History /></Suspense>
           : section === 'library' ? <div className="home-bento library-view">
             <QuizChooser query={playQuery} mode={playMode} />
             <SchoolResources />
           </div> : <>
-            {landing && <LandingHero onPlay={quiz => { actions.clearError(); setQuickPlay(quiz); }}
-              onTimed={() => { actions.clearError(); setQuickPlay('timed'); }} />}
+            {landing && (telegram ? <section className="card" aria-labelledby="telegram-practice">
+              <h1 id="telegram-practice" className="card__title">General Studies practice</h1>
+              <p className="small">10 questions · 12 minutes</p>
+              <div className="inline">
+                <button className="btn btn--primary btn--lg" disabled={actions.busy !== null}
+                  onClick={() => void actions.startSolo('', 10)}>{actions.busy === 'solo' ? 'Starting…' : 'Start quiz'}</button>
+                <a className="btn btn--secondary" href={href.browse('library')}>Choose a topic</a>
+              </div>
+              {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
+            </section> : <LandingHero onPlay={quiz => { actions.clearError(); setQuickPlay(quiz); }}
+              onTimed={() => { actions.clearError(); setQuickPlay('timed'); }} />)}
             <div className={landing ? 'home-bento dashboard-bento' : 'home-bento live-view'}>
               <RoomsHub key={section} onCreate={showRoomChooser} />
-              {landing && <Leaderboard periodToggle subjectFilter />}
+              {landing && <Leaderboard periodToggle />}
             </div>
           </>}
         {dashboard && quickPlay === 'timed' && <QuizDialog title="Timed practice" busy={actions.busy !== null}
@@ -94,7 +104,7 @@ const filters = [
   ['subjectId', 'subject', 'Subject', 'All subjects'],
   ['classLevel', 'class', 'Class', 'All classes'],
   ['topicId', 'topic', 'Topic', 'All topics'],
-  ['sourceId', 'book', 'Book', 'All books'],
+  ['sourceId', 'book', 'Source', 'All sources'],
   ['chapterId', 'chapter', 'Chapter', 'All chapters'],
 ] as const;
 
@@ -115,7 +125,7 @@ function QuizChooser({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
     } else navigate(url);
   }, [initialQuery]);
   useEffect(() => {
-    if (draft.trim() === currentSearch) return;
+    if (telegram || draft.trim() === currentSearch) return;
     const timeout = window.setTimeout(() => runSearch(draft.trim(), true), 450);
     return () => window.clearTimeout(timeout);
   }, [draft, currentSearch, runSearch]);
@@ -127,7 +137,7 @@ function QuizChooser({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
       <div className="quiz-search-controls">
         <input id="library-search" className="input" type="search" maxLength={100} value={draft}
           onChange={event => setDraft(event.target.value)}
-          placeholder='Try “Class 8 maths”' />
+          placeholder='Search history, geography, maths…' />
         <button className="btn btn--secondary" aria-label="Search quizzes"><Icon name="search" size={18} /></button>
       </div>
     </form>
@@ -142,15 +152,14 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
     ...filters.map(([key, param]) => [key, query.get(param)]),
     ['search', query.get('q')],
   ].filter(([, value]) => value)));
-  const load = useCallback(async (offset: number) => {
-    const data: LibraryPage = await api.libraryPage(scope.current, pageSize, offset);
-    const end = offset + data.quizzes.length;
-    return { items: [data], next: data.quizzes.length && end < data.total ? end : null };
+  const load = useCallback(async () => {
+    const data: LibraryPage = await api.libraryTopics(scope.current);
+    return { items: [data], next: null };
   }, []);
   const feed = useInfiniteList(load);
   const catalog = feed.items?.[0];
   const available = catalog?.available ?? 0;
-  const quizzes = [...new Map(feed.items?.flatMap(page => page.quizzes.map(quiz => [quiz.id, quiz] as const))).values()];
+  const topics = catalog?.topics ?? [];
   const filtered = query.size > 0;
 
   function changeFilter(key: LibraryDimension, param: string, value: string) {
@@ -173,10 +182,13 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
     navigate(href.browse('library', next));
   }
 
-  function setup(quiz: QuizSummary) { actions.clearError(); setTarget({ quiz }); }
+  function setup(scope: LibraryScope, available: number, title: string, description = '') {
+    actions.clearError();
+    setTarget({ scope, available, title, description });
+  }
 
   return <>
-    <div className="library-facets" aria-label="Quiz filters">
+      <div className="library-facets" aria-label="Quiz filters">
         {filters.map(([key, param, label, all]) => {
           const value = catalog?.applied?.[key] ?? scope.current[key] ?? '';
           const options = catalog?.facets?.[key] ?? [];
@@ -188,34 +200,32 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
               disabled={!value && !options.length} onChange={next => changeFilter(key, param, next)} />
           </div>;
         })}
-    </div>
+      </div>
     <div className="spread home-feed-summary">
       <div className="inline">
-        <p className="small" aria-live="polite">{catalog ? `${catalog.total} published ${catalog.total === 1 ? 'quiz' : 'quizzes'}` : ''}</p>
+        <p className="small" aria-live="polite">{catalog ? `${topics.length} ${topics.length === 1 ? 'topic' : 'topics'}` : ''}</p>
         {filtered && <a href={href.browse('library')}>Clear filters</a>}
       </div>
-      {available > 0 && <button type="button" className="btn btn--accent"
-        onClick={() => {
-          actions.clearError();
-          setTarget({ scope: scope.current, available,
-            description: `${available.toLocaleString('en-IN')} questions match your search and filters` });
-        }}>Build a quiz <Icon name="arrowRight" /></button>}
+      {available > 0 && <button type="button" className="btn btn--accent" aria-haspopup="dialog"
+        onClick={() => setup(scope.current, available, 'Build a quiz')}>
+        Build a quiz <Icon name="arrowRight" />
+      </button>}
     </div>
-    <div className="feed-window panel-scroll quiz-feed" tabIndex={0} aria-label="Quiz choices" role="region"
+    <div className="feed-window panel-scroll quiz-feed" tabIndex={0} aria-label="Quiz topics" role="region"
       ref={feed.viewport} aria-busy={feed.pending}>
-      {quizzes.length > 0 && <ul className="library-list">
-        {quizzes.map(quiz => <li key={quiz.id}>
-          <button type="button" className="library-quiz quiz-disclosure" aria-haspopup="dialog" onClick={() => setup(quiz)}>
-            <span className="library-quiz__icon" data-subject={quiz.subjectId} aria-hidden="true"><SubjectIcon {...quiz} /></span>
-            <span className="library-quiz__text"><strong>{quiz.title}</strong>
-              <span className="small">{quiz.subject} · {quiz.questionCount} questions</span></span>
+      {topics.length > 0 && <ul className="library-list">
+        {topics.map(topic => <li key={topic.topicId}>
+          <button type="button" className="library-quiz quiz-disclosure" aria-haspopup="dialog"
+            onClick={() => setup({ ...scope.current, topicId: topic.topicId }, topic.available, topic.title, topic.subject)}>
+            <span className="library-quiz__icon" data-subject={topic.subjectId} aria-hidden="true"><SubjectIcon {...topic} /></span>
+            <span className="library-quiz__text"><strong>{topic.title}</strong>
+              {!catalog?.applied?.subjectId && <span className="small">{topic.subject}</span>}</span>
             <Icon name="arrowRight" size={18} />
           </button>
         </li>)}
       </ul>}
-      {feed.error ? <FeedError error={feed.error} retry={feed.retry} /> : catalog && !quizzes.length ? <p className="empty">
-        {available ? 'These filters match questions you can use to build a quiz.' : 'No quizzes match these filters.'}
-      </p> : null}
+      {feed.error ? <FeedError error={feed.error} retry={feed.retry} /> : catalog && !available
+        ? <p className="empty">No questions match these filters.</p> : null}
       <FeedEnd feed={feed} />
     </div>
     {target && <QuizPlayDialog actions={actions} target={target} initialMode={mode} onClose={() => setTarget(undefined)} />}

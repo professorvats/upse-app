@@ -2,13 +2,13 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDatabase } from '../../backend/src/database.js';
-import { seedStarter } from '../../backend/src/content.js';
+import { seedContent } from '../../backend/src/content.js';
 
 const pipeline = fileURLToPath(new URL('..', import.meta.url));
 
 // A pipeline/.env file (see .env.example) may set the model keys, and nothing else: which database
 // the pipeline writes to is decided by the environment alone, never by a file.
-const modelKeys = ['LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL'];
+const modelKeys = ['LLM_BASE_URL', 'LLM_API_KEY', 'LLM_MODEL', 'LLM_VERIFY_BASE_URL', 'LLM_VERIFY_API_KEY', 'LLM_VERIFY_MODEL'];
 const envFile = resolve(pipeline, '.env');
 if (existsSync(envFile)) {
   for (const line of readFileSync(envFile, 'utf8').split('\n')) {
@@ -33,6 +33,6 @@ export async function openDatabase() {
   const filename = url ? undefined : resolve(process.env.DB_PATH ?? resolve(pipeline, '../backend/data/quiz.sqlite'));
   if (filename) mkdirSync(dirname(filename), { recursive: true });
   const database = createDatabase({ filename, databaseUrl, onError: error => console.error('Database connection closed:', error.code) });
-  await database.init(seedStarter);
+  await database.init(seedContent);
   return { database, target: url ? `PostgreSQL ${url.hostname}${url.pathname}` : `SQLite ${filename}` };
 }

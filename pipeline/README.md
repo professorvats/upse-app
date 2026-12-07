@@ -1,6 +1,6 @@
 # Content pipeline
 
-Turns NCERT textbooks and exemplar books into a reviewed, duplicate-free question bank the API serves. Nothing reaches players until it has passed checks and review. See the [50,000-question plan](../docs/question-bank-scale.md) for source intake, curriculum coverage and database design.
+Turns selected NCERT textbooks, exemplar books and approved third-party PDFs into questions for the API. See the [50,000-question plan](../docs/question-bank-scale.md) for source intake and curriculum coverage.
 
 ```
 catalog → sync → fetch → extract → (generate | hand-written candidates) → import → verify → approve/reject → build
@@ -12,10 +12,45 @@ Everything works offline except `catalog`, `fetch`, `generate` and `verify`, whi
 node src/cli.mjs <command> [options]
 ```
 
+## Import published questions
+
+Use `web-import` to collect existing questions without a model. The importer keeps the source wording, answer key and attribution. It checks the question format and deduplicates against the whole bank. Approved questions appear in the library under their subject and source.
+
+```sh
+node pipeline/src/cli.mjs web-import --publish
+node pipeline/src/cli.mjs web-import --source opentdb-history --limit 20
+```
+
+The catalog includes the [USGS Groundwater Quiz](https://www.usgs.gov/water-science-school/science/groundwater-truefalse-quiz), the [USGS Water Properties Quiz](https://www.usgs.gov/water-science-school/science/water-properties-truefalse-quiz), and [Open Trivia Database](https://opentdb.com/api_config.php) Geography and History. `--publish` approves the USGS questions with their official keys. The community questions stay as drafts until someone checks the answer and approves the question ID. The app displays the source and license during play and links to the source in the answer review. Open Trivia Database content remains CC BY-SA 4.0.
+
+Add new quiz sources only after confirming that their publisher permits republication of the questions and keys. An NCERT topic match does not establish the rights on another publisher's quiz, and imported questions keep their own source rather than carrying an NCERT class or book label.
+
+## Class 6–12 publisher collection
+
+The school-bank adapters collect chapter-indexed questions from Learn Insta and solved NEET/AIPMT papers from NEET Coaching and NCERT Prep. Reuse for these collections is recorded under the quiz app publisher agreement confirmed by the owner. The school adapters preserve the printed options and the answer key, and skip items that depend on unavailable figures. NCERT Prep supplies earlier papers through 2005. NEET Coaching supplies later papers. Each question links to its source collection, chapter and question locator. Exam questions also carry the paper and year.
+
+Run these from the repository root. The collectors use Python with `requests` and `beautifulsoup4`. OpenCode Go credentials and model settings are loaded by the pipeline from its private environment.
+
+```sh
+python3 pipeline/imports/collect_learninsta.py
+python3 pipeline/imports/collect_neet.py
+python3 pipeline/imports/collect_ncertprep.py
+node pipeline/imports/check_school_keys.mjs
+node pipeline/imports/load_school_bank.mjs
+node pipeline/imports/rate_school_bank.mjs
+node pipeline/imports/audit_school_bank.mjs
+```
+
+The first three commands cache publisher pages and extracted records under `pipeline/.cache/`. The answer-checking command spends model tokens on questions missing an adequate explanation. It hides the published key from the model and processes higher grades first. A question passes when its answer matches the key, its explanation is present and its four options pass structural validation. Publisher-supplied solutions retain their wording. Difficulty ratings are estimates relative to the class. The rating step places questions it flags as incomplete or ambiguous into the draft queue. Rerunning the loader preserves existing ratings and review decisions.
+
+The audit reconciles every newly approved row with its cached publisher wording, options, key, explanation, class, chapter and exam reference. It reports the playable total and grade distribution from the same eligibility rule as the app. All database commands use local SQLite by default and honor `DATABASE_URL` when explicitly set.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
+| `web-import [--source id]... [--limit 20] [--publish]` | Import existing questions and official answer keys from supported web sources. |
+| `run [--source id]... [--limit 20] [--chapter-limit 30] [--verify-limit 400] [--publish]` | Run a bounded batch from download through verification, optionally publishing questions that pass every automatic check. |
 | `catalog` | Refresh `catalog/ncert-textbooks.json` and `catalog/ncert-exemplars.json` from NCERT's live indexes. |
 | `sync` | Load the taxonomy and the selected books (with a row per chapter) into the bank. Safe to re-run. |
 | `fetch` | Download chapter PDFs into `.cache/pdf/` (resumes interrupted transfers; NCERT's server drops long ones). |
@@ -26,10 +61,26 @@ node src/cli.mjs <command> [options]
 | `verify` | Ask a model to answer every draft blind; answer and independent subject agreement are recorded on the question. |
 | `approve` / `reject <ids>` | Review. `--verified` approves only drafts with agreement on both the answer and the subject. |
 | `build` | Pack approved questions into fixed quizzes per topic (`<topic>-set-N`). |
-| `coverage` | Compare approved grade, subject and topic counts with the 50,000-question target. |
+| `coverage` | Compare approved grade, subject, topic and book counts with the 50,000-question target. |
 | `status` | What the bank holds: questions by status, chapters, quizzes playable. |
 
 Scoped commands accept `-s/--source <id>` and `-p/--priority core|foundation|optional`; `fetch` and `extract` also accept `-f/--force`.
+
+## Unattended batches
+
+From the repository root, run a batch against the local bank, or set `DATABASE_URL` in the job environment to target the API's PostgreSQL bank.
+
+```sh
+node pipeline/src/cli.mjs run --limit 20
+node pipeline/src/cli.mjs run --limit 20 --publish
+node pipeline/src/cli.mjs coverage
+```
+
+The first form stages verified drafts. The second approves grounded, non-duplicate drafts when the verifier agrees on the answer and subject with high confidence. Approved questions are available to the topic-based library as soon as they are approved. The last stage also builds fixed sets for the published-quiz endpoints. Reserve `--publish` for an environment where model-verified publication is enabled.
+
+Use one recurring job against the bank, with a persistent `pipeline/.cache` directory. Each invocation spreads downloads and generation across books and prioritises books with fewer questions in the pipeline. It reuses completed candidates, retries unfinished steps, and exits nonzero on partial download, extraction, generation or verification failure. A job can focus on individual book IDs with repeated `--source` options.
+
+Use `run --chapter-limit 0 --limit 0` to resume importing and verifying cached candidates without starting new downloads or generation.
 
 ## The model
 
@@ -39,17 +90,20 @@ Scoped commands accept `-s/--source <id>` and `-p/--priority core|foundation|opt
 cp pipeline/.env.example pipeline/.env   # then set LLM_API_KEY=sk-...
 ```
 
-`pipeline/.env` is read for the three model keys only (`LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`) and is git-ignored; environment variables win over the file. For another provider set all three, e.g. `LLM_BASE_URL=https://api.together.xyz/v1`. `verify` can use a different model from `generate` by running it with different variables — a second opinion from a different model is worth more.
+`pipeline/.env` supplies model settings. Environment variables take precedence. Set `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL` for a provider other than the default. For an independent verifier, set `LLM_VERIFY_MODEL` and optionally `LLM_VERIFY_BASE_URL` and `LLM_VERIFY_API_KEY`.
+
+For [OpenCode Go](https://opencode.ai/docs/console/go/), use `https://opencode.ai/inference/go/v1` with `deepseek-v4.1-flash` for generation and `hy4-flash` for verification.
 
 ## Sources
 
-* `catalog/selection.json` — the books in use: 36 NCERT textbooks (classes 6–12, reprints of December 2026, titles verified against the PDFs) and 11 Exemplar Problems books (science classes 6–10, physics/chemistry/biology classes 11–12). Each chapter carries a title and a topic; each book a `target` — the number of questions it should carry (1,000 for classes 6–8, 4,000 for 9–12). Only a chapter with a topic is planned for questions.
-* `catalog/taxonomy.json` — 7 subjects, 53 topics; the closed set questions may be filed under.
+* `catalog/selection.json` lists selected NCERT textbooks, including maths for classes 6–12, and Exemplar Problems books. A chapter must have a mapped topic before the runner generates questions.
+* `catalog/licensed-books.json` lists approved third-party materials, starting with the U.S. Geological Survey's public-domain water-cycle resource. Each entry supplies rights evidence and direct chapter URLs.
+* `catalog/taxonomy.json` lists the subjects and topics available for classification.
 * `catalog/resources.json` — everything that was surveyed while gathering free material, with licences and how the pipeline may use it (see `docs/content-sources.md`).
 
 ## Volume: what the text can carry
 
-`plan` turns each book's `target` into a density — its words spread over the target — and never asks a model for more than one question per 50 words of text (`questionFloor` in `src/generate.mjs`), because past that point questions become rewordings the dedupe step would flag. The text currently held (512 chapters, ~2.0 million words) carries about **38,800 grounded questions**; `plan` prints every book that falls short of its target and by how much, which is the honest list of where more *text* — not more prompting — would add questions.
+`plan` turns each book's `target` into a density by spreading the target across its extracted words. The planner reports each book's projection and any shortfall based on the current cache.
 
 NCERT's books are copyrighted and free to download. The pipeline therefore never stores textbook text in the bank: questions and explanations are written in its own words, and a short quote from the source is kept only as internal evidence (`excerpt`), never sent to clients. PDFs and extracted text live in git-ignored `.cache/`. Question pools published by others (NCERT's exemplar answer keys, UPSC papers, practice sites) are never copied — see `docs/content-sources.md` for what each licence allows.
 
@@ -63,6 +117,8 @@ Questions enter as `draft`, become `approved` or `rejected` in review, and only 
 
 ## Where things live
 
-* `.cache/` (git-ignored): downloaded PDFs, extracted text, chunk files.
-* `out/` (committed): candidate files, one per chunk, with the model's questions.
+* `.cache/` holds downloaded PDFs, extracted chunks and candidates from `run`.
+* `out/` holds candidate files made with the standalone `generate` command.
 * `backend/data/quiz.sqlite` (default target): the bank the API reads. Set `DATABASE_URL` to write to PostgreSQL instead — the same schema runs on both.
+
+For the 60,000-question competitive-exam expansion, see the [publisher collection and review workflow](imports/competitive-bank.md).

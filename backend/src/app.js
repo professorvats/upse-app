@@ -7,13 +7,13 @@ import { createDatabase } from './database.js';
 import { createStore } from './store.js';
 import { bankCoverage } from './coverage.js';
 import { libraryPage } from './library.js';
-import { createContent, questionCounts } from './content.js';
+import { createContent, practiceCapacity } from './content.js';
 
 function object(properties, required = Object.keys(properties)) {
   return { type: 'object', required, additionalProperties: false, properties };
 }
 
-const questionCount = { type: 'integer', enum: questionCounts };
+const questionCount = { type: 'integer', minimum: 0, maximum: 120 };
 const name = { type: 'string', maxLength: 32, pattern: '\\S' };
 const identifier = { type: 'string', pattern: '^[a-z0-9-]{1,64}$' };
 const params = object({ code: { type: 'string', pattern: '^[A-HJ-NP-Za-hj-np-z2-9]{6}$' } });
@@ -108,11 +108,15 @@ export function buildApp({
         start: Boolean(practiceOpponents),
       }));
     });
+    api.get('/practice/capacity', { schema: { querystring: object({ quizId: identifier }, []) } }, async ({ query }, reply) => {
+      const result = await database.transaction('read', db => practiceCapacity(db, query.quizId));
+      return result ?? reply.code(404).send({ message: 'Quiz not found.' });
+    });
     api.get('/daily-practice', () => content.dailyPractice());
     api.get('/admin/coverage', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
       () => bankCoverage(database));
-    api.get('/library', { schema: { querystring: object({ ...libraryScope, ...quizPage }, []) } },
-      async ({ query }) => libraryPage(database, await content.quizzes(), query));
+    api.get('/library', { schema: { querystring: object({ ...libraryScope, ...quizPage, view: { const: 'topics' } }, []) } },
+      async ({ query }) => libraryPage(database, query.view ? [] : await content.quizzes(), query));
     api.post('/library/curated', { schema: { body: object({
       scope: object(libraryScope, []), profileToken: playerBody.profileToken,
       mode: { enum: ['solo', 'multiplayer'] }, visibility,
@@ -173,6 +177,7 @@ export function buildApp({
     api.patch('/profiles/me', { schema: { body: object({ name }) }, config: admissionLimit }, async request => ({
       profile: await store.renameProfile(bearer(request), request.body.name),
     }));
+    api.get('/profiles/progress', request => store.progress(bearer(request)));
     api.get('/profiles/history', { schema: { querystring: object(quizPage, []) } }, async request => {
       const limit = Number(request.query.limit ?? 100);
       const offset = Number(request.query.offset ?? 0);
@@ -235,7 +240,7 @@ export function buildApp({
       room.get('/', { schema: { params } }, async request => {
         return store.read(request.roomCode, request.playerToken);
       });
-      room.patch('/', { schema: { params, body: object({ visibility, questionCount: { type: 'integer', enum: [-1, ...questionCounts] }, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
+      room.patch('/', { schema: { params, body: object({ visibility, questionCount: { type: 'integer', minimum: -1, maximum: 120 }, quizId: { anyOf: [identifier, { const: '' }] }, demoPlayers: { type: 'boolean' }, durationHours: { type: 'integer', enum: [1,24,72,168] } }, ['visibility']) } }, request =>
         store.manage(request.roomCode, request.playerToken, 'visibility', request.body));
       room.post('/close', { schema: { params } }, request =>
         store.manage(request.roomCode, request.playerToken, 'close'));
