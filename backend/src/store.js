@@ -1,3 +1,4 @@
+import { profileLookup } from './accounts.js';
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { practiceNames, practiceId } from './demo-leaderboard.js';
 import { createMatchmaking, defaultOpponents, demoPlayers, inviteLifetime } from './multiplayer.js';
@@ -47,7 +48,7 @@ export function createStore(database, now) {
   const startRound = "UPDATE rooms SET status = 'active', round_index = ?, deadline_at = ? WHERE code = ?";
   const finishRoom = "UPDATE rooms SET status = 'finished', deadline_at = NULL WHERE code = ?";
   const addProfile = 'INSERT INTO profiles (id, name, token_hash) VALUES (?, ?, ?)';
-  const getProfile = 'SELECT id FROM profiles WHERE token_hash = ?';
+
   const linkProfile = `
     INSERT INTO room_profiles (player_id, code, profile_id) VALUES (?, ?, ?)
     ON CONFLICT (code, profile_id) DO NOTHING
@@ -147,7 +148,7 @@ export function createStore(database, now) {
     const id = randomUUID();
     await db.run(addPlayer, id, code, name.trim(), Number(isHost), tokenHash(token));
     if (profileToken) {
-      const profile = await db.get(getProfile, tokenHash(profileToken));
+      const profile = await db.get(profileLookup, tokenHash(profileToken), tokenHash(profileToken), Date.now());
       if (!profile) fail(401, 'A valid profile token is required.');
       if (!await db.run(linkProfile, id, code, profile.id)) {
         fail(409, 'This profile is already in the room.');
@@ -181,7 +182,7 @@ export function createStore(database, now) {
   }
 
   async function requireProfile(db, token) {
-    const profile = token && await db.get(getProfile, tokenHash(token));
+    const profile = token && await db.get(profileLookup, tokenHash(token), tokenHash(token), Date.now());
     if (!profile) fail(401, 'A valid profile token is required.');
     return profile;
   }

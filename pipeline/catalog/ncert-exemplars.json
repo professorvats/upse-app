@@ -1,0 +1,305 @@
+{
+  "publisher": "NCERT",
+  "source": "https://ncert.nic.in/exemplar-problems.php?ln=en",
+  "fetchedAt": "2026-12-06",
+  "chapterUrl": "https://ncert.nic.in/{urlPrefix}{chapter}.pdf",
+  "books": [
+    {
+      "class": 6,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "feep1",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 9,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVI/Mathematics/feep1"
+    },
+    {
+      "class": 6,
+      "subject": "Science",
+      "language": "en",
+      "code": "feep2",
+      "title": "Science Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVI/science/feep2"
+    },
+    {
+      "class": 6,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "fhep1",
+      "title": "गणित Exemplar Problems",
+      "chapters": 9,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVI/Mathematics(hindi)/fhep1"
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "gemp1",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 12,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVII/Mathematics/gemp1"
+    },
+    {
+      "class": 7,
+      "subject": "Science",
+      "language": "en",
+      "code": "geep1",
+      "title": "Science Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVII/Science/geep1"
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "heep2",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 13,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVIII/mathematics/heep2"
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "en",
+      "code": "heep1",
+      "title": "Science Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVIII/science/heep1"
+    },
+    {
+      "class": 8,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "hhep2",
+      "title": "गणित Exemplar Problems",
+      "chapters": 13,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVIII/mathematics(hindi)/hhep2"
+    },
+    {
+      "class": 8,
+      "subject": "विज्ञान",
+      "language": "hi",
+      "code": "hhep1",
+      "title": "विज्ञान Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVIII/science(hindi)/hhep1"
+    },
+    {
+      "class": 8,
+      "subject": "विज्ञान",
+      "language": "hi",
+      "code": "heep1",
+      "title": "विज्ञान Exemplar Problems",
+      "chapters": 14,
+      "urlPrefix": "pdf/publication/exemplarproblem/classVIII/science(hindi)/heep1"
+    },
+    {
+      "class": 9,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "ieep2",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classIX/mathematics/ieep2"
+    },
+    {
+      "class": 9,
+      "subject": "Science",
+      "language": "en",
+      "code": "ieep1",
+      "title": "Science Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classIX/science/ieep1"
+    },
+    {
+      "class": 9,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "ihep2",
+      "title": "गणित Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classIX/mathematics(hindi)/ihep2"
+    },
+    {
+      "class": 9,
+      "subject": "विज्ञान",
+      "language": "hi",
+      "code": "ihep1",
+      "title": "विज्ञान Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classIX/science(hindi)/ihep1"
+    },
+    {
+      "class": 10,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "jeep2",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 15,
+      "urlPrefix": "pdf/publication/exemplarproblem/classX/mathematics/jeep2"
+    },
+    {
+      "class": 10,
+      "subject": "Science",
+      "language": "en",
+      "code": "jeep1",
+      "title": "Science Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classX/science/jeep1"
+    },
+    {
+      "class": 10,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "jhep2",
+      "title": "गणित Exemplar Problems",
+      "chapters": 14,
+      "urlPrefix": "pdf/publication/exemplarproblem/classX/mathematics(hindi)/jhep2"
+    },
+    {
+      "class": 10,
+      "subject": "विज्ञान",
+      "language": "hi",
+      "code": "jhep1",
+      "title": "विज्ञान Exemplar Problems",
+      "chapters": 19,
+      "urlPrefix": "pdf/publication/exemplarproblem/classX/science(hindi)/jhep1"
+    },
+    {
+      "class": 11,
+      "subject": "Biology",
+      "language": "en",
+      "code": "keep4",
+      "title": "Biology Exemplar Problems",
+      "chapters": 25,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/biology/keep4"
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "keep5",
+      "title": "Chemistry Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/chemistry/keep5"
+    },
+    {
+      "class": 11,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "keep2",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/mathematics/keep2"
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "en",
+      "code": "keep3",
+      "title": "Physics Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/physics/keep3"
+    },
+    {
+      "class": 11,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "khep2",
+      "title": "गणित Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/mathematics(hindi)/khep2"
+    },
+    {
+      "class": 11,
+      "subject": "जीवविज्ञान",
+      "language": "hi",
+      "code": "khep4",
+      "title": "जीवविज्ञान Exemplar Problems",
+      "chapters": 25,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/biology(hindi)/khep4"
+    },
+    {
+      "class": 11,
+      "subject": "भौतिक विज्ञान",
+      "language": "hi",
+      "code": "khep3",
+      "title": "भौतिक विज्ञान Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/physics(hindi)/khep3"
+    },
+    {
+      "class": 11,
+      "subject": "रसायन विज्ञान",
+      "language": "hi",
+      "code": "khep5",
+      "title": "रसायन विज्ञान Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXI/chemistry(hindi)/khep5"
+    },
+    {
+      "class": 12,
+      "subject": "Biology",
+      "language": "en",
+      "code": "leep4",
+      "title": "Biology Exemplar Problems",
+      "chapters": 19,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/biology/leep4"
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "leep5",
+      "title": "Chemistry Exemplar Problems",
+      "chapters": 18,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/chemistry/leep5"
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "leep2",
+      "title": "Mathematics Exemplar Problems",
+      "chapters": 15,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/mathematics/leep2"
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "en",
+      "code": "leep1",
+      "title": "Physics Exemplar Problems",
+      "chapters": 16,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/physics/leep1"
+    },
+    {
+      "class": 12,
+      "subject": "गणित",
+      "language": "hi",
+      "code": "lhep2",
+      "title": "गणित Exemplar Problems",
+      "chapters": 15,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/mathematics(hindi)/lhep2"
+    },
+    {
+      "class": 12,
+      "subject": "भौतिकी",
+      "language": "hi",
+      "code": "lhep1",
+      "title": "भौतिकी Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/physics(hindi)/lhep1"
+    },
+    {
+      "class": 12,
+      "subject": "रसायन विज्ञान",
+      "language": "hi",
+      "code": "lhep4",
+      "title": "रसायन विज्ञान Exemplar Problems",
+      "chapters": 17,
+      "urlPrefix": "pdf/publication/exemplarproblem/classXII/chemistry(hindi)/lhep4"
+    }
+  ]
+}

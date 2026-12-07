@@ -1,3 +1,4 @@
+import { accountRoutes } from './accounts.js';
 import { practiceNames, practiceId, withDemoScores } from './demo-leaderboard.js';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
@@ -79,6 +80,7 @@ export function buildApp({
     }
   });
   app.register(async function quizApi(api) {
+    accountRoutes(api, database, bearer, admissionLimit, store);
     api.get('/warmup', { schema: { querystring: object({ after: identifier }, []) } }, async request => ({
       question: await content.warmup(request.query.after),
     }));

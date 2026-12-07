@@ -1,0 +1,93 @@
+{
+  "_comment": "How a question is classified. The first six subjects, and their topics marked starter, also exist in backend/src/catalog.js and must keep the same id and title there. Order is the display order.",
+  "subjects": [
+    {
+      "id": "polity", "title": "Polity",
+      "topics": [
+        { "id": "constitution", "title": "Constitution", "starter": true },
+        { "id": "parliament", "title": "Parliament", "starter": true },
+        { "id": "executive", "title": "Executive" },
+        { "id": "judiciary", "title": "Judiciary" },
+        { "id": "elections", "title": "Elections and Political Parties" },
+        { "id": "federalism", "title": "Federalism and Centre–State Relations" },
+        { "id": "local-government", "title": "Local Government" },
+        { "id": "democracy-and-rights", "title": "Democracy, Equality and Rights" },
+        { "id": "world-politics", "title": "World Politics" },
+        { "id": "politics-since-independence", "title": "Politics Since Independence" },
+        { "id": "political-theory", "title": "Political Theory" }
+      ]
+    },
+    {
+      "id": "geography", "title": "Geography",
+      "topics": [
+        { "id": "physical-geography", "title": "Physical Geography", "starter": true },
+        { "id": "climate", "title": "Climate", "starter": true },
+        { "id": "globes-and-maps", "title": "Globe, Maps and Coordinates" },
+        { "id": "indian-geography", "title": "Geography of India" },
+        { "id": "world-geography", "title": "World Geography" },
+        { "id": "human-geography", "title": "Human Geography" }
+      ]
+    },
+    {
+      "id": "history", "title": "History",
+      "topics": [
+        { "id": "ancient-india", "title": "Ancient India" },
+        { "id": "medieval-india", "title": "Medieval India" },
+        { "id": "modern-india", "title": "Modern India" },
+        { "id": "national-movement", "title": "National Movement", "starter": true },
+        { "id": "world-history", "title": "World History" }
+      ]
+    },
+    {
+      "id": "economy", "title": "Economy",
+      "topics": [
+        { "id": "money-and-banking", "title": "Money and Banking", "starter": true },
+        { "id": "economic-basics", "title": "Economic Basics" },
+        { "id": "development-and-poverty", "title": "Development, Poverty and Human Capital" },
+        { "id": "national-income", "title": "National Income" },
+        { "id": "inflation", "title": "Inflation and Unemployment" },
+        { "id": "public-finance", "title": "Budget, Taxes and Public Finance" },
+        { "id": "agriculture-and-rural-development", "title": "Agriculture and Rural Development" },
+        { "id": "industry-and-infrastructure", "title": "Industry, Infrastructure and Services" },
+        { "id": "trade-and-globalisation", "title": "Trade, Globalisation and Foreign Exchange" },
+        { "id": "microeconomics", "title": "Microeconomics" },
+        { "id": "macroeconomics", "title": "Macroeconomics" }
+      ]
+    },
+    {
+      "id": "environment", "title": "Environment",
+      "topics": [
+        { "id": "ecology", "title": "Ecology", "starter": true },
+        { "id": "biodiversity", "title": "Biodiversity and Conservation" },
+        { "id": "pollution", "title": "Pollution and Waste" },
+        { "id": "climate-change", "title": "Climate Change" },
+        { "id": "natural-resources", "title": "Land, Water, Forest and Energy Resources" },
+        { "id": "environmental-governance", "title": "Environmental Laws, Policies and Organisations" },
+        { "id": "sustainable-development", "title": "Sustainable Development" }
+      ]
+    },
+    {
+      "id": "science", "title": "General Science",
+      "topics": [
+        { "id": "human-biology", "title": "Human Biology", "starter": true },
+        { "id": "living-world", "title": "Diversity of Living World" },
+        { "id": "cell-genetics-evolution", "title": "Cell, Genetics and Evolution" },
+        { "id": "plant-life", "title": "Plant Life" },
+        { "id": "health-and-disease", "title": "Health, Nutrition and Disease" },
+        { "id": "physics", "title": "Physics" },
+        { "id": "chemistry", "title": "Chemistry" },
+        { "id": "astronomy", "title": "Earth and Space" }
+      ]
+    },
+    {
+      "id": "art-culture", "title": "Art & Culture",
+      "topics": [
+        { "id": "architecture", "title": "Architecture" },
+        { "id": "sculpture-and-painting", "title": "Sculpture and Painting" },
+        { "id": "performing-arts", "title": "Performing Arts" },
+        { "id": "crafts-and-textiles", "title": "Crafts and Textiles" },
+        { "id": "knowledge-traditions", "title": "Knowledge Traditions of India" }
+      ]
+    }
+  ]
+}

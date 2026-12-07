@@ -136,7 +136,7 @@ test('subject catalog exposes only playable quiz summaries', async t => {
   const request = quizClient(app);
   const { subjects } = await request('GET', '/subjects');
   const quizIds = [];
-  assert.equal(subjects.length, 6);
+  assert.equal(subjects.length, 7);
 
   for (const subject of subjects) {
     const { topics } = await request('GET', `/subjects/${subject.id}/topics`);
@@ -157,7 +157,7 @@ test('subject catalog exposes only playable quiz summaries', async t => {
     }
   }
 
-  assert.equal(new Set(quizIds).size, 8);
+  assert.equal(new Set(quizIds).size, 15);
   await request('GET', '/subjects/unknown/topics', { status: 404 });
   await request('GET', '/topics/unknown/quizzes', { status: 404 });
   await request('GET', '/quizzes/unknown', { status: 404 });

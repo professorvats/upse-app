@@ -1,0 +1,5 @@
+# Downloaded textbooks and extracted text are copyrighted and bulky. They stay on the machine.
+.cache/
+node_modules/
+# The model API key lives here; see .env.example. Never committed.
+.env

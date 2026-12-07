@@ -68,7 +68,7 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
         <div className="home-activity">
           <nav className="section-nav catalog-tabs" aria-label="Quiz activity">
             <a href={href.browse('home', playQuery)} aria-current={!results ? 'page' : undefined}>Play</a>
-            <a href={href.browse('home', historyQuery)} aria-current={results ? 'page' : undefined}>History</a>
+            <a href={href.browse('home', historyQuery)} aria-current={results ? 'page' : undefined}>My progress</a>
           </nav>
           {!results && recent && <a className="resume-link" href={href.room(recent)}>
             <Icon name="replay" />Resume last session<Icon name="arrowRight" />
@@ -148,7 +148,7 @@ function QuizChooser({ query, tab, heading, mode, createdRooms, onCreated }: {
           <label htmlFor="library-search" className="sr-only">Search quizzes</label>
           <div className="quiz-search-controls">
             <input id="library-search" name="q" className="input" type="search" maxLength={100}
-              defaultValue={search} placeholder="Search" />
+              defaultValue={search} placeholder="Search by quiz title" />
             <button className="btn btn--secondary" aria-label="Search quizzes"><Icon name="search" size={18} /></button>
           </div>
         </form>
@@ -237,9 +237,9 @@ function BrowseFilters({ subject, topic, onChange }: {
         onChange={next => onChange(next, '')} />
     </div>
     {subject && !error && current?.items && current.items.length > 1 && <div className="field">
-      <label htmlFor="browse-topic">Topic</label>
-      <Dropdown id="browse-topic" label="Topic" value={topic}
-        options={[{ value: '', label: 'All topics' }, ...current.items.map(item => ({ value: item.id, label: item.title }))]}
+      <label htmlFor="browse-topic">{subject === 'school-maths' ? 'Class' : 'Topic'}</label>
+      <Dropdown id="browse-topic" label={subject === 'school-maths' ? 'Class' : 'Topic'} value={topic}
+        options={[{ value: '', label: subject === 'school-maths' ? 'All classes' : 'All topics' }, ...current.items.map(item => ({ value: item.id, label: item.title }))]}
         onChange={next => onChange(subject, next)} />
     </div>}
     {(error || current?.error) && <div className="browse-filters-error inline">

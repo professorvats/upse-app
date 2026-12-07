@@ -1,0 +1,155 @@
+{
+  "_comment": "What was found while gathering free resources for a class 6-12 NCERT / UPSC question bank (December 2026). `reuse` says how the pipeline may use a resource: generate (read it to write original questions), reuse (ready-made questions whose licence allows importing), reference (useful to know, not to copy). Every licence statement was read from the source named; anything not confirmed first-hand is marked so in `note`.",
+  "licenses": {
+    "ncert-textbook": {
+      "id": "NCERT-ALL-RIGHTS-RESERVED",
+      "name": "Copyright NCERT. Free to download for study; reproduction or commercial use needs NCERT's permission",
+      "url": "https://ncert.nic.in/pdf/announcement/notices/Press_Release_Copyright_Infringement-NCERT.pdf",
+      "note": "Printed in every NCERT book: 'ALL RIGHTS RESERVED. No part of this publication may be reproduced, stored in a retrieval system or transmitted, in any form or by any means ... without the prior permission of the publisher.' NCERT's press release of 7 April 2024 adds that anyone who 'publishes for commercial sale, NCERT textbooks in whole or in part or uses the NCERT textbook content in such publication, without obtaining the copyright permission from NCERT, shall be proceeded against in accordance with the Copyright Act 1957', and that a publisher wanting to use the name NCERT must send a proposal to its Publication Division. The pipeline therefore keeps no textbook text in the bank, rephrases every question and explanation, and stores only a short quote as internal evidence. Permission to reference NCERT by name in a commercial product has not been sought; see docs/content-sources.md."
+    },
+    "upsc-copyright": {
+      "id": "UPSC-ALL-RIGHTS-RESERVED",
+      "name": "Copyright Union Public Service Commission; no open licence stated",
+      "url": "https://www.upsc.gov.in/exam-documents/question-papers/",
+      "note": "The site says only 'Website content owned and managed by the Union Public Service Commission, New Delhi.' No terms permitting reuse were found. Not imported by the pipeline."
+    },
+    "no-license-stated": {
+      "id": "NONE",
+      "name": "No licence stated",
+      "url": null,
+      "note": "Published without a licence, which keeps it under the author's copyright. Not legally reusable."
+    }
+  },
+  "resources": [
+    {
+      "id": "ncert-textbooks",
+      "kind": "textbook",
+      "title": "NCERT textbooks, classes 1-12, chapter PDFs",
+      "publisher": "NCERT",
+      "url": "https://ncert.nic.in/textbook.php",
+      "license": "ncert-textbook",
+      "reuse": "generate",
+      "note": "The primary source. Each chapter is a separate PDF at https://ncert.nic.in/textbook/pdf/<book code><chapter>.pdf; the list of book codes is embedded in the index page and is read by `catalog`. Classes 6-9 now use the new NCF-SE 2023 books (Curiosity, Exploring Society: India and Beyond, Understanding Society India and Beyond, Exploration); classes 10-12 use the rationalised 2023-24 editions. Every PDF has a real text layer, so no OCR is needed. The server drops long transfers and uses a root certificate newer than Node's trust store (see certs/README.md)."
+    },
+    {
+      "id": "ncert-exemplars",
+      "kind": "exemplar",
+      "title": "NCERT Exemplar Problems",
+      "publisher": "NCERT",
+      "url": "https://ncert.nic.in/exemplar-problems.php",
+      "license": "ncert-textbook",
+      "reuse": "generate",
+      "note": "Ready-made multiple-choice questions with answers, as chapter PDFs under https://ncert.nic.in/pdf/publication/exemplarproblem/<class>/<subject>/, in English and Hindi. Coverage is Mathematics and Science for classes 6-10 and Physics, Chemistry, Biology and Mathematics for classes 11-12 (548 chapter PDFs in all). The five English Science books for classes 6-10 (87 chapters, the richest pool of exam-style questions for those years) are wired into the pipeline as sources of kind 'exemplar' (catalog/ncert-exemplars.json, the exemplar-* entries in selection.json); their questions are NCERT's copyright like the textbooks, so the pipeline reads them and writes original questions in its own words. The Mathematics exemplars are outside the UPSC taxonomy and are not selected."
+    },
+    {
+      "id": "ncert-complete-books",
+      "kind": "textbook",
+      "title": "NCERT complete books (zip, with front matter)",
+      "publisher": "NCERT",
+      "url": "https://ncert.nic.in/textbook.php",
+      "license": "ncert-textbook",
+      "reuse": "reference",
+      "note": "Each book can be fetched whole as https://ncert.nic.in/textbook/pdf/<book code>dd.zip. The front matter, which carries the copyright page, is a scanned image."
+    },
+    {
+      "id": "upsc-prelims-papers",
+      "kind": "pyq",
+      "title": "UPSC Civil Services (Preliminary) Examination, General Studies Paper I, 2016-2026",
+      "publisher": "Union Public Service Commission",
+      "url": "https://www.upsc.gov.in/exam-documents/question-papers/",
+      "license": "upsc-copyright",
+      "reuse": "reference",
+      "note": "The official previous-year papers: current years on /exam-documents/question-papers/, older ones on /archived-exam-documents/question-papers/, answer keys on /exam-documents/answer-keys/. Since the 2026 redesign the paper list is data embedded in the page (no stable file names), file names vary (for example QP-CSP-25-GENERAL-STUDIES-PAPER-I-26052025.pdf), most files are 6-34 MB scans that would need OCR, and the site answers non-browser clients with 403. About 1,100 questions in all; a strong complement to NCERT questions, but not NCERT-based and with no licence to reuse. An import adapter would have to be written."
+    },
+    {
+      "id": "hf-goenkalokesh-ncert-mcqs",
+      "kind": "dataset",
+      "title": "goenkalokesh/NCERT_MCQs",
+      "publisher": "Hugging Face (community upload)",
+      "url": "https://huggingface.co/datasets/goenkalokesh/NCERT_MCQs",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "The only NCERT-named multiple-choice dataset found in a search of Hugging Face. Small, undocumented, and published without a licence, so its questions cannot be reused. Its coverage and answer accuracy were not checked."
+    },
+    {
+      "id": "hf-indian-exam-questions",
+      "kind": "dataset",
+      "title": "geekyrakshit/indian-exam-questions and similar",
+      "publisher": "Hugging Face (community uploads)",
+      "url": "https://huggingface.co/datasets/geekyrakshit/indian-exam-questions",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Entrance-exam question sets (engineering, medical, law), none of them NCERT-based or licensed. Searched terms: ncert, upsc, ncert mcq, indian exam, civil services, general knowledge india, ssc cgl. Nothing suitable and openly licensed was found for NCERT or UPSC."
+    },
+    {
+      "id": "hf-ncert-text-datasets",
+      "kind": "dataset",
+      "title": "NCERT textbook text uploads (AdithyaSNair/ncert-textbooks-10-12, oss-codes/NCERT-*); vibhuiitj/Exercise-Synthetic NCERT exercise answers",
+      "publisher": "Hugging Face (community uploads)",
+      "url": "https://huggingface.co/datasets/AdithyaSNair/ncert-textbooks-10-12",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Unofficial copies of textbook text, published without a licence and of unknown edition. The pipeline reads the PDFs from NCERT directly instead."
+    },
+    {
+      "id": "diksha",
+      "kind": "platform",
+      "title": "DIKSHA (digital infrastructure for knowledge sharing)",
+      "publisher": "Ministry of Education / NCERT",
+      "url": "https://diksha.gov.in/",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "The government's official platform; it carries NCERT textbooks and practice questions with explanations. Its licence terms could not be read during this survey (the site is a script-rendered app), so it is treated as not reusable until they are confirmed."
+    },
+    {
+      "id": "epathshala",
+      "kind": "platform",
+      "title": "e-Pathshala",
+      "publisher": "NCERT and CIET",
+      "url": "https://epathshala.nic.in/",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Official mirror of NCERT textbooks and audios. The same copyright as the textbooks applies."
+    },
+    {
+      "id": "marksman-objective-general-studies",
+      "kind": "book",
+      "title": "\"Objective General Studies\" (O.P. Varma, Marksman Prakashan) — circulating as \"21000 MCQs General Studies NCERT Subjectwise\" on SlideShare/Scribd",
+      "publisher": "Marksman Prakashan, Patna",
+      "url": "https://www.slideshare.net/slideshow/21000-mcqs-general-studies-ncert-subjectwisepdf/252288552",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Checked at source (December 2026): the SlideShare item is an unauthorised upload of a commercial book in print at Rs 555 (author O.P. Varma, ed. Arti Varma, Marksman Prakashan; © the author; 'No part of this publication may be reproduced... without the prior written permission of the author and publisher'). The uploader is an anonymous account and downloads run through Scribd's paid-trial funnel. Its 777 pages of MCQs may not be downloaded, OCR'd or extracted into the bank; most similar 'free MCQ PDF' uploads on SlideShare are pirated scans of coaching books in the same position."
+    },
+    {
+      "id": "iasexamportal",
+      "kind": "platform",
+      "title": "IAS Exam Portal — previous-year papers, MCQ e-books, free downloads",
+      "publisher": "IASExamPortal (commercial)",
+      "url": "https://iasexamportal.com/papers",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Hosts UPSC prelims/mains papers 2017-2026, subject-wise MCQ collections and 'free' e-books. No reuse licence is stated anywhere on the download pages; the site's own material is © the portal. Its UPSC paper scans add nothing over upsc.gov.in, which we treat as reference-only for the same reason. Nothing may be scraped into the bank."
+    },
+    {
+      "id": "coaching-free-pdfs",
+      "kind": "platform",
+      "title": "Coaching portals' free PDFs (Drishti IAS, Testbook, AFEIAS, Chahal Academy, Vision IAS, Vajiram free downloads and similar)",
+      "publisher": "Various companies",
+      "url": "https://www.drishtiias.com/free-downloads/download-previous-year-papers",
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Free-with-registration previous-year papers, subject-wise MCQ PDFs and monthly compilations. 'Free' means free to read or download for personal study; every portal retains copyright and none grants a reuse licence. Their compilations are also largely copied from one another. Useful only to see what topics UPSC emphasises; nothing may be extracted into the bank. (Their terms of use were not read individually in this survey.)"
+    },
+    {
+      "id": "coaching-platforms",
+      "kind": "platform",
+      "title": "Free practice sites and apps (GKToday, Examveda, IndiaBix, ClearIAS, Byju's, Jagran Josh, Adda247, Testbook, Khan Global Studies, PhysicsWallah and others)",
+      "publisher": "Various companies",
+      "url": null,
+      "license": "no-license-stated",
+      "reuse": "reference",
+      "note": "Large free question pools with answers and explanations, useful as a style reference for what UPSC questions look like. Their terms were not reviewed here, and none publishes an open licence, so nothing may be copied or scraped from them. Their individual terms of use were not read in this survey."
+    }
+  ]
+}

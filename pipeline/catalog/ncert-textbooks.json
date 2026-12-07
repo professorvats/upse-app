@@ -1,0 +1,2736 @@
+{
+  "publisher": "NCERT",
+  "source": "https://ncert.nic.in/textbook.php",
+  "fetchedAt": "2026-12-06",
+  "chapterUrl": "https://ncert.nic.in/textbook/pdf/{code}{chapter}.pdf",
+  "books": [
+    {
+      "class": 6,
+      "subject": "Arts",
+      "language": "en",
+      "code": "fekr1",
+      "title": "Kriti-I",
+      "chapters": 22
+    },
+    {
+      "class": 6,
+      "subject": "English",
+      "language": "en",
+      "code": "fepr1",
+      "title": "Poorvi",
+      "chapters": 5
+    },
+    {
+      "class": 6,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "fegp1",
+      "title": "Ganita Prakash",
+      "chapters": 10
+    },
+    {
+      "class": 6,
+      "subject": "Physical Education and Well Being",
+      "language": "en",
+      "code": "feky1",
+      "title": "Khel Yatra",
+      "chapters": 5
+    },
+    {
+      "class": 6,
+      "subject": "Science",
+      "language": "en",
+      "code": "fecu1",
+      "title": "Curiosity",
+      "chapters": 12
+    },
+    {
+      "class": 6,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "fees1",
+      "title": "Exploring Society India and Beyond",
+      "chapters": 14
+    },
+    {
+      "class": 6,
+      "subject": "Vocational Education",
+      "language": "en",
+      "code": "fekb1",
+      "title": "Kaushal Bodh",
+      "chapters": 6
+    },
+    {
+      "class": 6,
+      "subject": "Arts",
+      "language": "hi",
+      "code": "fhkr1",
+      "title": "Kriti-I (Hindi)",
+      "chapters": 22
+    },
+    {
+      "class": 6,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "fhml1",
+      "title": "Malhar",
+      "chapters": 13
+    },
+    {
+      "class": 6,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "fhgp1",
+      "title": "Ganita Prakash (Hindi)",
+      "chapters": 10
+    },
+    {
+      "class": 6,
+      "subject": "Physical Education and Well Being",
+      "language": "hi",
+      "code": "fhky1",
+      "title": "Khel Yatra (Hindi)",
+      "chapters": 5
+    },
+    {
+      "class": 6,
+      "subject": "Science",
+      "language": "hi",
+      "code": "fhcu1",
+      "title": "Jigyasa",
+      "chapters": 12
+    },
+    {
+      "class": 6,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "fhes1",
+      "title": "Samaj Ka Aadhyan: Bharat or uske aage",
+      "chapters": 14
+    },
+    {
+      "class": 6,
+      "subject": "Vocational Education",
+      "language": "hi",
+      "code": "fhkb1",
+      "title": "Kaushal Bodh (Hindi)",
+      "chapters": 6
+    },
+    {
+      "class": 6,
+      "subject": "Sanskrit",
+      "language": "other",
+      "code": "fsde1",
+      "title": "Deepakam",
+      "chapters": 16
+    },
+    {
+      "class": 6,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "fugp1",
+      "title": "Ganita Prakash (Urdu)",
+      "chapters": 10
+    },
+    {
+      "class": 6,
+      "subject": "Physical Education and Well Being",
+      "language": "ur",
+      "code": "fukl1",
+      "title": "Jismani Taleem aur Tandurusti",
+      "chapters": 5
+    },
+    {
+      "class": 6,
+      "subject": "Science",
+      "language": "ur",
+      "code": "fucu1",
+      "title": "Tajassus",
+      "chapters": 12
+    },
+    {
+      "class": 6,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "fues1",
+      "title": "Muashre Ki Daryaft Hindustan aur Us Se Aage (Urdu)",
+      "chapters": 14
+    },
+    {
+      "class": 6,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "fuky1",
+      "title": "Khayal",
+      "chapters": 14
+    },
+    {
+      "class": 7,
+      "subject": "Arts",
+      "language": "en",
+      "code": "gekr1",
+      "title": "Kriti",
+      "chapters": 20
+    },
+    {
+      "class": 7,
+      "subject": "English",
+      "language": "en",
+      "code": "gepr1",
+      "title": "Poorvi",
+      "chapters": 5
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "gegp1",
+      "title": "Ganita Prakash",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "gegp2",
+      "title": "Ganita Prakash-II",
+      "chapters": 7
+    },
+    {
+      "class": 7,
+      "subject": "Physical Education and Well Being",
+      "language": "en",
+      "code": "geky1",
+      "title": "Khel Yatra",
+      "chapters": 6
+    },
+    {
+      "class": 7,
+      "subject": "Science",
+      "language": "en",
+      "code": "gecu1",
+      "title": "Curiosity",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "gees1",
+      "title": "Exploring Society India and Beyond Part-I",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "gees2",
+      "title": "Exploring Society India and Beyond Part-II",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Vocational Education",
+      "language": "en",
+      "code": "gekb1",
+      "title": "Kaushal Bodh",
+      "chapters": 7
+    },
+    {
+      "class": 7,
+      "subject": "Arts",
+      "language": "hi",
+      "code": "ghkr1",
+      "title": "Kriti-I (Hindi)",
+      "chapters": 20
+    },
+    {
+      "class": 7,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "ghml1",
+      "title": "Malhar",
+      "chapters": 10
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "ghgp2",
+      "title": "Ganita Prakash-II (Hindi)",
+      "chapters": 7
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "ghgp1",
+      "title": "Ganita Prakash(Hindi)",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Physical Education and Well Being",
+      "language": "hi",
+      "code": "ghky1",
+      "title": "Khel Yatra (Hindi)",
+      "chapters": 6
+    },
+    {
+      "class": 7,
+      "subject": "Science",
+      "language": "hi",
+      "code": "ghcu1",
+      "title": "Jigyasa",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "ghes1",
+      "title": "Samaj Ka Aadhyan: Bharat or uske aage Part-I",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "ghes2",
+      "title": "Samaj Ka Aadhyan: Bharat or uske aage Part-II",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Vocational Education",
+      "language": "hi",
+      "code": "ghkb1",
+      "title": "Kaushal Bodh(Hindi)",
+      "chapters": 7
+    },
+    {
+      "class": 7,
+      "subject": "Sanskrit",
+      "language": "other",
+      "code": "gsde1",
+      "title": "Deepakam",
+      "chapters": 15
+    },
+    {
+      "class": 7,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "gugp1",
+      "title": "Ganita Prakash(Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Physical Education and Well Being",
+      "language": "ur",
+      "code": "gukl1",
+      "title": "Khel Yatra (Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 7,
+      "subject": "Science",
+      "language": "ur",
+      "code": "gucu1",
+      "title": "Tajassus",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "gues1",
+      "title": "Muashrey ki Daryaft - Hindustan aur Uske age Part-I",
+      "chapters": 12
+    },
+    {
+      "class": 7,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "gues2",
+      "title": "Muashrey ki Daryaft - Hindustan aur Uske age Part-II",
+      "chapters": 8
+    },
+    {
+      "class": 7,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "guky1",
+      "title": "Khayal",
+      "chapters": 14
+    },
+    {
+      "class": 8,
+      "subject": "Arts",
+      "language": "en",
+      "code": "hekr1",
+      "title": "Kriti",
+      "chapters": 19
+    },
+    {
+      "class": 8,
+      "subject": "English",
+      "language": "en",
+      "code": "hehd1",
+      "title": "Honeydew",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "English",
+      "language": "en",
+      "code": "heih1",
+      "title": "It So Happend",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "English",
+      "language": "en",
+      "code": "hepr1",
+      "title": "Poorvi",
+      "chapters": 5
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "hegp1",
+      "title": "Ganita Prakash Part-I",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "hegp2",
+      "title": "Ganita Prakash Part-II",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "hemh1",
+      "title": "Mathematics",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Physical Education and Well Being",
+      "language": "en",
+      "code": "heky1",
+      "title": "Khel Yatra",
+      "chapters": 6
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "en",
+      "code": "hecu1",
+      "title": "Curiosity",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "en",
+      "code": "hesc1",
+      "title": "Science",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "hees1",
+      "title": "Exploring Society India and Beyond Part-I",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "hees2",
+      "title": "Exploring Society India and Beyond Part-II",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "hess2",
+      "title": "Our-Pasts-III",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "hess4",
+      "title": "Resource And Development(Geography)",
+      "chapters": 5
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "hess3",
+      "title": "Social And Political Life",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "Vocational Education",
+      "language": "en",
+      "code": "hekb1",
+      "title": "Kaushal Bodh",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Arts",
+      "language": "hi",
+      "code": "hhkr1",
+      "title": "Kriti (Hindi)",
+      "chapters": 19
+    },
+    {
+      "class": 8,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "hhbk1",
+      "title": "Bharat Ki Khoj",
+      "chapters": 9
+    },
+    {
+      "class": 8,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "hhdv1",
+      "title": "Durva",
+      "chapters": 19
+    },
+    {
+      "class": 8,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "hhml1",
+      "title": "Malhar",
+      "chapters": 10
+    },
+    {
+      "class": 8,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "hhsb1",
+      "title": "Sanshipt Budhcharit",
+      "chapters": 5
+    },
+    {
+      "class": 8,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "hhvs1",
+      "title": "Vasant",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "hhmh1",
+      "title": "Ganit",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "hhgp1",
+      "title": "Ganita Prakash Part-I (Hindi)",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "hhgp2",
+      "title": "Ganita Prakash Part-II (Hindi)",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Physical Education and Well Being",
+      "language": "hi",
+      "code": "hhky1",
+      "title": "Khel Yatra ( Hindi)",
+      "chapters": 6
+    },
+    {
+      "class": 8,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "hhsk1",
+      "title": "Ruchira",
+      "chapters": 14
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "hi",
+      "code": "hhcu1",
+      "title": "Jigyasa",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "hi",
+      "code": "hhsc1",
+      "title": "Vigyan",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "hhes1",
+      "title": "Samaj Ka Aadhyan: Bharat or uske aage Part-I",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "hhss3",
+      "title": "Samajik Avam Rajnatik Jeevan",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "hhss4",
+      "title": "Sansadhan Avam Vikas(Bhugol)",
+      "chapters": 5
+    },
+    {
+      "class": 8,
+      "subject": "Vocational Education",
+      "language": "hi",
+      "code": "hhkb1",
+      "title": "Kaushal Bodh (Hindi)",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Sanskrit",
+      "language": "other",
+      "code": "hsde1",
+      "title": "Deepakam",
+      "chapters": 16
+    },
+    {
+      "class": 8,
+      "subject": "Arts",
+      "language": "ur",
+      "code": "hukr1",
+      "title": "Kriti (Urdu)",
+      "chapters": 19
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "hugp1",
+      "title": "Ganita Prakash Part-I (Urdu)",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "huhi1",
+      "title": "Riyazi(Urdu)",
+      "chapters": 16
+    },
+    {
+      "class": 8,
+      "subject": "Physical Education and Well Being",
+      "language": "ur",
+      "code": "huky1",
+      "title": "Khel Yatra (Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "ur",
+      "code": "huse1",
+      "title": "Science(Urdu)",
+      "chapters": 18
+    },
+    {
+      "class": 8,
+      "subject": "Science",
+      "language": "ur",
+      "code": "hucu1",
+      "title": "Tajassus",
+      "chapters": 13
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "huhm1",
+      "title": "Hamare Maazi-III (Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "hues1",
+      "title": "Muashrey ki Daryaft - Hindustan Aur Uske Age Part-I",
+      "chapters": 7
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "huss1",
+      "title": "Samaji Aur Siyasi Zindagi(Urdu)",
+      "chapters": 10
+    },
+    {
+      "class": 8,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "hugy1",
+      "title": "Wasayel aur Taraqqui(Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 8,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "huaz1",
+      "title": "Apni Zaban",
+      "chapters": 22
+    },
+    {
+      "class": 8,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "hudp1",
+      "title": "Door-Pass",
+      "chapters": 20
+    },
+    {
+      "class": 8,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "hujp1",
+      "title": "Jaan Pahechan",
+      "chapters": 20
+    },
+    {
+      "class": 8,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "hukl1",
+      "title": "Khayal",
+      "chapters": 21
+    },
+    {
+      "class": 8,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "huug1",
+      "title": "Urdu Guldasta (Supl)",
+      "chapters": 9
+    },
+    {
+      "class": 9,
+      "subject": "Arts",
+      "language": "en",
+      "code": "iemr1",
+      "title": "Madhurima",
+      "chapters": 17
+    },
+    {
+      "class": 9,
+      "subject": "English",
+      "language": "en",
+      "code": "iebe1",
+      "title": "Kaveri",
+      "chapters": 8
+    },
+    {
+      "class": 9,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "iemh1",
+      "title": "Ganita Manjari",
+      "chapters": 8
+    },
+    {
+      "class": 9,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "iemh2",
+      "title": "Ganita Manjari PART-II",
+      "chapters": 6
+    },
+    {
+      "class": 9,
+      "subject": "Physical Education and Well Being",
+      "language": "en",
+      "code": "iehp1",
+      "title": "Khel Praveen",
+      "chapters": 6
+    },
+    {
+      "class": 9,
+      "subject": "Science",
+      "language": "en",
+      "code": "iesc1",
+      "title": "Exploration",
+      "chapters": 13
+    },
+    {
+      "class": 9,
+      "subject": "Skill Education",
+      "language": "en",
+      "code": "iekv1",
+      "title": "Kaushal Vikas",
+      "chapters": 12
+    },
+    {
+      "class": 9,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "iest1",
+      "title": "Understanding Society India and Beyond PART-I",
+      "chapters": 9
+    },
+    {
+      "class": 9,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "iest2",
+      "title": "Understanding Society India and Beyond PART-II",
+      "chapters": 6
+    },
+    {
+      "class": 9,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "ihga1",
+      "title": "Ganga",
+      "chapters": 12
+    },
+    {
+      "class": 9,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "ihmh1",
+      "title": "Ganita Manjari (Hindi)",
+      "chapters": 8
+    },
+    {
+      "class": 9,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "ihsh1",
+      "title": "Sharada",
+      "chapters": 16
+    },
+    {
+      "class": 9,
+      "subject": "Science",
+      "language": "hi",
+      "code": "ihsc1",
+      "title": "Anveshan",
+      "chapters": 13
+    },
+    {
+      "class": 9,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "iumh1",
+      "title": "Ganit Manjari (Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 9,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "iuju1",
+      "title": "Jamuna",
+      "chapters": 15
+    },
+    {
+      "class": 10,
+      "subject": "English",
+      "language": "en",
+      "code": "jeff1",
+      "title": "First Flight",
+      "chapters": 9
+    },
+    {
+      "class": 10,
+      "subject": "English",
+      "language": "en",
+      "code": "jefp1",
+      "title": "Foot Prints Without feet Supp. Reader",
+      "chapters": 9
+    },
+    {
+      "class": 10,
+      "subject": "English",
+      "language": "en",
+      "code": "jewe2",
+      "title": "Words and Expressions  2",
+      "chapters": 9
+    },
+    {
+      "class": 10,
+      "subject": "Health and Physical Education",
+      "language": "en",
+      "code": "jehp1",
+      "title": "Health and Physical Education",
+      "chapters": 13
+    },
+    {
+      "class": 10,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "jemh1",
+      "title": "Mathematics",
+      "chapters": 14
+    },
+    {
+      "class": 10,
+      "subject": "Science",
+      "language": "en",
+      "code": "jesc1",
+      "title": "Science",
+      "chapters": 13
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "jess1",
+      "title": "Contemporary India",
+      "chapters": 7
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "jess4",
+      "title": "Democratic Politics",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "jess3",
+      "title": "India and the Contemporary World-II",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "en",
+      "code": "jess2",
+      "title": "Understanding Economic Development",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "jhkr1",
+      "title": "Kritika",
+      "chapters": 3
+    },
+    {
+      "class": 10,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "jhks1",
+      "title": "Kshitij-2",
+      "chapters": 12
+    },
+    {
+      "class": 10,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "jhsy1",
+      "title": "Sanchayan Bhag-2",
+      "chapters": 3
+    },
+    {
+      "class": 10,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "jhsp1",
+      "title": "Sparsh",
+      "chapters": 14
+    },
+    {
+      "class": 10,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "jhmh1",
+      "title": "Ganit",
+      "chapters": 14
+    },
+    {
+      "class": 10,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "jhsk1",
+      "title": "Shemushi",
+      "chapters": 10
+    },
+    {
+      "class": 10,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "jhva1",
+      "title": "Vyakaranavithi",
+      "chapters": 12
+    },
+    {
+      "class": 10,
+      "subject": "Science",
+      "language": "hi",
+      "code": "jhsc1",
+      "title": "Vigyan",
+      "chapters": 13
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "jhss2",
+      "title": "Arthik Vikas ki Samajh",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "jhss3",
+      "title": "Bharat Aur Samakalin Vishav-2",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "jhss4",
+      "title": "Loktantrik Rajniti",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "hi",
+      "code": "jhss1",
+      "title": "Samkalin Bharat",
+      "chapters": 7
+    },
+    {
+      "class": 10,
+      "subject": "Sanskrit",
+      "language": "other",
+      "code": "jsab1",
+      "title": "Abhyaswaan Bhav-II",
+      "chapters": 14
+    },
+    {
+      "class": 10,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "jumh1",
+      "title": "Riyazi",
+      "chapters": 15
+    },
+    {
+      "class": 10,
+      "subject": "Science",
+      "language": "ur",
+      "code": "jusc1",
+      "title": "Science(Urdu)",
+      "chapters": 16
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "juss1",
+      "title": "Aasri Hindustan-II",
+      "chapters": 7
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "juss3",
+      "title": "Hindustan Aur Asri Duniya",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "juss4",
+      "title": "Jamhuri Siyasat-II",
+      "chapters": 8
+    },
+    {
+      "class": 10,
+      "subject": "Social Science",
+      "language": "ur",
+      "code": "juss2",
+      "title": "Maashi Taraqqui Ki Samajh",
+      "chapters": 5
+    },
+    {
+      "class": 10,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "judp1",
+      "title": "Door-Paas",
+      "chapters": 19
+    },
+    {
+      "class": 10,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "juge1",
+      "title": "Gulzar-e-Urdu",
+      "chapters": 12
+    },
+    {
+      "class": 10,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "jujp1",
+      "title": "Jaan Pahechan",
+      "chapters": 22
+    },
+    {
+      "class": 10,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "june1",
+      "title": "Nawa-e-Urdu",
+      "chapters": 14
+    },
+    {
+      "class": 10,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "jusr1",
+      "title": "Sab Rang",
+      "chapters": 9
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "en",
+      "code": "keac2",
+      "title": "Accountancy-II",
+      "chapters": 2
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "en",
+      "code": "keac1",
+      "title": "Financial Accounting-I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Biology",
+      "language": "en",
+      "code": "kebo1",
+      "title": "Biology",
+      "chapters": 19
+    },
+    {
+      "class": 11,
+      "subject": "Biotechnology",
+      "language": "en",
+      "code": "kebt1",
+      "title": "Biotechnology",
+      "chapters": 12
+    },
+    {
+      "class": 11,
+      "subject": "Business Studies",
+      "language": "en",
+      "code": "kebs1",
+      "title": "Business Studies",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "kech2",
+      "title": "Chemistry Part II",
+      "chapters": 3
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "kech1",
+      "title": "Chemistry Part-I",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Computer Science",
+      "language": "en",
+      "code": "kecs1",
+      "title": "Computer Science",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "en",
+      "code": "kect1",
+      "title": "CCT Part-I",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "en",
+      "code": "kect2",
+      "title": "CCT Part-II",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "en",
+      "code": "keec1",
+      "title": "Indian Economic Development",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "en",
+      "code": "kest1",
+      "title": "Statistics for Economics",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "English",
+      "language": "en",
+      "code": "kehb1",
+      "title": "Hornbill",
+      "chapters": 14
+    },
+    {
+      "class": 11,
+      "subject": "English",
+      "language": "en",
+      "code": "kesp1",
+      "title": "Snapshots Suppl.Reader English",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "English",
+      "language": "en",
+      "code": "keww1",
+      "title": "Woven Words",
+      "chapters": 27
+    },
+    {
+      "class": 11,
+      "subject": "Fine Art",
+      "language": "en",
+      "code": "kefa1",
+      "title": "An Introduction to Indian Art Part-I",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "en",
+      "code": "kegy2",
+      "title": "Fundamental of Physical Geography",
+      "chapters": 14
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "en",
+      "code": "kegy1",
+      "title": "India Physical Environment",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "en",
+      "code": "kegy3",
+      "title": "Pratical Work in Geography",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Graphics design",
+      "language": "en",
+      "code": "kegd1",
+      "title": "The story of graphic design",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Health and Physical Education",
+      "language": "en",
+      "code": "kehp1",
+      "title": "Health and Physical Education",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "History",
+      "language": "en",
+      "code": "kehs1",
+      "title": "Themes in World History",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "kehe1",
+      "title": "Human Ecology and Family Sciences Part I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "kehe2",
+      "title": "Human Ecology and Family Sciences Part II",
+      "chapters": 4
+    },
+    {
+      "class": 11,
+      "subject": "Informatics Practices",
+      "language": "en",
+      "code": "keip1",
+      "title": "Informatics Practices",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Knowledge Traditions Practices of India",
+      "language": "en",
+      "code": "keks1",
+      "title": "Knowledge Traditions Practices of India",
+      "chapters": 9
+    },
+    {
+      "class": 11,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "kemh1",
+      "title": "Mathematics",
+      "chapters": 14
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "en",
+      "code": "keph1",
+      "title": "Physics Part-I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "en",
+      "code": "keph2",
+      "title": "Physics Part-II",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "en",
+      "code": "keps2",
+      "title": "India Constitution at Work",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "en",
+      "code": "keps1",
+      "title": "Political Theory",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Psychology",
+      "language": "en",
+      "code": "kepy1",
+      "title": "Introduction to Psychology",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "en",
+      "code": "kesy1",
+      "title": "Introducing Sociology",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "en",
+      "code": "kesy2",
+      "title": "Understanding Society",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "hi",
+      "code": "khac1",
+      "title": "Lekhashastra-I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "hi",
+      "code": "khac2",
+      "title": "Lekhashastra-II",
+      "chapters": 2
+    },
+    {
+      "class": 11,
+      "subject": "Biology",
+      "language": "hi",
+      "code": "khbo1",
+      "title": "Jeev Vigyan",
+      "chapters": 19
+    },
+    {
+      "class": 11,
+      "subject": "Business Studies",
+      "language": "hi",
+      "code": "khbs1",
+      "title": "Vyavsay Adhyanan",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "hi",
+      "code": "khch1",
+      "title": "Rasayan Vigyan bhag-I",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "hi",
+      "code": "khch2",
+      "title": "Rasayan Vigyan bhag-II",
+      "chapters": 3
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "hi",
+      "code": "khct1",
+      "title": "Computer aur Sanchar Prodhogiki Part-I",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "hi",
+      "code": "khct2",
+      "title": "Computer aur Sanchar Prodhogiki Part-II",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Creative Writing and Translation",
+      "language": "hi",
+      "code": "khsr1",
+      "title": "Srijan",
+      "chapters": 4
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "hi",
+      "code": "khec1",
+      "title": "Bhartiya Airthryavstha Ka Vikas",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "hi",
+      "code": "khst1",
+      "title": "Sankhyiki",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Fine Art",
+      "language": "hi",
+      "code": "khfa1",
+      "title": "Bhartiya Kala ka parichay",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "khgy1",
+      "title": "Bhart Bhautik Paryabaran",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "khgy2",
+      "title": "Bhautique Bhugol ke Mool Sidhant",
+      "chapters": 14
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "khgy3",
+      "title": "Bhugol Main Prayogatmak Karya",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Graphics design",
+      "language": "hi",
+      "code": "khgd1",
+      "title": "graphic design ek kahani",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "khat1",
+      "title": "Antra",
+      "chapters": 16
+    },
+    {
+      "class": 11,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "khan1",
+      "title": "Antral",
+      "chapters": 2
+    },
+    {
+      "class": 11,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "khar1",
+      "title": "Aroh",
+      "chapters": 16
+    },
+    {
+      "class": 11,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "khvt1",
+      "title": "Vitan",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "History",
+      "language": "hi",
+      "code": "khhs1",
+      "title": "Vishwa Itihas Ke Kuch Vishay",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "hi",
+      "code": "khhe1",
+      "title": "Manav Paristhitiki evm pariwar vigyan Bhag-I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "hi",
+      "code": "khhe2",
+      "title": "Manav Paristhitiki evm pariwar vigyan Bhag-II",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "khmh1",
+      "title": "Ganit",
+      "chapters": 14
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "hi",
+      "code": "khph1",
+      "title": "Bhautiki-I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "hi",
+      "code": "khph2",
+      "title": "Bhautiki-II",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "hi",
+      "code": "khps2",
+      "title": "Bharat ka Samvidhan Sidhant aur Vyavhar",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "hi",
+      "code": "khps1",
+      "title": "Raajneeti Sidhant",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Psychology",
+      "language": "hi",
+      "code": "khpy1",
+      "title": "Manovigyan",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Sangeet",
+      "language": "hi",
+      "code": "khgv1",
+      "title": "Hindustani Sangeet Gayan Evam Vadan",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Sangeet",
+      "language": "hi",
+      "code": "khtp1",
+      "title": "Tabla evam Pakhawaj",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "khsk1",
+      "title": "Bhaswati",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "khsk2",
+      "title": "Shashwati",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "hi",
+      "code": "khsy2",
+      "title": "Samaj ka Bodh",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "hi",
+      "code": "khsy1",
+      "title": "Samaj Shastra Parichay-I",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "ur",
+      "code": "kuac1",
+      "title": "Khatadari-I(Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Accountancy",
+      "language": "ur",
+      "code": "kuac2",
+      "title": "Khatadari-II(Urdu)",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Biology",
+      "language": "ur",
+      "code": "kubo1",
+      "title": "Hayatiyaat",
+      "chapters": 22
+    },
+    {
+      "class": 11,
+      "subject": "Business Studies",
+      "language": "ur",
+      "code": "kubs1",
+      "title": "Karobari Mutalah I",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "ur",
+      "code": "kuch1",
+      "title": "Keemiya I",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Chemistry",
+      "language": "ur",
+      "code": "kuch2",
+      "title": "Keemiya II",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Computer Science",
+      "language": "ur",
+      "code": "kucs1",
+      "title": "Computer Science - Urdu",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "ur",
+      "code": "kuct1",
+      "title": "Computer Aur Muwaslati Technology I",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Computers and Communication Technology",
+      "language": "ur",
+      "code": "kuct2",
+      "title": "Computer Aur Muwaslati Technology II",
+      "chapters": 6
+    },
+    {
+      "class": 11,
+      "subject": "Creative Writing and Translation",
+      "language": "ur",
+      "code": "kucw1",
+      "title": "Takhleequi Jauhar",
+      "chapters": 4
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "ur",
+      "code": "kuec1",
+      "title": "Hindustan Ki Moaashi Tarraqqi(Urdu)",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Economics",
+      "language": "ur",
+      "code": "kusc1",
+      "title": "Shumariyaat Bar-e-Mushiyat(Urdu)",
+      "chapters": 9
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "kugy1",
+      "title": "Hindustan Tabi'i Mahaul (Urdu)",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "kugy3",
+      "title": "Jughrafia Mein Aamli Kam (Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "kugm1",
+      "title": "Tabi'i Jughraiya Ka Mubadiyat (Urdu)",
+      "chapters": 16
+    },
+    {
+      "class": 11,
+      "subject": "History",
+      "language": "ur",
+      "code": "kuta1",
+      "title": "Tareekh-e-Alam per Mabni Mauzuaat Part I",
+      "chapters": 11
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "ur",
+      "code": "kuim2",
+      "title": "Insani Mahauliyat aur Uloom e Khandandari Part-II",
+      "chapters": 9
+    },
+    {
+      "class": 11,
+      "subject": "Home Science",
+      "language": "ur",
+      "code": "kuim1",
+      "title": "Insani Mahauliyat aur Uloom e Khandandari-I",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "kumh1",
+      "title": "Riyazi I",
+      "chapters": 16
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "ur",
+      "code": "kuph1",
+      "title": "Tabiyaat-I",
+      "chapters": 8
+    },
+    {
+      "class": 11,
+      "subject": "Physics",
+      "language": "ur",
+      "code": "kuph2",
+      "title": "Tabiyaat-II",
+      "chapters": 7
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "ur",
+      "code": "kups1",
+      "title": "Hindustani Aain aur Kaam",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Political Science",
+      "language": "ur",
+      "code": "kups2",
+      "title": "Siyasi Nazaria",
+      "chapters": 10
+    },
+    {
+      "class": 11,
+      "subject": "Psychology",
+      "language": "ur",
+      "code": "kupy1",
+      "title": "Nafsiyaat",
+      "chapters": 9
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "ur",
+      "code": "kusy2",
+      "title": "Mutala-e-Muashira",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Sociology",
+      "language": "ur",
+      "code": "kusy1",
+      "title": "Samajiyaat Ka Tarf",
+      "chapters": 5
+    },
+    {
+      "class": 11,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "kudh1",
+      "title": "Dhanak",
+      "chapters": 27
+    },
+    {
+      "class": 11,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "kuga1",
+      "title": "Gulistan e Adab",
+      "chapters": 22
+    },
+    {
+      "class": 11,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "kuku1",
+      "title": "Khyabane Urdu",
+      "chapters": 15
+    },
+    {
+      "class": 11,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "kuna1",
+      "title": "Nai Awaz",
+      "chapters": 20
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "en",
+      "code": "leac2",
+      "title": "Accountancy Part-II",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "en",
+      "code": "leac1",
+      "title": "Accountancy-I",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "en",
+      "code": "leca1",
+      "title": "Computerised Accounting System",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Biology",
+      "language": "en",
+      "code": "lebo1",
+      "title": "Biology",
+      "chapters": 13
+    },
+    {
+      "class": 12,
+      "subject": "Biotechnology",
+      "language": "en",
+      "code": "lebt1",
+      "title": "Biotechnology",
+      "chapters": 13
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "en",
+      "code": "lebs1",
+      "title": "Business Studies-I",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "en",
+      "code": "lebs2",
+      "title": "Business Studies-II",
+      "chapters": 3
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "lech1",
+      "title": "Chemistry-I",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "en",
+      "code": "lech2",
+      "title": "Chemistry-II",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Computer Science",
+      "language": "en",
+      "code": "lecs1",
+      "title": "Computer Science",
+      "chapters": 13
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "en",
+      "code": "leec1",
+      "title": "Introductory Macroeconomics",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "en",
+      "code": "leec2",
+      "title": "Introductory Microeconomics",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "English",
+      "language": "en",
+      "code": "lefl1",
+      "title": "Flamingo",
+      "chapters": 13
+    },
+    {
+      "class": 12,
+      "subject": "English",
+      "language": "en",
+      "code": "lekl1",
+      "title": "Kaliedoscope",
+      "chapters": 21
+    },
+    {
+      "class": 12,
+      "subject": "English",
+      "language": "en",
+      "code": "levt1",
+      "title": "Vistas",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Fine Art",
+      "language": "en",
+      "code": "lefa1",
+      "title": "An Introduction to Indian Art Part-II",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "en",
+      "code": "legy1",
+      "title": "Fundamentals of Human Geography",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "en",
+      "code": "legy2",
+      "title": "India -People And Economy",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "en",
+      "code": "legy3",
+      "title": "Practical Work in Geography Part II",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "en",
+      "code": "lehs1",
+      "title": "Themes in Indian History-I",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "en",
+      "code": "lehs2",
+      "title": "Themes in Indian History-II",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "en",
+      "code": "lehs3",
+      "title": "Themes in Indian History-III",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "lehe1",
+      "title": "Human Ecology and Family Sciences Part I",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "lehe2",
+      "title": "Human Ecology and Family Sciences Part II",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "lehh1",
+      "title": "Manav Paristhitik avam Parivar Vigyan Bhag 1",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Home Science",
+      "language": "en",
+      "code": "lehh2",
+      "title": "Manav Paristhitiki avam Parivar Vigyan Bhag 2",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Informatics Practices",
+      "language": "en",
+      "code": "leip1",
+      "title": "Informatics Practices",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "lemh1",
+      "title": "Mathematics Part-I",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "en",
+      "code": "lemh2",
+      "title": "Mathematics Part-II",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "en",
+      "code": "leph1",
+      "title": "Physics Part-I",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "en",
+      "code": "leph2",
+      "title": "Physics Part-II",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "en",
+      "code": "leps1",
+      "title": "Contemporary World Politics",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "en",
+      "code": "leps2",
+      "title": "Politics in India Since Independence",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Psychology",
+      "language": "en",
+      "code": "lepy1",
+      "title": "Psychology",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "en",
+      "code": "lesy1",
+      "title": "Indian Society",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "en",
+      "code": "lesy2",
+      "title": "Social Change and Development in India",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "hi",
+      "code": "lhac1",
+      "title": "Lekhashastra Part-I",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "hi",
+      "code": "lhac2",
+      "title": "Lekhashastra Part-II",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Biology",
+      "language": "hi",
+      "code": "lhbo1",
+      "title": "Jeev Vigyan",
+      "chapters": 13
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "hi",
+      "code": "lhbs1",
+      "title": "Vyavasai Adhyan-I",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "hi",
+      "code": "lhbs2",
+      "title": "Vyavasai Adhyan-II",
+      "chapters": 3
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "hi",
+      "code": "lhch1",
+      "title": "Rasayan vigyan bhag I",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "hi",
+      "code": "lhch2",
+      "title": "Rasayan vigyan bhag II",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Creative Writing & Translation",
+      "language": "hi",
+      "code": "khsr2",
+      "title": "Srijan-II",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "hi",
+      "code": "lhec1",
+      "title": "Samashty Arthshastra Ek Parichay",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "hi",
+      "code": "lhec2",
+      "title": "Vyashthi Arthshasrta",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Fine Art",
+      "language": "hi",
+      "code": "lhfa1",
+      "title": "Bhartiya Kala ka Itihaas Bhag 2",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "lhgy2",
+      "title": "Bharat log aur arthvyasastha(Bhugol)",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "lhgy3",
+      "title": "Bhugol main peryojnatmak pryogatmak karye",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "hi",
+      "code": "lhgy1",
+      "title": "Manav Bhugol Ke Mool Sidhant",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "lhat1",
+      "title": "Antra",
+      "chapters": 21
+    },
+    {
+      "class": 12,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "lhan1",
+      "title": "Antral Bhag 2",
+      "chapters": 3
+    },
+    {
+      "class": 12,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "lhar1",
+      "title": "Aroh",
+      "chapters": 15
+    },
+    {
+      "class": 12,
+      "subject": "Hindi",
+      "language": "hi",
+      "code": "lhvt1",
+      "title": "Vitan",
+      "chapters": 3
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "hi",
+      "code": "lhhs1",
+      "title": "Bharatiya Itihas ke kuchh Vishay-I",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "hi",
+      "code": "lhhs2",
+      "title": "Bharatiya Itihas ke kuchh Vishay-II",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "hi",
+      "code": "lhhs3",
+      "title": "Bharatiya Itihas ke kuchh Vishay-III",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "lhmh1",
+      "title": "Ganit-I",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "hi",
+      "code": "lhmh2",
+      "title": "Ganit-II",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "hi",
+      "code": "lhph1",
+      "title": "Bhautiki-I",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "hi",
+      "code": "lhph2",
+      "title": "Bhautiki-II",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "hi",
+      "code": "lhps1",
+      "title": "Samkalin Vishwa Rajniti",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "hi",
+      "code": "lhps2",
+      "title": "Swatantra Bharat Mein Rajniti-II",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Psychology",
+      "language": "hi",
+      "code": "lhpy1",
+      "title": "Manovigyan",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "lhsk1",
+      "title": "Bhaswati",
+      "chapters": 10
+    },
+    {
+      "class": 12,
+      "subject": "Sanskrit",
+      "language": "hi",
+      "code": "lhsk2",
+      "title": "Shaswati",
+      "chapters": 11
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "hi",
+      "code": "lhsy2",
+      "title": "Bharat main Samajik Parivartan aur Vikas",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "hi",
+      "code": "lhsy1",
+      "title": "Bhartiya Samaj",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Sangeet",
+      "language": "other",
+      "code": "lsgv1",
+      "title": "Hindustani Sangeet Gayan Evam Vaadan",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Sangeet",
+      "language": "other",
+      "code": "lstp1",
+      "title": "Tabla evam Pakhawaj",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "ur",
+      "code": "luac1",
+      "title": "Khatadari-I(Urdu)",
+      "chapters": 5
+    },
+    {
+      "class": 12,
+      "subject": "Accountancy",
+      "language": "ur",
+      "code": "luac2",
+      "title": "Khatadari-II(Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Biology",
+      "language": "ur",
+      "code": "lubo1",
+      "title": "Hayatiyaat",
+      "chapters": 16
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "ur",
+      "code": "lubs1",
+      "title": "Karobari Uloom I(Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Business Studies",
+      "language": "ur",
+      "code": "lubs2",
+      "title": "Karobari Uloom II(Urdu)",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "ur",
+      "code": "luch1",
+      "title": "Keemiya-I",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Chemistry",
+      "language": "ur",
+      "code": "luch2",
+      "title": "Keemiya-II",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Creative Writing & Translation",
+      "language": "ur",
+      "code": "lucw1",
+      "title": "Takhleequi Jauhar",
+      "chapters": 11
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "ur",
+      "code": "lume1",
+      "title": "Juzvi Maashiyat ka Taruf(Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Economics",
+      "language": "ur",
+      "code": "lume2",
+      "title": "Kulli Maashiyat Ka Taruf(Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "lugy1",
+      "title": "Hindustan Awam Aur Maishat(Urdu)",
+      "chapters": 12
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "lufh1",
+      "title": "Insani Jughrafia Ke Buniyadi Usool(Urdu)",
+      "chapters": 10
+    },
+    {
+      "class": 12,
+      "subject": "Geography",
+      "language": "ur",
+      "code": "lugy3",
+      "title": "Jughrafia Mein Aamli Kam(Urdu)",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "ur",
+      "code": "luth1",
+      "title": "Tareekh-e-Hind ke Mauzuaat-I(Urdu)",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "ur",
+      "code": "luth2",
+      "title": "Tareekh-e-Hind ke Mauzuaat-II(Urdu)",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "History",
+      "language": "ur",
+      "code": "luth3",
+      "title": "Tareekh-e-Hind ke Mauzuaat-III(Urdu)",
+      "chapters": 4
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "lumh1",
+      "title": "Riyazi-I",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Mathematics",
+      "language": "ur",
+      "code": "lumh2",
+      "title": "Riyazi-II",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "ur",
+      "code": "luph1",
+      "title": "Tabiyaat-I",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Physics",
+      "language": "ur",
+      "code": "luph2",
+      "title": "Tabiyaat-II",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "ur",
+      "code": "lups1",
+      "title": "Aasri Alami Siyasat(Urdu)",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Political Science",
+      "language": "ur",
+      "code": "luab1",
+      "title": "Azadi Ke Baad Hindustan Ki Siyasat(Urdu)",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Psychology",
+      "language": "ur",
+      "code": "lupy1",
+      "title": "Nafsiat(Urdu)",
+      "chapters": 9
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "ur",
+      "code": "lusy2",
+      "title": "Hindustan Mein Samaji Tabdili Aur Taraqqi(Urdu)",
+      "chapters": 8
+    },
+    {
+      "class": 12,
+      "subject": "Sociology",
+      "language": "ur",
+      "code": "luis1",
+      "title": "Hindustani Samaj(Urdu)",
+      "chapters": 7
+    },
+    {
+      "class": 12,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "ludh1",
+      "title": "Dhanak",
+      "chapters": 12
+    },
+    {
+      "class": 12,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "luga1",
+      "title": "Gulistan-e- Adab",
+      "chapters": 12
+    },
+    {
+      "class": 12,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "luku1",
+      "title": "Khayaban-e-Urdu",
+      "chapters": 6
+    },
+    {
+      "class": 12,
+      "subject": "Urdu",
+      "language": "ur",
+      "code": "luna1",
+      "title": "Nai Awaz",
+      "chapters": 16
+    }
+  ]
+}

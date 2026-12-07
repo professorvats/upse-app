@@ -1,0 +1,2788 @@
+{
+  "_comment": "The NCERT textbooks the question bank is built from, for UPSC preparation. Each entry is matched to catalog/ncert-textbooks.json by its NCERT book code. Chapter titles are those of the reprints NCERT had published in December 2026, which dropped chapters and renumbered the rest; `extract` reports any title the PDFs stop agreeing with. `topics` is the closed set a generated question may be filed under, and each chapter has one topic of its own. A chapter with no topic (a book’s introduction, a section opener) is skipped until it is mapped. Priorities: core (mainstream UPSC syllabus, generate first), foundation (middle-stage basics), optional (syllabus-adjacent).",
+  "books": [
+    {
+      "id": "ncert-class-6-exploring-society",
+      "code": "fees1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "physical-geography",
+        "ancient-india",
+        "knowledge-traditions",
+        "local-government",
+        "economic-basics"
+      ],
+      "chapters": {
+        "1": [
+          "Introduction: Why Social Science?",
+          null
+        ],
+        "2": [
+          "Oceans and Continents",
+          "physical-geography"
+        ],
+        "3": [
+          "Landforms and Life",
+          "physical-geography"
+        ],
+        "4": [
+          "Timeline and Sources of History",
+          "ancient-india"
+        ],
+        "5": [
+          "India, That Is Bharat",
+          "ancient-india"
+        ],
+        "6": [
+          "The Beginnings of Indian Civilisation",
+          "ancient-india"
+        ],
+        "7": [
+          "India’s Cultural Roots",
+          "knowledge-traditions"
+        ],
+        "8": [
+          "Unity in Diversity, or ‘Many in the One’",
+          "knowledge-traditions"
+        ],
+        "9": [
+          "Family and Community",
+          null
+        ],
+        "10": [
+          "Grassroots Democracy – Part 1: Governance",
+          "local-government"
+        ],
+        "11": [
+          "Grassroots Democracy – Part 2: Local Government in Rural Areas",
+          "local-government"
+        ],
+        "12": [
+          "Grassroots Democracy – Part 3: Local Government in Urban Areas",
+          "local-government"
+        ],
+        "13": [
+          "The Value of Work",
+          "economic-basics"
+        ],
+        "14": [
+          "Economic Activities Around Us",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-6-curiosity",
+      "code": "fecu1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "living-world",
+        "human-biology",
+        "physics",
+        "chemistry",
+        "natural-resources",
+        "astronomy"
+      ],
+      "chapters": {
+        "1": [
+          "The Wonderful World of Science",
+          null
+        ],
+        "2": [
+          "Diversity in the Living World",
+          "living-world"
+        ],
+        "3": [
+          "Mindful Eating: A Path to a Healthy Body",
+          "human-biology"
+        ],
+        "4": [
+          "Exploring Magnets",
+          "physics"
+        ],
+        "5": [
+          "Measurement of Length and Motion",
+          "physics"
+        ],
+        "6": [
+          "Materials Around Us",
+          "chemistry"
+        ],
+        "7": [
+          "Temperature and its Measurement",
+          "physics"
+        ],
+        "8": [
+          "A Journey through States of Water",
+          "chemistry"
+        ],
+        "9": [
+          "Methods of Separation in Everyday Life",
+          "chemistry"
+        ],
+        "10": [
+          "Living Creatures: Exploring their Characteristics",
+          "living-world"
+        ],
+        "11": [
+          "Nature’s Treasures",
+          "natural-resources"
+        ],
+        "12": [
+          "Beyond Earth",
+          "astronomy"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-7-exploring-society-1",
+      "code": "gees1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "indian-geography",
+        "climate",
+        "ancient-india",
+        "knowledge-traditions",
+        "democracy-and-rights",
+        "constitution",
+        "money-and-banking",
+        "economic-basics"
+      ],
+      "chapters": {
+        "1": [
+          "Geographical Diversity of India",
+          "indian-geography"
+        ],
+        "2": [
+          "Understanding the Weather",
+          "climate"
+        ],
+        "3": [
+          "Climates of India",
+          "climate"
+        ],
+        "4": [
+          "New Beginnings: Cities and States",
+          "ancient-india"
+        ],
+        "5": [
+          "The Rise of Empires",
+          "ancient-india"
+        ],
+        "6": [
+          "The Age of Reorganisation",
+          "ancient-india"
+        ],
+        "7": [
+          "The Gupta Era: An Age of Tireless Creativity",
+          "ancient-india"
+        ],
+        "8": [
+          "How the Land Becomes Sacred",
+          "knowledge-traditions"
+        ],
+        "9": [
+          "From the Rulers to the Ruled: Types of Governments",
+          "democracy-and-rights"
+        ],
+        "10": [
+          "The Constitution of India — An Introduction",
+          "constitution"
+        ],
+        "11": [
+          "From Barter to Money",
+          "money-and-banking"
+        ],
+        "12": [
+          "Understanding Markets",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-7-exploring-society-2",
+      "code": "gees2",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "agriculture-and-rural-development",
+        "indian-geography",
+        "ancient-india",
+        "medieval-india",
+        "knowledge-traditions",
+        "democracy-and-rights",
+        "industry-and-infrastructure",
+        "money-and-banking"
+      ],
+      "chapters": {
+        "1": [
+          "The Story of Indian Farming",
+          "agriculture-and-rural-development"
+        ],
+        "2": [
+          "India and Her Neighbours",
+          "indian-geography"
+        ],
+        "3": [
+          "Empires and Kingdoms: 6th to 10th Centuries",
+          "ancient-india"
+        ],
+        "4": [
+          "Turning Tides: 11th and 12th Centuries",
+          "medieval-india"
+        ],
+        "5": [
+          "India, a Home to Many",
+          "knowledge-traditions"
+        ],
+        "6": [
+          "The State, the Government, and You",
+          "democracy-and-rights"
+        ],
+        "7": [
+          "Infrastructure: Engine of India’s Development",
+          "industry-and-infrastructure"
+        ],
+        "8": [
+          "Banks and the Magic of Finance",
+          "money-and-banking"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-7-curiosity",
+      "code": "gecu1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "chemistry",
+        "physics",
+        "human-biology",
+        "plant-life",
+        "astronomy"
+      ],
+      "chapters": {
+        "1": [
+          "The Ever-Evolving World of Science",
+          null
+        ],
+        "2": [
+          "Exploring Substances: Acidic, Basic, and Neutral",
+          "chemistry"
+        ],
+        "3": [
+          "Electricity: Circuits and their Components",
+          "physics"
+        ],
+        "4": [
+          "The World of Metals and Non-metals",
+          "chemistry"
+        ],
+        "5": [
+          "Changes Around Us: Physical and Chemical",
+          "chemistry"
+        ],
+        "6": [
+          "Adolescence: A Stage of Growth and Change",
+          "human-biology"
+        ],
+        "7": [
+          "Heat Transfer in Nature",
+          "physics"
+        ],
+        "8": [
+          "Measurement of Time and Motion",
+          "physics"
+        ],
+        "9": [
+          "Life Processes in Animals",
+          "human-biology"
+        ],
+        "10": [
+          "Life Processes in Plants",
+          "plant-life"
+        ],
+        "11": [
+          "Light: Shadows and Reflections",
+          "physics"
+        ],
+        "12": [
+          "Earth, Moon, and the Sun",
+          "astronomy"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-8-exploring-society-1",
+      "code": "hees1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "natural-resources",
+        "medieval-india",
+        "modern-india",
+        "elections",
+        "parliament",
+        "economic-basics"
+      ],
+      "chapters": {
+        "1": [
+          "Natural Resources and Their Use",
+          "natural-resources"
+        ],
+        "2": [
+          "Reshaping India’s Political Map",
+          "medieval-india"
+        ],
+        "3": [
+          "The Rise of the Marathas",
+          "medieval-india"
+        ],
+        "4": [
+          "The Colonial Era in India",
+          "modern-india"
+        ],
+        "5": [
+          "Universal Franchise and India’s Electoral System",
+          "elections"
+        ],
+        "6": [
+          "The Parliamentary System: Legislature and Executive",
+          "parliament"
+        ],
+        "7": [
+          "Factors of Production",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-8-exploring-society-2",
+      "code": "hees2",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "world-geography",
+        "national-movement",
+        "architecture",
+        "judiciary",
+        "democracy-and-rights",
+        "human-geography",
+        "medieval-india"
+      ],
+      "chapters": {
+        "1": [
+          "World Geography: Some Glimpses",
+          "world-geography"
+        ],
+        "2": [
+          "India’s Long Road to Independence",
+          "national-movement"
+        ],
+        "3": [
+          "A Journey Through Indian Architecture",
+          "architecture"
+        ],
+        "4": [
+          "The Role of the Judiciary in Our Society",
+          "judiciary"
+        ],
+        "5": [
+          "Citizenship: Rights and Duties",
+          "democracy-and-rights"
+        ],
+        "6": [
+          "Dynamics of Population",
+          "human-geography"
+        ],
+        "7": [
+          "India’s Urban Landscape",
+          "human-geography"
+        ],
+        "8": [
+          "Cultural Currents: 13th to 17th Centuries",
+          "medieval-india"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-8-curiosity",
+      "code": "hecu1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "living-world",
+        "health-and-disease",
+        "physics",
+        "chemistry",
+        "astronomy",
+        "ecology",
+        "natural-resources"
+      ],
+      "chapters": {
+        "1": [
+          "Exploring the Investigative World of Science",
+          null
+        ],
+        "2": [
+          "The Invisible Living World: Beyond Our Naked Eye",
+          "living-world"
+        ],
+        "3": [
+          "Health: The Ultimate Treasure",
+          "health-and-disease"
+        ],
+        "4": [
+          "Electricity: Magnetic and Heating Effects",
+          "physics"
+        ],
+        "5": [
+          "Exploring Forces",
+          "physics"
+        ],
+        "6": [
+          "Pressure, Winds, Storms, and Cyclones",
+          "physics"
+        ],
+        "7": [
+          "Particulate Nature of Matter",
+          "chemistry"
+        ],
+        "8": [
+          "Nature of Matter: Elements, Compounds, and Mixtures",
+          "chemistry"
+        ],
+        "9": [
+          "The Amazing World of Solutes, Solvents, and Solutions",
+          "chemistry"
+        ],
+        "10": [
+          "Light: Mirrors and Lenses",
+          "physics"
+        ],
+        "11": [
+          "Keeping Time with the Skies",
+          "astronomy"
+        ],
+        "12": [
+          "How Nature Works in Harmony",
+          "ecology"
+        ],
+        "13": [
+          "Our Home: Earth, a Unique Life Sustaining Planet",
+          "natural-resources"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-9-understanding-society-1",
+      "code": "iest1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "physical-geography",
+        "climate",
+        "ancient-india",
+        "democracy-and-rights",
+        "elections",
+        "economic-basics"
+      ],
+      "chapters": {
+        "1": [
+          "Understanding Social Science",
+          null
+        ],
+        "2": [
+          "Shaping of the Earth’s Surface",
+          "physical-geography"
+        ],
+        "3": [
+          "Atmosphere and Climate",
+          "climate"
+        ],
+        "4": [
+          "Early Humans and the Beginning of Civilisation",
+          "ancient-india"
+        ],
+        "5": [
+          "State and Society up to 1000 CE",
+          "ancient-india"
+        ],
+        "6": [
+          "Democracy",
+          "democracy-and-rights"
+        ],
+        "7": [
+          "Elections",
+          "elections"
+        ],
+        "8": [
+          "The Problem of Choice",
+          "economic-basics"
+        ],
+        "9": [
+          "The Price Puzzle: What Drives the Market",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-9-understanding-society-2",
+      "code": "iest2",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "physical-geography",
+        "ecology",
+        "medieval-india",
+        "democracy-and-rights",
+        "economic-basics"
+      ],
+      "chapters": {
+        "1": [
+          "Oceans and Life",
+          "physical-geography"
+        ],
+        "2": [
+          "Life on Earth",
+          "ecology"
+        ],
+        "3": [
+          "Resistance and Resilience",
+          "medieval-india"
+        ],
+        "4": [
+          "Governance and Public Policy",
+          "democracy-and-rights"
+        ],
+        "5": [
+          "Managing Your Personal Finances",
+          "economic-basics"
+        ],
+        "6": [
+          "From Ideas to Startups",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-9-exploration",
+      "code": "iesc1",
+      "priority": "foundation",
+      "edition": "new series (NCF-SE 2023), reprint 2026–27",
+      "topics": [
+        "cell-genetics-evolution",
+        "human-biology",
+        "physics",
+        "chemistry",
+        "living-world",
+        "ecology"
+      ],
+      "chapters": {
+        "1": [
+          "Exploration: Entering the World of Secondary Science",
+          null
+        ],
+        "2": [
+          "Cell: The Building Block of Life",
+          "cell-genetics-evolution"
+        ],
+        "3": [
+          "Tissues in Action",
+          "human-biology"
+        ],
+        "4": [
+          "Describing Motion Around Us",
+          "physics"
+        ],
+        "5": [
+          "Exploring Mixtures and their Separation",
+          "chemistry"
+        ],
+        "6": [
+          "How Forces Affect Motion",
+          "physics"
+        ],
+        "7": [
+          "Work, Energy, and Simple Machines",
+          "physics"
+        ],
+        "8": [
+          "Journey Inside the Atom",
+          "chemistry"
+        ],
+        "9": [
+          "Atomic Foundations of Matter",
+          "chemistry"
+        ],
+        "10": [
+          "Sound Waves: Characteristics and Applications",
+          "physics"
+        ],
+        "11": [
+          "Reproduction: How Life Continues",
+          "cell-genetics-evolution"
+        ],
+        "12": [
+          "Patterns in Life: Diversity and Classification",
+          "living-world"
+        ],
+        "13": [
+          "Earth as a System: Energy, Matter, and Life",
+          "ecology"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-10-contemporary-india",
+      "code": "jess1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "indian-geography",
+        "biodiversity",
+        "natural-resources"
+      ],
+      "chapters": {
+        "1": [
+          "Resources and Development",
+          "indian-geography"
+        ],
+        "2": [
+          "Forest and Wildlife Resources",
+          "biodiversity"
+        ],
+        "3": [
+          "Water Resources",
+          "natural-resources"
+        ],
+        "4": [
+          "Agriculture",
+          "indian-geography"
+        ],
+        "5": [
+          "Minerals and Energy Resources",
+          "indian-geography"
+        ],
+        "6": [
+          "Manufacturing Industries",
+          "indian-geography"
+        ],
+        "7": [
+          "Lifelines of National Economy",
+          "indian-geography"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-10-economic-development",
+      "code": "jess2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "development-and-poverty",
+        "economic-basics",
+        "money-and-banking",
+        "trade-and-globalisation"
+      ],
+      "chapters": {
+        "1": [
+          "Development",
+          "development-and-poverty"
+        ],
+        "2": [
+          "Sectors of the Indian Economy",
+          "economic-basics"
+        ],
+        "3": [
+          "Money and Credit",
+          "money-and-banking"
+        ],
+        "4": [
+          "Globalisation and the Indian Economy",
+          "trade-and-globalisation"
+        ],
+        "5": [
+          "Consumer Rights",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-10-contemporary-world",
+      "code": "jess3",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "world-history",
+        "national-movement"
+      ],
+      "chapters": {
+        "1": [
+          "The Rise of Nationalism in Europe",
+          "world-history"
+        ],
+        "2": [
+          "Nationalism in India",
+          "national-movement"
+        ],
+        "3": [
+          "The Making of a Global World",
+          "world-history"
+        ],
+        "4": [
+          "The Age of Industrialisation",
+          "world-history"
+        ],
+        "5": [
+          "Print Culture and the Modern World",
+          "world-history"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-10-democratic-politics",
+      "code": "jess4",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "democracy-and-rights",
+        "federalism",
+        "elections"
+      ],
+      "chapters": {
+        "1": [
+          "Power-sharing",
+          "democracy-and-rights"
+        ],
+        "2": [
+          "Federalism",
+          "federalism"
+        ],
+        "3": [
+          "Gender, Religion and Caste",
+          "democracy-and-rights"
+        ],
+        "4": [
+          "Political Parties",
+          "elections"
+        ],
+        "5": [
+          "Outcomes of Democracy",
+          "democracy-and-rights"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-10-science",
+      "code": "jesc1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "chemistry",
+        "human-biology",
+        "cell-genetics-evolution",
+        "physics",
+        "ecology"
+      ],
+      "chapters": {
+        "1": [
+          "Chemical Reactions and Equations",
+          "chemistry"
+        ],
+        "2": [
+          "Acids, Bases and Salts",
+          "chemistry"
+        ],
+        "3": [
+          "Metals and Non-metals",
+          "chemistry"
+        ],
+        "4": [
+          "Carbon and its Compounds",
+          "chemistry"
+        ],
+        "5": [
+          "Life Processes",
+          "human-biology"
+        ],
+        "6": [
+          "Control and Coordination",
+          "human-biology"
+        ],
+        "7": [
+          "How do Organisms Reproduce?",
+          "cell-genetics-evolution"
+        ],
+        "8": [
+          "Heredity",
+          "cell-genetics-evolution"
+        ],
+        "9": [
+          "Light: Reflection and Refraction",
+          "physics"
+        ],
+        "10": [
+          "The Human Eye and the Colourful World",
+          "physics"
+        ],
+        "11": [
+          "Electricity",
+          "physics"
+        ],
+        "12": [
+          "Magnetic Effects of Electric Current",
+          "physics"
+        ],
+        "13": [
+          "Our Environment",
+          "ecology"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-indian-constitution",
+      "code": "keps2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "constitution",
+        "elections",
+        "executive",
+        "parliament",
+        "judiciary",
+        "federalism",
+        "local-government"
+      ],
+      "chapters": {
+        "1": [
+          "Constitution: Why and How?",
+          "constitution"
+        ],
+        "2": [
+          "Rights in the Indian Constitution",
+          "constitution"
+        ],
+        "3": [
+          "Election and Representation",
+          "elections"
+        ],
+        "4": [
+          "Executive",
+          "executive"
+        ],
+        "5": [
+          "Legislature",
+          "parliament"
+        ],
+        "6": [
+          "Judiciary",
+          "judiciary"
+        ],
+        "7": [
+          "Federalism",
+          "federalism"
+        ],
+        "8": [
+          "Local Governments",
+          "local-government"
+        ],
+        "9": [
+          "Constitution as a Living Document",
+          "constitution"
+        ],
+        "10": [
+          "The Philosophy of the Constitution",
+          "constitution"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-india-physical-environment",
+      "code": "kegy1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "indian-geography",
+        "climate",
+        "physical-geography"
+      ],
+      "chapters": {
+        "1": [
+          "India: Location",
+          "indian-geography"
+        ],
+        "2": [
+          "Structure and Physiography",
+          "indian-geography"
+        ],
+        "3": [
+          "Drainage System",
+          "indian-geography"
+        ],
+        "4": [
+          "Climate",
+          "climate"
+        ],
+        "5": [
+          "Natural Vegetation",
+          "indian-geography"
+        ],
+        "6": [
+          "Natural Hazards and Disasters",
+          "physical-geography"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-indian-economic-development",
+      "code": "keec1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "economic-basics",
+        "trade-and-globalisation",
+        "development-and-poverty",
+        "agriculture-and-rural-development",
+        "sustainable-development"
+      ],
+      "chapters": {
+        "1": [
+          "Indian Economy on the Eve of Independence",
+          "economic-basics"
+        ],
+        "2": [
+          "Indian Economy (1950–1990)",
+          "economic-basics"
+        ],
+        "3": [
+          "Liberalisation, Privatisation and Globalisation: An Appraisal",
+          "trade-and-globalisation"
+        ],
+        "4": [
+          "Human Capital Formation in India",
+          "development-and-poverty"
+        ],
+        "5": [
+          "Rural Development",
+          "agriculture-and-rural-development"
+        ],
+        "6": [
+          "Employment: Growth, Informalisation and Other Issues",
+          "development-and-poverty"
+        ],
+        "7": [
+          "Environment and Sustainable Development",
+          "sustainable-development"
+        ],
+        "8": [
+          "Comparative Development Experiences of India and Its Neighbours",
+          "economic-basics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-physical-geography",
+      "code": "kegy2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "physical-geography",
+        "astronomy",
+        "climate",
+        "biodiversity"
+      ],
+      "chapters": {
+        "1": [
+          "Geography as a Discipline",
+          "physical-geography"
+        ],
+        "2": [
+          "The Origin and Evolution of the Earth",
+          "astronomy"
+        ],
+        "3": [
+          "Interior of the Earth",
+          "physical-geography"
+        ],
+        "4": [
+          "Distribution of Oceans and Continents",
+          "physical-geography"
+        ],
+        "5": [
+          "Geomorphic Processes",
+          "physical-geography"
+        ],
+        "6": [
+          "Landforms and Their Evolution",
+          "physical-geography"
+        ],
+        "7": [
+          "Composition and Structure of Atmosphere",
+          "climate"
+        ],
+        "8": [
+          "Solar Radiation, Heat Balance and Temperature",
+          "climate"
+        ],
+        "9": [
+          "Atmospheric Circulation and Weather Systems",
+          "climate"
+        ],
+        "10": [
+          "Water in the Atmosphere",
+          "climate"
+        ],
+        "11": [
+          "World Climate and Climate Change",
+          "climate"
+        ],
+        "12": [
+          "Water (Oceans)",
+          "physical-geography"
+        ],
+        "13": [
+          "Movements of Ocean Water",
+          "physical-geography"
+        ],
+        "14": [
+          "Biodiversity and Conservation",
+          "biodiversity"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-biology",
+      "code": "kebo1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "living-world",
+        "plant-life",
+        "human-biology",
+        "cell-genetics-evolution"
+      ],
+      "chapters": {
+        "1": [
+          "The Living World",
+          "living-world"
+        ],
+        "2": [
+          "Biological Classification",
+          "living-world"
+        ],
+        "3": [
+          "Plant Kingdom",
+          "plant-life"
+        ],
+        "4": [
+          "Animal Kingdom",
+          "living-world"
+        ],
+        "5": [
+          "Morphology of Flowering Plants",
+          "plant-life"
+        ],
+        "6": [
+          "Anatomy of Flowering Plants",
+          "plant-life"
+        ],
+        "7": [
+          "Structural Organisation in Animals",
+          "human-biology"
+        ],
+        "8": [
+          "Cell: The Unit of Life",
+          "cell-genetics-evolution"
+        ],
+        "9": [
+          "Biomolecules",
+          "cell-genetics-evolution"
+        ],
+        "10": [
+          "Cell Cycle and Cell Division",
+          "cell-genetics-evolution"
+        ],
+        "11": [
+          "Photosynthesis in Higher Plants",
+          "plant-life"
+        ],
+        "12": [
+          "Respiration in Plants",
+          "plant-life"
+        ],
+        "13": [
+          "Plant Growth and Development",
+          "plant-life"
+        ],
+        "14": [
+          "Breathing and Exchange of Gases",
+          "human-biology"
+        ],
+        "15": [
+          "Body Fluids and Circulation",
+          "human-biology"
+        ],
+        "16": [
+          "Excretory Products and their Elimination",
+          "human-biology"
+        ],
+        "17": [
+          "Locomotion and Movement",
+          "human-biology"
+        ],
+        "18": [
+          "Neural Control and Coordination",
+          "human-biology"
+        ],
+        "19": [
+          "Chemical Coordination and Integration",
+          "human-biology"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-indian-art",
+      "code": "kefa1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "sculpture-and-painting",
+        "architecture"
+      ],
+      "chapters": {
+        "1": [
+          "Prehistoric Rock Paintings",
+          "sculpture-and-painting"
+        ],
+        "2": [
+          "Arts of the Indus Valley",
+          "sculpture-and-painting"
+        ],
+        "3": [
+          "Arts of the Mauryan Period",
+          "sculpture-and-painting"
+        ],
+        "4": [
+          "Post-Mauryan Trends in Indian Art and Architecture",
+          "sculpture-and-painting"
+        ],
+        "5": [
+          "Later Mural Traditions",
+          "sculpture-and-painting"
+        ],
+        "6": [
+          "Temple Architecture and Sculpture",
+          "architecture"
+        ],
+        "7": [
+          "Indian Bronze Sculpture",
+          "sculpture-and-painting"
+        ],
+        "8": [
+          "Some Aspects of Indo-Islamic Architecture",
+          "architecture"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-political-theory",
+      "code": "keps1",
+      "priority": "optional",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "political-theory",
+        "democracy-and-rights"
+      ],
+      "chapters": {
+        "1": [
+          "Political Theory: An Introduction",
+          "political-theory"
+        ],
+        "2": [
+          "Freedom",
+          "political-theory"
+        ],
+        "3": [
+          "Equality",
+          "political-theory"
+        ],
+        "4": [
+          "Social Justice",
+          "political-theory"
+        ],
+        "5": [
+          "Rights",
+          "democracy-and-rights"
+        ],
+        "6": [
+          "Citizenship",
+          "political-theory"
+        ],
+        "7": [
+          "Nationalism",
+          "political-theory"
+        ],
+        "8": [
+          "Secularism",
+          "political-theory"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-themes-in-world-history",
+      "code": "kehs1",
+      "priority": "optional",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "world-history"
+      ],
+      "chapters": {
+        "1": [
+          "Writing and City Life",
+          "world-history"
+        ],
+        "2": [
+          "An Empire Across Three Continents",
+          "world-history"
+        ],
+        "3": [
+          "Changing Traditions (section introduction and Timeline III)",
+          null
+        ],
+        "4": [
+          "The Three Orders",
+          "world-history"
+        ],
+        "5": [
+          "Changing Cultural Traditions",
+          "world-history"
+        ],
+        "6": [
+          "Displacing Indigenous Peoples",
+          "world-history"
+        ],
+        "7": [
+          "Paths to Modernisation",
+          "world-history"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-11-knowledge-traditions",
+      "code": "keks1",
+      "priority": "optional",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "knowledge-traditions",
+        "performing-arts",
+        "architecture"
+      ],
+      "chapters": {
+        "1": [
+          "Language and Literature of India",
+          "knowledge-traditions"
+        ],
+        "2": [
+          "Indian Philosophical Systems",
+          "knowledge-traditions"
+        ],
+        "3": [
+          "Performing Art Traditions in India",
+          "performing-arts"
+        ],
+        "4": [
+          "Indian Art and Architecture",
+          "architecture"
+        ],
+        "5": [
+          "Astronomy in India",
+          "knowledge-traditions"
+        ],
+        "6": [
+          "Mathematics in India",
+          "knowledge-traditions"
+        ],
+        "7": [
+          "Introducing Āyurveda: The Science of Health and Disease",
+          "knowledge-traditions"
+        ],
+        "8": [
+          "Chemistry and Metallurgy in India",
+          "knowledge-traditions"
+        ],
+        "9": [
+          "Yoga",
+          "knowledge-traditions"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-indian-history-1",
+      "code": "lehs1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "ancient-india"
+      ],
+      "chapters": {
+        "1": [
+          "Bricks, Beads and Bones",
+          "ancient-india"
+        ],
+        "2": [
+          "Kings, Farmers and Towns",
+          "ancient-india"
+        ],
+        "3": [
+          "Kinship, Caste and Class",
+          "ancient-india"
+        ],
+        "4": [
+          "Thinkers, Beliefs and Buildings",
+          "ancient-india"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-indian-history-2",
+      "code": "lehs2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "medieval-india"
+      ],
+      "chapters": {
+        "1": [
+          "Through the Eyes of Travellers",
+          "medieval-india"
+        ],
+        "2": [
+          "Bhakti-Sufi Traditions",
+          "medieval-india"
+        ],
+        "3": [
+          "An Imperial Capital: Vijayanagara",
+          "medieval-india"
+        ],
+        "4": [
+          "Peasants, Zamindars and the State",
+          "medieval-india"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-indian-history-3",
+      "code": "lehs3",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "modern-india",
+        "national-movement",
+        "constitution"
+      ],
+      "chapters": {
+        "1": [
+          "Colonialism and the Countryside",
+          "modern-india"
+        ],
+        "2": [
+          "Rebels and the Raj",
+          "modern-india"
+        ],
+        "3": [
+          "Mahatma Gandhi and the Nationalist Movement",
+          "national-movement"
+        ],
+        "4": [
+          "Framing the Constitution",
+          "constitution"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-indian-art",
+      "code": "lefa1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "sculpture-and-painting",
+        "crafts-and-textiles"
+      ],
+      "chapters": {
+        "1": [
+          "The Manuscript Painting Tradition",
+          "sculpture-and-painting"
+        ],
+        "2": [
+          "The Rajasthani Schools of Painting",
+          "sculpture-and-painting"
+        ],
+        "3": [
+          "The Mughal School of Miniature Painting",
+          "sculpture-and-painting"
+        ],
+        "4": [
+          "The Deccani Schools of Painting",
+          "sculpture-and-painting"
+        ],
+        "5": [
+          "The Pahari Schools of Painting",
+          "sculpture-and-painting"
+        ],
+        "6": [
+          "The Bengal School and Cultural Nationalism",
+          "sculpture-and-painting"
+        ],
+        "7": [
+          "The Modern Indian Art",
+          "sculpture-and-painting"
+        ],
+        "8": [
+          "The Living Art Traditions of India",
+          "crafts-and-textiles"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-human-geography",
+      "code": "legy1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "human-geography",
+        "industry-and-infrastructure",
+        "trade-and-globalisation"
+      ],
+      "chapters": {
+        "1": [
+          "Human Geography: Nature and Scope",
+          "human-geography"
+        ],
+        "2": [
+          "The World Population: Distribution, Density and Growth",
+          "human-geography"
+        ],
+        "3": [
+          "Human Development",
+          "human-geography"
+        ],
+        "4": [
+          "Primary Activities",
+          "human-geography"
+        ],
+        "5": [
+          "Secondary Activities",
+          "industry-and-infrastructure"
+        ],
+        "6": [
+          "Tertiary and Quaternary Activities",
+          "human-geography"
+        ],
+        "7": [
+          "Transport and Communication",
+          "human-geography"
+        ],
+        "8": [
+          "International Trade",
+          "trade-and-globalisation"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-india-people-and-economy",
+      "code": "legy2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "indian-geography",
+        "human-geography",
+        "natural-resources",
+        "sustainable-development",
+        "trade-and-globalisation"
+      ],
+      "chapters": {
+        "1": [
+          "Population: Distribution, Density, Growth and Composition",
+          "indian-geography"
+        ],
+        "2": [
+          "Human Settlements",
+          "human-geography"
+        ],
+        "3": [
+          "Land Resources and Agriculture",
+          "indian-geography"
+        ],
+        "4": [
+          "Water Resources",
+          "natural-resources"
+        ],
+        "5": [
+          "Mineral and Energy Resources",
+          "natural-resources"
+        ],
+        "6": [
+          "Planning and Sustainable Development in Indian Context",
+          "sustainable-development"
+        ],
+        "7": [
+          "Transport and Communication",
+          "indian-geography"
+        ],
+        "8": [
+          "International Trade",
+          "trade-and-globalisation"
+        ],
+        "9": [
+          "Geographical Perspective on Selected Issues and Problems",
+          "human-geography"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-macroeconomics",
+      "code": "leec1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "macroeconomics",
+        "national-income",
+        "money-and-banking",
+        "public-finance",
+        "trade-and-globalisation"
+      ],
+      "chapters": {
+        "1": [
+          "Introduction",
+          "macroeconomics"
+        ],
+        "2": [
+          "National Income Accounting",
+          "national-income"
+        ],
+        "3": [
+          "Money and Banking",
+          "money-and-banking"
+        ],
+        "4": [
+          "Determination of Income and Employment",
+          "macroeconomics"
+        ],
+        "5": [
+          "Government Budget and the Economy",
+          "public-finance"
+        ],
+        "6": [
+          "Open Economy",
+          "trade-and-globalisation"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-microeconomics",
+      "code": "leec2",
+      "priority": "optional",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "microeconomics"
+      ],
+      "chapters": {
+        "1": [
+          "Introduction",
+          "microeconomics"
+        ],
+        "2": [
+          "Theory of Consumer Behaviour",
+          "microeconomics"
+        ],
+        "3": [
+          "Production and Costs",
+          "microeconomics"
+        ],
+        "4": [
+          "The Theory of the Firm under Perfect Competition",
+          "microeconomics"
+        ],
+        "5": [
+          "Market Equilibrium",
+          "microeconomics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-biology",
+      "code": "lebo1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "plant-life",
+        "human-biology",
+        "health-and-disease",
+        "cell-genetics-evolution",
+        "ecology",
+        "biodiversity"
+      ],
+      "chapters": {
+        "1": [
+          "Sexual Reproduction in Flowering Plants",
+          "plant-life"
+        ],
+        "2": [
+          "Human Reproduction",
+          "human-biology"
+        ],
+        "3": [
+          "Reproductive Health",
+          "health-and-disease"
+        ],
+        "4": [
+          "Principles of Inheritance and Variation",
+          "cell-genetics-evolution"
+        ],
+        "5": [
+          "Molecular Basis of Inheritance",
+          "cell-genetics-evolution"
+        ],
+        "6": [
+          "Evolution",
+          "cell-genetics-evolution"
+        ],
+        "7": [
+          "Human Health and Disease",
+          "health-and-disease"
+        ],
+        "8": [
+          "Microbes in Human Welfare",
+          "health-and-disease"
+        ],
+        "9": [
+          "Biotechnology: Principles and Processes",
+          "cell-genetics-evolution"
+        ],
+        "10": [
+          "Biotechnology and its Applications",
+          "cell-genetics-evolution"
+        ],
+        "11": [
+          "Organisms and Populations",
+          "ecology"
+        ],
+        "12": [
+          "Ecosystem",
+          "ecology"
+        ],
+        "13": [
+          "Biodiversity and Conservation",
+          "biodiversity"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-world-politics",
+      "code": "leps1",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "world-politics"
+      ],
+      "chapters": {
+        "1": [
+          "The End of Bipolarity",
+          "world-politics"
+        ],
+        "2": [
+          "Contemporary Centres of Power",
+          "world-politics"
+        ],
+        "3": [
+          "Contemporary South Asia",
+          "world-politics"
+        ],
+        "4": [
+          "International Organisations",
+          "world-politics"
+        ],
+        "5": [
+          "Security in the Contemporary World",
+          "world-politics"
+        ],
+        "6": [
+          "Environment and Natural Resources",
+          "world-politics"
+        ],
+        "7": [
+          "Globalisation",
+          "world-politics"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-class-12-politics-since-independence",
+      "code": "leps2",
+      "priority": "core",
+      "edition": "rationalised edition, reprint 2026–27",
+      "topics": [
+        "politics-since-independence",
+        "world-politics"
+      ],
+      "chapters": {
+        "1": [
+          "Challenges of Nation Building",
+          "politics-since-independence"
+        ],
+        "2": [
+          "Era of One-party Dominance",
+          "politics-since-independence"
+        ],
+        "3": [
+          "Politics of Planned Development",
+          "politics-since-independence"
+        ],
+        "4": [
+          "India’s External Relations",
+          "world-politics"
+        ],
+        "5": [
+          "Challenges to and Restoration of the Congress System",
+          "politics-since-independence"
+        ],
+        "6": [
+          "The Crisis of Democratic Order",
+          "politics-since-independence"
+        ],
+        "7": [
+          "Regional Aspirations",
+          "politics-since-independence"
+        ],
+        "8": [
+          "Recent Developments in Indian Politics",
+          "politics-since-independence"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-6-science",
+      "code": "feep2",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "health-and-disease",
+        "crafts-and-textiles",
+        "chemistry",
+        "plant-life",
+        "human-biology",
+        "ecology",
+        "physics",
+        "natural-resources",
+        "pollution"
+      ],
+      "chapters": {
+        "1": [
+          "Food: Where Does It Come From?",
+          "health-and-disease"
+        ],
+        "2": [
+          "Components of Food",
+          "health-and-disease"
+        ],
+        "3": [
+          "Fibre to Fabric",
+          "crafts-and-textiles"
+        ],
+        "4": [
+          "Sorting Materials and Groups",
+          "chemistry"
+        ],
+        "5": [
+          "Separation of Substances",
+          "chemistry"
+        ],
+        "6": [
+          "Changes Around Us",
+          "chemistry"
+        ],
+        "7": [
+          "Getting to Know Plants",
+          "plant-life"
+        ],
+        "8": [
+          "Body Movements",
+          "human-biology"
+        ],
+        "9": [
+          "The Living Organisms and Their Surroundings",
+          "ecology"
+        ],
+        "10": [
+          "Motion and Measurement of Distances",
+          "physics"
+        ],
+        "11": [
+          "Light, Shadows and Reflections",
+          "physics"
+        ],
+        "12": [
+          "Electricity and Circuits",
+          "physics"
+        ],
+        "13": [
+          "Fun with Magnets",
+          "physics"
+        ],
+        "14": [
+          "Water",
+          "natural-resources"
+        ],
+        "15": [
+          "Air Around Us",
+          "natural-resources"
+        ],
+        "16": [
+          "Garbage In, Garbage Out",
+          "pollution"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-7-science",
+      "code": "geep1",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "plant-life",
+        "human-biology",
+        "crafts-and-textiles",
+        "physics",
+        "chemistry",
+        "climate",
+        "physical-geography",
+        "natural-resources",
+        "ecology",
+        "pollution"
+      ],
+      "chapters": {
+        "1": [
+          "Nutrition in Plants",
+          "plant-life"
+        ],
+        "2": [
+          "Nutrition in Animals",
+          "human-biology"
+        ],
+        "3": [
+          "Fibre to Fabric",
+          "crafts-and-textiles"
+        ],
+        "4": [
+          "Heat",
+          "physics"
+        ],
+        "5": [
+          "Acids, Bases and Salts",
+          "chemistry"
+        ],
+        "6": [
+          "Physical and Chemical Changes",
+          "chemistry"
+        ],
+        "7": [
+          "Weather, Climate and Adaptation of Animals to Climate",
+          "climate"
+        ],
+        "8": [
+          "Wind, Storms and Cyclones",
+          "climate"
+        ],
+        "9": [
+          "Soil",
+          "physical-geography"
+        ],
+        "10": [
+          "Respiration in Organisms",
+          "human-biology"
+        ],
+        "11": [
+          "Transportation in Animals and Plants",
+          "human-biology"
+        ],
+        "12": [
+          "Reproduction in Plants",
+          "plant-life"
+        ],
+        "13": [
+          "Motion and Time",
+          "physics"
+        ],
+        "14": [
+          "Electric Current and its Effects",
+          "physics"
+        ],
+        "15": [
+          "Light",
+          "physics"
+        ],
+        "16": [
+          "Water: A Precious Resource",
+          "natural-resources"
+        ],
+        "17": [
+          "Forests: Our Lifeline",
+          "ecology"
+        ],
+        "18": [
+          "Wastewater Story",
+          "pollution"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-8-science",
+      "code": "heep1",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "agriculture-and-rural-development",
+        "living-world",
+        "chemistry",
+        "natural-resources",
+        "biodiversity",
+        "cell-genetics-evolution",
+        "human-biology",
+        "physics",
+        "physical-geography",
+        "astronomy",
+        "pollution"
+      ],
+      "chapters": {
+        "1": [
+          "Crop Production and Management",
+          "agriculture-and-rural-development"
+        ],
+        "2": [
+          "Microorganisms: Friend and Foe",
+          "living-world"
+        ],
+        "3": [
+          "Synthetic Fibres and Plastics",
+          "chemistry"
+        ],
+        "4": [
+          "Materials: Metals and Non-Metals",
+          "chemistry"
+        ],
+        "5": [
+          "Coal and Petroleum",
+          "natural-resources"
+        ],
+        "6": [
+          "Combustion and Flame",
+          "chemistry"
+        ],
+        "7": [
+          "Conservation of Plants and Animals",
+          "biodiversity"
+        ],
+        "8": [
+          "Cell — Structure and Functions",
+          "cell-genetics-evolution"
+        ],
+        "9": [
+          "Reproduction in Animals",
+          "human-biology"
+        ],
+        "10": [
+          "Reaching the Age of Adolescence",
+          "human-biology"
+        ],
+        "11": [
+          "Force and Pressure",
+          "physics"
+        ],
+        "12": [
+          "Friction",
+          "physics"
+        ],
+        "13": [
+          "Sound",
+          "physics"
+        ],
+        "14": [
+          "Chemical Effects of Electric Current",
+          "chemistry"
+        ],
+        "15": [
+          "Some Natural Phenomena",
+          "physical-geography"
+        ],
+        "16": [
+          "Light",
+          "physics"
+        ],
+        "17": [
+          "Stars and the Solar System",
+          "astronomy"
+        ],
+        "18": [
+          "Pollution of Air and Water",
+          "pollution"
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-9-science",
+      "code": "ieep1",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "chemistry",
+        "cell-genetics-evolution",
+        "human-biology",
+        "living-world",
+        "physics",
+        "health-and-disease",
+        "natural-resources",
+        "agriculture-and-rural-development"
+      ],
+      "chapters": {
+        "1": [
+          "Matter in Our Surroundings",
+          "chemistry"
+        ],
+        "2": [
+          "Is Matter Around Us Pure?",
+          "chemistry"
+        ],
+        "3": [
+          "Atoms and Molecules",
+          "chemistry"
+        ],
+        "4": [
+          "Structure of the Atom",
+          "chemistry"
+        ],
+        "5": [
+          "The Fundamental Unit of Life",
+          "cell-genetics-evolution"
+        ],
+        "6": [
+          "Tissues",
+          "human-biology"
+        ],
+        "7": [
+          "Diversity in Living Organisms",
+          "living-world"
+        ],
+        "8": [
+          "Motion",
+          "physics"
+        ],
+        "9": [
+          "Force and Laws of Motion",
+          "physics"
+        ],
+        "10": [
+          "Gravitation",
+          "physics"
+        ],
+        "11": [
+          "Work and Energy",
+          "physics"
+        ],
+        "12": [
+          "Sound",
+          "physics"
+        ],
+        "13": [
+          "Why Do We Fall Ill?",
+          "health-and-disease"
+        ],
+        "14": [
+          "Natural Resources",
+          "natural-resources"
+        ],
+        "15": [
+          "Improvement in Food Resources",
+          "agriculture-and-rural-development"
+        ],
+        "16": [
+          "Sample Question Paper — I",
+          null
+        ],
+        "17": [
+          "Sample Question Paper — II",
+          null
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-10-science",
+      "code": "jeep1",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "chemistry",
+        "human-biology",
+        "cell-genetics-evolution",
+        "physics",
+        "natural-resources",
+        "ecology"
+      ],
+      "chapters": {
+        "1": [
+          "Chemical Reactions and Equations",
+          "chemistry"
+        ],
+        "2": [
+          "Acids, Bases and Salts",
+          "chemistry"
+        ],
+        "3": [
+          "Metals and Non-Metals",
+          "chemistry"
+        ],
+        "4": [
+          "Carbon and its Compounds",
+          "chemistry"
+        ],
+        "5": [
+          "Periodic Classification of Elements",
+          "chemistry"
+        ],
+        "6": [
+          "Life Processes",
+          "human-biology"
+        ],
+        "7": [
+          "Control and Coordination",
+          "human-biology"
+        ],
+        "8": [
+          "How do Organisms Reproduce?",
+          "cell-genetics-evolution"
+        ],
+        "9": [
+          "Heredity and Evolution",
+          "cell-genetics-evolution"
+        ],
+        "10": [
+          "Light: Reflection and Refraction",
+          "physics"
+        ],
+        "11": [
+          "The Human Eye and the Colourful World",
+          "physics"
+        ],
+        "12": [
+          "Electricity",
+          "physics"
+        ],
+        "13": [
+          "Magnetic Effects of Electric Current",
+          "physics"
+        ],
+        "14": [
+          "Sources of Energy",
+          "natural-resources"
+        ],
+        "15": [
+          "Our Environment",
+          "ecology"
+        ],
+        "16": [
+          "Management of Natural Resources",
+          "natural-resources"
+        ],
+        "17": [
+          "Sample Question Paper — I",
+          null
+        ],
+        "18": [
+          "Sample Question Paper — II",
+          null
+        ]
+      },
+      "target": 4000
+    },
+    {
+      "id": "ncert-exemplar-class-11-physics",
+      "code": "keep3",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "physics"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "Physical World",
+          "physics"
+        ],
+        "2": [
+          "Units and Measurements",
+          "physics"
+        ],
+        "3": [
+          "Motion in a Straight Line",
+          "physics"
+        ],
+        "4": [
+          "Motion in a Plane",
+          "physics"
+        ],
+        "5": [
+          "Laws of Motion",
+          "physics"
+        ],
+        "6": [
+          "Work, Energy and Power",
+          "physics"
+        ],
+        "7": [
+          "System of Particles and Rotational Motion",
+          "physics"
+        ],
+        "8": [
+          "Gravitation",
+          "physics"
+        ],
+        "9": [
+          "Mechanical Properties of Solids",
+          "physics"
+        ],
+        "10": [
+          "Mechanical Properties of Fluids",
+          "physics"
+        ],
+        "11": [
+          "Thermal Properties of Matter",
+          "physics"
+        ],
+        "12": [
+          "Thermodynamics",
+          "physics"
+        ],
+        "13": [
+          "Kinetic Theory",
+          "physics"
+        ],
+        "14": [
+          "Oscillations",
+          "physics"
+        ],
+        "15": [
+          "Waves",
+          "physics"
+        ],
+        "16": [
+          "Answers and sample papers",
+          null
+        ],
+        "17": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    },
+    {
+      "id": "ncert-exemplar-class-11-chemistry",
+      "code": "keep5",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "chemistry"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "Some Basic Concepts of Chemistry",
+          "chemistry"
+        ],
+        "2": [
+          "Structure of Atom",
+          "chemistry"
+        ],
+        "3": [
+          "Classification of Elements and Periodicity in Properties",
+          "chemistry"
+        ],
+        "4": [
+          "Chemical Bonding and Molecular Structure",
+          "chemistry"
+        ],
+        "5": [
+          "States of Matter",
+          "chemistry"
+        ],
+        "6": [
+          "Thermodynamics",
+          "chemistry"
+        ],
+        "7": [
+          "Equilibrium",
+          "chemistry"
+        ],
+        "8": [
+          "Redox Reactions",
+          "chemistry"
+        ],
+        "9": [
+          "Hydrogen",
+          "chemistry"
+        ],
+        "10": [
+          "The s-Block Elements",
+          "chemistry"
+        ],
+        "11": [
+          "The p-Block Elements",
+          "chemistry"
+        ],
+        "12": [
+          "Organic Chemistry: Some Basic Principles and Techniques",
+          "chemistry"
+        ],
+        "13": [
+          "Hydrocarbons",
+          "chemistry"
+        ],
+        "14": [
+          "Environmental Chemistry",
+          "chemistry"
+        ],
+        "15": [
+          "Answers and sample papers",
+          null
+        ],
+        "16": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    },
+    {
+      "id": "ncert-exemplar-class-11-biology",
+      "code": "keep4",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "living-world",
+        "plant-life",
+        "human-biology",
+        "cell-genetics-evolution"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "The Living World",
+          "living-world"
+        ],
+        "2": [
+          "Biological Classification",
+          "living-world"
+        ],
+        "3": [
+          "Plant Kingdom",
+          "plant-life"
+        ],
+        "4": [
+          "Animal Kingdom",
+          "living-world"
+        ],
+        "5": [
+          "Morphology of Flowering Plants",
+          "plant-life"
+        ],
+        "6": [
+          "Anatomy of Flowering Plants",
+          "plant-life"
+        ],
+        "7": [
+          "Structural Organisation in Animals",
+          "human-biology"
+        ],
+        "8": [
+          "Cell: The Unit of Life",
+          "cell-genetics-evolution"
+        ],
+        "9": [
+          "Biomolecules",
+          "cell-genetics-evolution"
+        ],
+        "10": [
+          "Cell Cycle and Cell Division",
+          "cell-genetics-evolution"
+        ],
+        "11": [
+          "Transport in Plants",
+          "plant-life"
+        ],
+        "12": [
+          "Mineral Nutrition",
+          "plant-life"
+        ],
+        "13": [
+          "Photosynthesis in Higher Plants",
+          "plant-life"
+        ],
+        "14": [
+          "Respiration in Plants",
+          "plant-life"
+        ],
+        "15": [
+          "Plant Growth and Development",
+          "plant-life"
+        ],
+        "16": [
+          "Digestion and Absorption",
+          "human-biology"
+        ],
+        "17": [
+          "Breathing and Exchange of Gases",
+          "human-biology"
+        ],
+        "18": [
+          "Body Fluids and Circulation",
+          "human-biology"
+        ],
+        "19": [
+          "Excretory Products and Their Elimination",
+          "human-biology"
+        ],
+        "20": [
+          "Locomotion and Movement",
+          "human-biology"
+        ],
+        "21": [
+          "Neural Control and Coordination",
+          "human-biology"
+        ],
+        "22": [
+          "Chemical Coordination and Integration",
+          "human-biology"
+        ],
+        "23": [
+          "Answers and sample papers",
+          null
+        ],
+        "24": [
+          "Answers and sample papers",
+          null
+        ],
+        "25": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    },
+    {
+      "id": "ncert-exemplar-class-12-physics",
+      "code": "leep1",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "physics"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "Electric Charges and Fields",
+          "physics"
+        ],
+        "2": [
+          "Electrostatic Potential and Capacitance",
+          "physics"
+        ],
+        "3": [
+          "Current Electricity",
+          "physics"
+        ],
+        "4": [
+          "Moving Charges and Magnetism",
+          "physics"
+        ],
+        "5": [
+          "Magnetism and Matter",
+          "physics"
+        ],
+        "6": [
+          "Electromagnetic Induction",
+          "physics"
+        ],
+        "7": [
+          "Alternating Current",
+          "physics"
+        ],
+        "8": [
+          "Electromagnetic Waves",
+          "physics"
+        ],
+        "9": [
+          "Ray Optics and Optical Instruments",
+          "physics"
+        ],
+        "10": [
+          "Wave Optics",
+          "physics"
+        ],
+        "11": [
+          "Dual Nature of Radiation and Matter",
+          "physics"
+        ],
+        "12": [
+          "Atoms",
+          "physics"
+        ],
+        "13": [
+          "Nuclei",
+          "physics"
+        ],
+        "14": [
+          "Semiconductor Electronics: Materials, Devices and Simple Circuits",
+          "physics"
+        ],
+        "15": [
+          "Communication Systems",
+          "physics"
+        ],
+        "16": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    },
+    {
+      "id": "ncert-exemplar-class-12-chemistry",
+      "code": "leep5",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "chemistry"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "The Solid State",
+          "chemistry"
+        ],
+        "2": [
+          "Solutions",
+          "chemistry"
+        ],
+        "3": [
+          "Electrochemistry",
+          "chemistry"
+        ],
+        "4": [
+          "Chemical Kinetics",
+          "chemistry"
+        ],
+        "5": [
+          "Surface Chemistry",
+          "chemistry"
+        ],
+        "6": [
+          "General Principles and Processes of Isolation of Elements",
+          "chemistry"
+        ],
+        "7": [
+          "The p-Block Elements",
+          "chemistry"
+        ],
+        "8": [
+          "The d- and f-Block Elements",
+          "chemistry"
+        ],
+        "9": [
+          "Coordination Compounds",
+          "chemistry"
+        ],
+        "10": [
+          "Haloalkanes and Haloarenes",
+          "chemistry"
+        ],
+        "11": [
+          "Alcohols, Phenols and Ethers",
+          "chemistry"
+        ],
+        "12": [
+          "Aldehydes, Ketones and Carboxylic Acids",
+          "chemistry"
+        ],
+        "13": [
+          "Amines",
+          "chemistry"
+        ],
+        "14": [
+          "Biomolecules",
+          "chemistry"
+        ],
+        "15": [
+          "Polymers",
+          "chemistry"
+        ],
+        "16": [
+          "Chemistry in Everyday Life",
+          "chemistry"
+        ],
+        "17": [
+          "Answers and sample papers",
+          null
+        ],
+        "18": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    },
+    {
+      "id": "ncert-exemplar-class-12-biology",
+      "code": "leep4",
+      "kind": "exemplar",
+      "priority": "foundation",
+      "edition": "NCERT Exemplar Problems",
+      "topics": [
+        "living-world",
+        "plant-life",
+        "human-biology",
+        "health-and-disease",
+        "cell-genetics-evolution",
+        "ecology",
+        "biodiversity",
+        "environmental-governance"
+      ],
+      "target": 4000,
+      "chapters": {
+        "1": [
+          "Reproduction in Organisms",
+          "living-world"
+        ],
+        "2": [
+          "Sexual Reproduction in Flowering Plants",
+          "plant-life"
+        ],
+        "3": [
+          "Human Reproduction",
+          "human-biology"
+        ],
+        "4": [
+          "Reproductive Health",
+          "health-and-disease"
+        ],
+        "5": [
+          "Principles of Inheritance and Variation",
+          "cell-genetics-evolution"
+        ],
+        "6": [
+          "Molecular Basis of Inheritance",
+          "cell-genetics-evolution"
+        ],
+        "7": [
+          "Evolution",
+          "cell-genetics-evolution"
+        ],
+        "8": [
+          "Human Health and Disease",
+          "health-and-disease"
+        ],
+        "9": [
+          "Strategies for Enhancement in Food Production",
+          "living-world"
+        ],
+        "10": [
+          "Microbes in Human Welfare",
+          "health-and-disease"
+        ],
+        "11": [
+          "Biotechnology: Principles and Processes",
+          "cell-genetics-evolution"
+        ],
+        "12": [
+          "Biotechnology and its Applications",
+          "cell-genetics-evolution"
+        ],
+        "13": [
+          "Organisms and Populations",
+          "ecology"
+        ],
+        "14": [
+          "Ecosystem",
+          "ecology"
+        ],
+        "15": [
+          "Biodiversity and Conservation",
+          "biodiversity"
+        ],
+        "16": [
+          "Environmental Issues",
+          "environmental-governance"
+        ],
+        "17": [
+          "Answers and sample papers",
+          null
+        ],
+        "18": [
+          "Answers and sample papers",
+          null
+        ],
+        "19": [
+          "Answers and sample papers",
+          null
+        ]
+      }
+    }
+  ]
+}

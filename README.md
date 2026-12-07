@@ -1,4 +1,4 @@
-# UPSC Prep
+# QuizBattel
 
 A quiz app for UPSC preparation with solo practice and multiplayer rooms.
 
@@ -14,4 +14,6 @@ cd upse-app
 
 Keep frontend changes in `frontend/`, push them to `codex/frontend`, and open a pull request to `main`. The [frontend README](frontend/README.md) covers API setup.
 
-Use `https://upsc-prep.2.24.61.239.nip.io/api/v1` for the hosted API. For local development with Node.js 24 or later, run `cd backend && npm ci && npm start`. The local API listens at `http://127.0.0.1:3000`. See the [backend guide](backend/README.md#neon-and-local-verification) for the Neon setup and build commands.
+For local development with Node.js 24 or later, run `npm --prefix backend ci` and `npm --prefix backend start` in one terminal. In another, run `npm --prefix frontend ci` and `npm --prefix frontend run dev`, then open `http://localhost:5173`. Vite proxies `/api/v1` to the local API on port 3000.
+
+See the [Docker deployment guide](docs/deployment.md) for production setup, the [content pipeline](docs/content-pipeline.md) for publishing reviewed questions, and the [imported question pools](docs/content-imports.md) for the UPSC/KSG/NCERT material in the bank.

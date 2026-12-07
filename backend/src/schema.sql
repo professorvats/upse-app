@@ -141,6 +141,8 @@ CREATE TABLE IF NOT EXISTS questions (
   language TEXT NOT NULL DEFAULT 'en',
   source_id TEXT NOT NULL REFERENCES sources(id),
   chapter_id TEXT REFERENCES chapters(id),
+  paper TEXT,
+  paper_year INTEGER,
   origin TEXT NOT NULL CHECK (origin IN ('curated', 'generated', 'imported')),
   origin_key TEXT NOT NULL,
   locator TEXT,
@@ -181,4 +183,19 @@ CREATE TABLE IF NOT EXISTS pipeline_runs (
   stats TEXT NOT NULL,
   started_at BIGINT NOT NULL,
   finished_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS google_accounts (
+  subject TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL UNIQUE REFERENCES profiles(id)
+);
+CREATE TABLE IF NOT EXISTS account_sessions (
+  token_hash TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL REFERENCES profiles(id),
+  expires_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+  profile_id TEXT PRIMARY KEY REFERENCES profiles(id),
+  provider_id TEXT NOT NULL UNIQUE,
+  plan TEXT NOT NULL
 );

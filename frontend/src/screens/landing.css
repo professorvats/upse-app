@@ -199,3 +199,6 @@
   .home-bento .quiz-disclosure { gap: var(--space-2); }
   .room-feed .well { display: none; }
 }
+.home-page--landing {--landing-bg:#251849}
+.landing-hero {--landing-blue:#e8dbff;--landing-muted:#e4dbef;--landing-paper:#fcfaff}
+.landing-intro {background:radial-gradient(ellipse at top right,#513987 0,transparent 65%),var(--landing-bg)}

@@ -4,6 +4,11 @@ import pg from 'pg';
 
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
+// Columns added after the first release. `CREATE TABLE IF NOT EXISTS` leaves an existing table alone,
+// so each is added by hand; both engines allow the same ALTER once the column is missing.
+const columns = [['paper', 'TEXT'], ['paper_year', 'INTEGER']];
+const paperIndex = 'CREATE INDEX IF NOT EXISTS questions_paper ON questions(paper, paper_year)';
+
 // `init` creates the schema and, in the same transaction, lets `seed` fill in the content that must
 // always exist. Every later `transaction` hands `work` one connection with `?` placeholders.
 export function createDatabase({ filename, databaseUrl, onError }) {
@@ -28,6 +33,11 @@ export function createDatabase({ filename, databaseUrl, onError }) {
       async init(seed) {
         db.exec('PRAGMA journal_mode = WAL;');
         db.exec(schema.replaceAll('BIGINT', 'INTEGER').replaceAll('\n);', '\n) STRICT;'));
+        const present = new Set(db.prepare('PRAGMA table_info(questions)').all().map(column => column.name));
+        for (const [name, type] of columns) {
+          if (!present.has(name)) db.exec(`ALTER TABLE questions ADD COLUMN ${name} ${type}`);
+        }
+        db.exec(paperIndex);
         if (seed) await api.transaction('write', seed);
       },
       transaction(mode, work) {
@@ -83,6 +93,10 @@ export function createDatabase({ filename, databaseUrl, onError }) {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(63210174)');
         await client.query(schema);
+        for (const [name, type] of columns) {
+          await client.query(`ALTER TABLE questions ADD COLUMN IF NOT EXISTS ${name} ${type}`);
+        }
+        await client.query(paperIndex);
         if (seed) await seed(queriesFor(client)(''));
         await client.query('COMMIT');
       } catch (error) {
