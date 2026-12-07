@@ -48,3 +48,19 @@
   .daily-activity { padding-block: 7px; }
   .daily-activity-chart { height: 46px; }
 }
+
+@media (prefers-color-scheme: dark) {
+  .progress-bento > header, .daily-activity, .daily-activity-chart,
+  .subject-progress li { border-color: var(--hairline); }
+  .progress-totals > div, .daily-activity-chart button[aria-pressed="true"],
+  .subject-progress-icon { background: var(--accent-soft); color: var(--on-accent-soft); }
+  .progress-totals > div + div { background: var(--success-soft); color: var(--success); }
+  .accuracy-change, .daily-activity-dates, .daily-activity-detail,
+  .subject-progress-name small { color: var(--ink-muted); }
+  .accuracy-change[data-trend="up"] { color: var(--success); }
+  .accuracy-change[data-trend="down"] { color: var(--warning); }
+  .daily-activity-bar, .subject-meter > span { background: var(--accent); }
+  .daily-activity-chart button[aria-pressed="true"] .daily-activity-bar { background: var(--accent-hover); }
+  .daily-activity-bar[data-empty], .subject-meter { background: var(--hairline); }
+  .subject-progress-score { color: var(--ink); }
+}

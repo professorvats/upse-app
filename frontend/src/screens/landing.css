@@ -393,3 +393,41 @@
   .workspace-content { padding-block-start: 9px; gap: 8px 12px; }
   .card.home-tile { padding-block: 10px; }
 }
+
+@media (prefers-color-scheme: dark) {
+  .workspace { background: var(--canvas); }
+  .workspace > .appbar, .workspace-nav {
+    background: var(--surface);
+    border-color: var(--hairline);
+  }
+  .workspace-nav a, .admin-totals dt, .admin-row-button small,
+  .admin-set-row li span:last-child { color: var(--ink-muted); }
+  .workspace-nav a:hover { background: var(--surface-raised); color: var(--ink); }
+  .workspace-nav a[aria-current="page"],
+  .admin-table thead { background: var(--accent-soft); color: var(--on-accent-soft); }
+  .workspace .home-tile, .history-resume, .admin-totals, .admin-totals > div + div,
+  .admin-table, .admin-table th, .admin-table td,
+  .admin-set-row li + li { border-color: var(--hairline); }
+  .workspace .leaderboard, .admin-table, .landing-warmup { background: var(--surface); }
+  .admin-table td[data-empty] { background: var(--warning-soft); color: var(--warning); }
+  .admin-row-button { color: var(--ink); }
+  .admin-row-button:hover { color: var(--accent); }
+  .admin-set-row { background: var(--surface-sunken); }
+  .library-quiz__icon[data-subject="geography"] { background: #253347; color: #bddbff; }
+  .library-quiz__icon[data-subject="history"] { background: #412b20; color: #ffc6a1; }
+  .library-quiz__icon[data-subject="economy"] { background: var(--accent-soft); color: var(--on-accent-soft); }
+  .library-quiz__icon[data-subject="environment"] { background: var(--success-soft); color: var(--success); }
+  .library-quiz__icon[data-subject="science"] { background: #20383d; color: #a8e0e8; }
+  .landing-warmup { border-color: var(--control-edge); color: var(--ink); }
+  .warmup-back--far { background: #46345d; }
+  .warmup-back--near { background: #533a32; }
+  .warmup-top { border-color: var(--hairline); }
+  .warmup-top, .warmup-subject { color: var(--ink-muted); }
+  .warmup-letter { background: var(--accent-soft); color: var(--on-accent-soft); }
+  .warmup-answers button { background: var(--surface-raised); border-color: var(--control-edge); }
+  .warmup-answers button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .warmup-answers button[data-result="correct"] { background: var(--success-soft); color: var(--success); border-color: var(--success); }
+  .warmup-answers button[data-result="incorrect"] { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+  .warmup-feedback:not(:empty) { color: var(--ink-muted); }
+  .warmup-controls { border-color: var(--hairline); }
+}

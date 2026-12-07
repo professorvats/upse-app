@@ -7,3 +7,12 @@
 .result-metrics .result-accuracy[data-tone="building"] { color: #7a452a; background: #faede2; }
 .accuracy-track { width: 20px; height: 4px; border-radius: 99px; background: currentColor; background: color-mix(in srgb, currentColor 22%, transparent); }
 .accuracy-track > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+
+@media (prefers-color-scheme: dark) {
+  .result-metrics > span { background: var(--surface-raised); color: var(--ink-muted); }
+  .result-metrics .result-correct { background: var(--accent-soft); color: var(--on-accent-soft); }
+  .result-metrics .result-place { background: var(--warning-soft); color: var(--warning); }
+  .result-metrics .result-accuracy[data-tone="strong"] { background: var(--success-soft); color: var(--success); }
+  .result-metrics .result-accuracy[data-tone="steady"] { background: #253347; color: #bddbff; }
+  .result-metrics .result-accuracy[data-tone="building"] { background: #412b20; color: #ffc6a1; }
+}
