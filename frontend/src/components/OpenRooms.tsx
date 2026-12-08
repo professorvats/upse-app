@@ -6,7 +6,6 @@ import { href, navigate } from '../router';
 import { rememberRoom, saveAdmission } from '../session';
 import { closesIn } from '../useRoom';
 import { SubjectIcon } from './Icon';
-import { Alert } from './ui';
 
 /** Join or create a room, using the current account or a saved guest profile, then open it. */
 export function useRoomActions() {
@@ -92,38 +91,29 @@ export function useRoomActions() {
   };
 }
 
-/** A list of open rooms with a Join button each. */
-export function OpenRoomList({ list, error, showQuiz, empty, onJoin, busy, onRetry, preview = false }: {
-  list: PublicRoom[] | null;
-  error: string | null;
+/** Show rooms that can be joined and started directly from the list. */
+export function OpenRoomList({ list, showQuiz, empty, onStart, busy }: {
+  list: PublicRoom[];
   showQuiz: boolean;
-  preview?: boolean;
-  onRetry?: () => void;
   empty: string;
-  onJoin: (code: string) => void;
+  onStart: (code: string) => void;
   busy: string | null;
 }) {
-  if (error) return <div className="library-error"><Alert>{error}</Alert>
-    {onRetry && <button className="btn btn--secondary" onClick={onRetry}>Try again</button>}
-  </div>;
-  if (!list) return <div className="list"><p className="small" role="status">Loading rooms…</p>
-    {[0, 1].map(i => <div key={i} className="skeleton" aria-hidden="true" />)}
-  </div>;
   if (list.length === 0) return <p className="empty">{empty}</p>;
   return (
     <ul className="list">
       {list.map(r => (
-        <li key={r.code} className="li li--lg">
+        <li key={r.code} className="li li--lg room-row">
           <span className="library-quiz__icon" data-subject={r.quiz.subjectId} aria-hidden="true"><SubjectIcon subjectId={r.quiz.subjectId} topicId={r.quiz.topicId} /></span>
           <div className="room-row__text">
             <div className="li__title">{showQuiz ? r.quiz.title : `Room ${r.code}`}</div>
             <div className="small">{showQuiz ? r.quiz.subject : closesIn(r.closesAt)} · {r.quiz.questionCount} questions</div>
-            <span className="badge badge--neutral">{r.playingCount ? `${r.playingCount} playing`
-              : `${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'}`}</span>
           </div>
-          <button className="btn btn--primary room-join" disabled={busy === r.code} onClick={() => onJoin(r.code)}
-            aria-label={`${preview ? 'View' : 'Join'} ${r.quiz.title}, room ${r.code}`}>
-            {busy === r.code ? 'Joining…' : preview ? 'Details' : 'Join'}
+          <span className="badge badge--neutral">{r.playingCount ? `${r.playingCount} playing`
+            : `${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'}`}</span>
+          <button type="button" className="btn btn--primary room-join" disabled={busy !== null} onClick={() => onStart(r.code)}
+            aria-label={`${busy === r.code ? 'Starting' : 'Start quiz:'} ${r.quiz.title}, room ${r.code}`}>
+            {busy === r.code ? 'Starting…' : 'Start quiz'}
           </button>
         </li>
       ))}

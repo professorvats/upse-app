@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type LibraryDimension, type LibraryPage, type LibraryScope, type QuizSummary } from '../api';
-import { ROOM_CODE, rooms, type PublicRoom } from '../rooms';
+import { ROOM_CODE, rooms } from '../rooms';
 import { href, navigate, type QuizTab } from '../router';
 import { Icon, SubjectIcon, type IconName } from '../components/Icon';
 import { Alert, AppBar } from '../components/ui';
@@ -25,6 +25,8 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
   const [quickPlay, setQuickPlay] = useState<QuizSummary | 'timed'>();
   const playQuery = new URLSearchParams(query);
   playQuery.delete('view');
+  playQuery.delete('topic');
+  playQuery.delete('book');
   const rankings = results && query.get('view') === 'rankings';
   const section = results ? rankings ? 'rankings' : 'progress' : tab === 'mine' ? 'global' : tab;
   const destinations: { value: string; label: string; icon: IconName; url: string }[] = [
@@ -75,7 +77,6 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
           onClose={() => setQuickPlay(undefined)}><SoloSetup actions={actions} /></QuizDialog>}
         {dashboard && quickPlay && quickPlay !== 'timed' && <QuizPlayDialog actions={actions} target={{ quiz: quickPlay }}
           onClose={() => setQuickPlay(undefined)} />}
-        <footer className="privacy-footer"><a href="/privacy.html">Privacy and contact</a></footer>
       </div>
     </main>
   </div>;
@@ -101,10 +102,8 @@ function SchoolResources() {
 const pageSize = 10;
 
 const filters = [
-  ['subjectId', 'subject', 'Subject', 'All subjects'],
   ['classLevel', 'class', 'Class', 'All classes'],
-  ['topicId', 'topic', 'Topic', 'All topics'],
-  ['sourceId', 'book', 'Source', 'All sources'],
+  ['subjectId', 'subject', 'Subject', 'All subjects'],
   ['chapterId', 'chapter', 'Chapter', 'All chapters'],
 ] as const;
 
@@ -175,10 +174,8 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
         }
       }
     }
-    if (key === 'subjectId' || key === 'classLevel') {
-      next.delete('topic'); next.delete('book'); next.delete('chapter');
-    }
-    if (key === 'topicId' || key === 'sourceId') next.delete('chapter');
+    if (key === 'classLevel') next.delete('subject');
+    if (key === 'classLevel' || key === 'subjectId') next.delete('chapter');
     navigate(href.browse('library', next));
   }
 
@@ -240,7 +237,7 @@ function FeedError({ error, retry }: { error: string; retry: () => void }) {
 
 export function RoomsHub({ onCreate, quizId }: { onCreate: () => void; quizId?: string }) {
   const actions = useRoomActions();
-  const [preview, setPreview] = useState<PublicRoom | 'code'>();
+  const [showJoin, setShowJoin] = useState(false);
   const load = useCallback(async (offset: number) => {
     const rows = await (await rooms()).publicRooms({ quizId, feed: 'home', limit: pageSize + 1, offset });
     return { items: rows.slice(0, pageSize), next: rows.length > pageSize ? offset + pageSize : null };
@@ -262,32 +259,26 @@ export function RoomsHub({ onCreate, quizId }: { onCreate: () => void; quizId?: 
     <div className="spread">
       <h2 className="home-tile-title">{quizId ? 'Rooms for this quiz' : 'Live rooms'}</h2>
       <div className="inline">
-        {!quizId && <button type="button" className="btn btn--secondary" onClick={() => { actions.clearError(); setPreview('code'); }}>
+        {!quizId && <button type="button" className="btn btn--secondary" disabled={actions.busy !== null}
+          onClick={() => { actions.clearError(); setShowJoin(true); }}>
           Join by code
         </button>}
         <button type="button" className="btn btn--accent" onClick={onCreate}><Icon name="plus" />Create room</button>
       </div>
     </div>
+    {!showJoin && actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
     <div className="feed-window panel-scroll room-feed" tabIndex={0} role="region" aria-label="Active rooms"
       ref={feed.viewport} aria-busy={feed.pending}>
-      {feed.items && active && (active.length || (!feed.pending && !feed.error)) && <OpenRoomList list={active} error={null} showQuiz={!quizId}
-        busy={actions.busy} preview onJoin={code => { actions.clearError(); setPreview(active.find(room => room.code === code)); }}
+      {feed.items && active && (active.length || (!feed.pending && !feed.error)) && <OpenRoomList list={active} showQuiz={!quizId} busy={actions.busy} onStart={code => actions.join(code, true)}
         empty="No rooms available to join right now." />}
       {feed.error && <FeedError error={feed.error} retry={feed.retry} />}
       <FeedEnd feed={feed} />
     </div>
-    {preview === 'code' ? <QuizDialog title="Join with a code" busy={actions.busy !== null} onClose={() => setPreview(undefined)}>
+    {showJoin && <QuizDialog title="Join with a code" busy={actions.busy !== null} onClose={() => {
+      actions.clearError();
+      setShowJoin(false);
+    }}>
       <JoinCard busy={actions.busy} onJoin={code => actions.join(code, true)} error={actions.error} />
-    </QuizDialog> : preview && <QuizDialog title={preview.quiz.title} subtitle={`Hosted by ${preview.creatorName} · Room ${preview.code}`}
-      busy={actions.busy !== null} onClose={() => setPreview(undefined)}>
-      <div className="room-preview">
-        <p>{preview.quiz.subject} · {preview.quiz.questionCount} questions · {preview.playerCount} {preview.playerCount === 1 ? 'player' : 'players'}</p>
-        {actions.error && <Alert>{actions.error}</Alert>}
-        <button type="button" className="btn btn--primary" disabled={actions.busy !== null || actions.unavailable.includes(preview.code)}
-          onClick={() => actions.join(preview.code, true)}>
-          {actions.busy ? 'Joining…' : 'Join and start quiz'} <Icon name="arrowRight" />
-        </button>
-      </div>
     </QuizDialog>}
   </section>;
 }

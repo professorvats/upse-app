@@ -483,7 +483,16 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 .join-card .small { margin-top: var(--space-1); }
 .join-card .input { min-width: 0; }
 .room-row__text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
-.rooms-browser .li--lg { flex-wrap: nowrap; }
+.rooms-browser .room-row { flex-wrap: nowrap; }
+@media (max-width: 420px) {
+  .rooms-browser .room-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .room-row > :is(.library-quiz__icon, .room-row__text) { grid-row: 1 / span 2; }
+  .room-row > :is(.badge, .room-join) { grid-column: 3; justify-self: end; }
+}
 .lobby-grid { display: grid; gap: var(--space-4); align-items: start; }
 .lobby-grid--invites {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -585,8 +594,6 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 
 .progress__continuous { flex: 1; min-width: 0; height: 8px; accent-color: var(--primary); }
 
-.privacy-footer { padding: 16px; text-align: center; font-size: 13px; }
-.privacy-footer a { color: var(--ink-muted); text-underline-offset: 3px; }
 
 @media (max-width: 600px) {
   .appbar__end { flex: 1 1 auto; }
@@ -609,6 +616,7 @@ button.option:hover:not([disabled]) { background: var(--accent-soft); }
 #root > .container > main { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 #root > .container > :is(.center-card, .solo-setup) { flex: 0 1 auto; }
 .panel-scroll { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b6a9c7 transparent; }
+.ranking-window.panel-scroll { scrollbar-width: none; }
 .panel-scroll:focus-visible { outline-offset: -2px; }
 .card:has(> .panel-scroll) { min-height: 0; }
 .leaderboard:not(.leaderboard--periods) .ranking-window { flex: 1 1 auto; max-height: calc(5 * var(--player-row) + 4 * var(--space-2)); }

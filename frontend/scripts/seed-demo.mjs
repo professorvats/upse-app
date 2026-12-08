@@ -9,6 +9,7 @@
 // Rooms stay open for up to 7 days, so rerun it before a demo if they have expired.
 // Run from the repository root: it reads the answer key from backend/src/quizzes.js.
 
+import { practiceQuestions } from '../../backend/src/practice-bank.js';
 import { quizzes } from '../../backend/src/quizzes.js';
 
 const BASE = process.env.API_BASE ?? 'https://upsc-prep.2.24.61.239.nip.io/api/v1';
@@ -48,15 +49,18 @@ const ROOMS = [
   ['indian-parliament', 'Farhan', 168, ['Meera', 'Nandini', 'Dev', 'Yash', 'Aisha'], [], ['Kabir']],
 ];
 
-const answerKey = Object.fromEntries(quizzes.map(q => [q.id, Object.fromEntries(q.questions.map(x => [x.id, x.correctOptionId]))]));
+const answerKey = new Map([
+  ...quizzes.flatMap(quiz => quiz.questions.map(q => [q.id, q.correctOptionId])),
+  ...practiceQuestions.map(q => [q.id, String(q.answer + 1)]),
+]);
 
-async function play(code, token, quizId, person, stopAfter = Infinity) {
+async function play(code, token, person, stopAfter = Infinity) {
   let room = await call(`/rooms/${code}/start`, { method: 'POST', token });
   let answered = 0;
   while (room.you.attempt === 'playing' && answered < stopAfter) {
     const q = room.question;
     await sleep(between(...person.pace) * 1000);
-    const right = answerKey[quizId]?.[q.id];
+    const right = answerKey.get(q.id);
     const wrong = q.options.map(o => o.id).filter(id => id !== right);
     const pick = right && Math.random() < person.skill ? right : wrong[Math.floor(Math.random() * wrong.length)];
     room = await call(`/rooms/${code}/answers`, { method: 'POST', token, body: { questionId: q.id, optionId: pick } });
@@ -69,7 +73,7 @@ async function play(code, token, quizId, person, stopAfter = Infinity) {
 }
 
 console.log(`Seeding demo data on ${BASE}`);
-const known = new Set(quizzes.map(q => q.id));
+const known = new Map(quizzes.map(q => [q.id, q]));
 const profiles = {};
 for (const name of Object.keys(PEOPLE)) {
   profiles[name] = await call('/profiles', { method: 'POST', body: { name } });
@@ -77,9 +81,13 @@ for (const name of Object.keys(PEOPLE)) {
 console.log(`Created ${Object.keys(profiles).length} players`);
 
 const jobs = ROOMS.filter(([quizId]) => known.has(quizId)).map(async ([quizId, creator, hours, finishers, playing, idle]) => {
+  const publishedCount = known.get(quizId).questions.length;
   const { token, room } = await call('/rooms', {
     method: 'POST',
-    body: { quizId, profileToken: profiles[creator].token, durationHours: hours, visibility: 'public', demoPlayers: false },
+    body: {
+      quizId, profileToken: profiles[creator].token, durationHours: hours, visibility: 'public', demoPlayers: false,
+      ...(publishedCount < 10 ? { questionCount: 10 } : {}),
+    },
   });
   const code = room.code;
   const joined = {};
@@ -87,9 +95,9 @@ const jobs = ROOMS.filter(([quizId]) => known.has(quizId)).map(async ([quizId, c
     joined[name] = (await call(`/rooms/${code}/join`, { method: 'POST', body: { profileToken: profiles[name].token } })).token;
   }
   await Promise.all([
-    play(code, token, quizId, PEOPLE[creator]),
-    ...finishers.map(n => play(code, joined[n], quizId, PEOPLE[n])),
-    ...playing.map(n => play(code, joined[n], quizId, PEOPLE[n], 1 + Math.floor(Math.random() * 2))),
+    play(code, token, PEOPLE[creator]),
+    ...finishers.map(n => play(code, joined[n], PEOPLE[n])),
+    ...playing.map(n => play(code, joined[n], PEOPLE[n], 1 + Math.floor(Math.random() * 2))),
   ]);
   const view = await call(`/rooms/${code}`, { token });
   const top = view.standings?.finished?.[0];

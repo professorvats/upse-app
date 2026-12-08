@@ -2,6 +2,9 @@
 
 const paths = {
   dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  calculator: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 3h8v4H8zm0 7h1m3 0h1m3 0v4m-8 0h1m3 0h1',
+  monitor: 'M3 4h18v12H3zM12 16v4m-5 0h10',
+  home: 'm3 11 9-8 9 8m-2-1v10h-5v-6h-4v6H5V10',
   maths: 'M4 6h7m-3.5-3.5v7M15 6h6M5 15l6 6m0-6-6 6m10-6h6m-6 5h6',
   palette: 'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-12-6-12zM7 10h.01M10 7h.01M15 7h.01M18 10h.01',
   filter: 'M3 7h6m4 0h8M3 17h12m4 0h2M9 4v6m6 4v6',
@@ -43,7 +46,13 @@ export function Icon({ name, size = 16, strokeWidth = 1.5 }: { name: IconName; s
 
 const subjectIcons: Readonly<Record<string, IconName>> = {
   polity: 'courthouse', geography: 'globe', history: 'scroll', economy: 'chart',
-  environment: 'leaf', science: 'flask', 'school-maths': 'maths', csat: 'maths', 'art-culture': 'palette',
+  environment: 'leaf', science: 'flask', maths: 'maths', mathematics: 'maths',
+  csat: 'maths', 'art-culture': 'palette', accountancy: 'calculator', economics: 'chart',
+  'business-studies': 'chart', 'political-science': 'courthouse', civics: 'courthouse',
+  'social-science': 'globe', 'social-studies': 'globe', sociology: 'users', psychology: 'users',
+  biology: 'leaf', agriculture: 'leaf', chemistry: 'flask', physics: 'flask',
+  'computer-science': 'monitor', 'informatics-practices': 'monitor', 'home-science': 'home',
+  english: 'book', hindi: 'book', sanskrit: 'book',
 };
 
 const topicIcons: Readonly<Record<string, IconName>> = {
@@ -53,8 +62,7 @@ const topicIcons: Readonly<Record<string, IconName>> = {
 };
 
 export function SubjectIcon({ subjectId, topicId }: { subjectId: string | null; topicId?: string | null }) {
-  const icon = topicIcons[topicId ?? ''] ?? subjectIcons[subjectId ?? ''];
-  if (icon) return <Icon name={icon} size={20} />;
-  const initials = (subjectId || topicId || '').split('-').slice(0, 2).map(word => word[0]).join('').toUpperCase();
-  return initials ? <span aria-hidden="true">{initials}</span> : <Icon name="book" size={20} />;
+  const subject = subjectId?.replace(/^school-/, '') ?? '';
+  const icon = topicIcons[topicId ?? ''] ?? subjectIcons[subject] ?? 'book';
+  return <Icon name={icon} size={20} />;
 }
