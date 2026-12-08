@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { readCache } from './read-cache.js';
 import { mathsPractice } from './school-maths.js';
 import { practiceQuestions } from './practice-bank.js';
 import { curriculumSections } from './curriculum-bank.js';
@@ -160,7 +161,7 @@ function practicePool(quiz) {
   if (quiz) {
     pool = approvedPool + " AND subject_id=?";
     scope.push(quiz.subjectId);
-    if (quiz.subjectId === 'school-maths' && quiz.topicId) {
+    if (quiz.topicId && (quiz.subjectId === 'school-maths' || quiz.topicId.startsWith('school-ncert-'))) {
       pool += ' AND topic_id=?';
       scope.push(quiz.topicId);
     }
@@ -210,12 +211,13 @@ export async function timedQuiz(db, { minutes, count, quizId, previousRandomCoun
   };
 }
 
-export function createContent(database, now = Date.now, cacheFor = 5_000) {
+export function createContent(database, now = Date.now, cacheFor = 30_000) {
   let cached = null;
   let expires = 0;
   let refreshing;
-  let warmupDeck;
-  let warmupExpires = 0;
+  const warmupDeck = readCache({ now, ttl: Math.max(cacheFor, 300_000), max: 1 });
+  const capacity = readCache({ now, ttl: Math.max(cacheFor, 30_000), max: 64 });
+  const classQuizzes = readCache({ now, ttl: cacheFor, max: 7 });
 
   async function catalog() {
     if (cached && now() < expires) return cached;
@@ -277,11 +279,12 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
 
   return {
     seed: db => seedContent(db, now),
-    practiceOptions() {
-      return database.transaction('read', async db => ({
-        available: Number((await db.get(`SELECT COUNT(*) AS count ${gsPool}`)).count),
-        paceSeconds: practicePaceSeconds,
-      }));
+    practiceCapacity(quizId) {
+      return capacity(quizId, () => database.transaction('read', db => practiceCapacity(db, quizId)));
+    },
+    async practiceOptions() {
+      return { ...await capacity(undefined, () => database.transaction('read', db => practiceCapacity(db))),
+        paceSeconds: practicePaceSeconds };
     },
     async dailyPractice() {
       const dayMs = 86_400_000;
@@ -293,17 +296,15 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
         refreshAt: (day + 1) * dayMs - indiaOffset,
       };
     },
-    warmup(after = '') {
+    async warmup(after = '') {
+      const deck = await warmupDeck('', () => database.transaction('read', async db => {
+        // Interleave subjects, and share the deck across concurrent dashboard loads.
+        const rows = await db.all(`SELECT id ${approvedPool}
+          ORDER BY ROW_NUMBER() OVER (PARTITION BY subject_id ORDER BY id), subject_id, id`);
+        const ids = rows.map(row => row.id);
+        return { ids, positions: new Map(ids.map((id, i) => [id, i])) };
+      }));
       return database.transaction('read', async db => {
-        // Interleave subjects so a large bank cannot fill the first cards with one subject.
-        if (!warmupDeck || now() >= warmupExpires) {
-          const rows = await db.all(`SELECT id ${approvedPool}
-            ORDER BY ROW_NUMBER() OVER (PARTITION BY subject_id ORDER BY id), subject_id, id`);
-          const ids = rows.map(row => row.id);
-          warmupDeck = { ids, positions: new Map(ids.map((id, i) => [id, i])) };
-          warmupExpires = now() + Math.max(cacheFor, 60_000);
-        }
-        const deck = warmupDeck;
         const start = (deck.positions.get(after) ?? -1) + 1;
         let question;
         for (let i = 0; i < deck.ids.length && !question; i++) {
@@ -338,10 +339,12 @@ export function createContent(database, now = Date.now, cacheFor = 5_000) {
     async quizzes(scope = {}) {
       const items = await summaries(scope);
       if (!scope.classLevel) return items;
-      const rows = await database.transaction('read', db => db.all(`SELECT DISTINCT qq.quiz_id AS id
-        FROM quiz_questions qq JOIN questions q ON q.id=qq.question_id JOIN sources s ON s.id=q.source_id
-        WHERE ${questionClass}=?`, Number(scope.classLevel)));
-      const ids = new Set(rows.map(row => row.id));
+      const ids = await classQuizzes(scope.classLevel, () => database.transaction('read', async db => {
+        const rows = await db.all(`SELECT DISTINCT qq.quiz_id AS id
+          FROM quiz_questions qq JOIN questions q ON q.id=qq.question_id JOIN sources s ON s.id=q.source_id
+          WHERE ${questionClass}=?`, Number(scope.classLevel));
+        return new Set(rows.map(row => row.id));
+      }));
       return items.filter(quiz => ids.has(quiz.id));
     },
     async quiz(id) {

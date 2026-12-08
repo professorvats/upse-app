@@ -30,8 +30,10 @@ export interface LibraryTopic {
 }
 export interface LibraryPage extends QuizPage {
   topics?: LibraryTopic[];
+  topicTotal?: number;
+  next?: number | null;
   available?: number;
-  facets?: Record<LibraryDimension, { value: string; label: string }[]>;
+  facets?: Partial<Record<LibraryDimension, { value: string; label: string }[]>>;
   applied?: Partial<Record<LibraryDimension, string>>;
 }
 export interface Profile { id: string; name: string }
@@ -120,8 +122,8 @@ export const api = {
   subjects: () => publicRequest<{ subjects: Subject[] }>('/subjects').then(r => r.subjects),
   topics: (subjectId: string) =>
     publicRequest<{ topics: Topic[] }>(`/subjects/${encodeURIComponent(subjectId)}/topics`).then(r => r.topics),
-  libraryTopics: (scope: LibraryScope) => {
-    const params = new URLSearchParams({ view: 'topics' });
+  libraryTopics: (scope: LibraryScope, offset: number) => {
+    const params = new URLSearchParams({ view: 'topics', limit: '16', offset: String(offset) });
     for (const [key, value] of Object.entries(scope)) if (value) params.set(key, value);
     return publicRequest<LibraryPage>(`/library?${params}`, 60_000);
   },
@@ -137,12 +139,13 @@ export const api = {
     publicRequest<{ quiz: QuizSummary }>(`/quizzes/${encodeURIComponent(quizId)}`).then(r => r.quiz),
   topicQuizzes: (topicId: string) =>
     publicRequest<{ quizzes: QuizSummary[] }>(`/topics/${encodeURIComponent(topicId)}/quizzes`).then(r => r.quizzes),
-  leaderboard: ({ subjectId, topicId, quizId, period }: LeaderboardScope & { period?: LeaderboardPeriod } = {}) => {
-    const params = new URLSearchParams(period ? { period } : undefined);
+  leaderboardPage: ({ subjectId, topicId, quizId, period, offset }: LeaderboardScope & { period?: LeaderboardPeriod; offset: number }) => {
+    const params = new URLSearchParams({ limit: '16', offset: String(offset) });
+    if (period) params.set('period', period);
     if (subjectId) params.set('subjectId', subjectId);
     if (topicId) params.set('topicId', topicId);
     if (quizId) params.set('quizId', quizId);
-    return request<{ entries: LeaderboardEntry[] }>(`/leaderboard?${params}`).then(r => r.entries);
+    return request<{ entries: LeaderboardEntry[]; next: number | null }>(`/leaderboard?${params}`);
   },
   renameProfile: (token: string, name: string) =>
     request<{ profile: Profile }>('/profiles/me', { method: 'PATCH', token, body: { name } }),

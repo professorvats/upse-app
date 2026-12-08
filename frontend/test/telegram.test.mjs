@@ -139,6 +139,12 @@ test('Telegram opens a filtered topic as a custom solo quiz or invite-only room'
   const library = await call(1, '/library', 'GET', {}, scope);
   assert.deepEqual(library.topics.map(topic => topic.topicId).sort(), ['national-income', 'public-finance']);
   assert.equal(library.available, 10);
+  const page = await call(1, '/library', 'GET', {}, { ...scope, view: 'topics', limit: '1' });
+  const next = await call(1, '/library', 'GET', {}, { ...scope, view: 'topics', limit: '1', offset: '1' });
+  assert.deepEqual([...page.topics, ...next.topics], library.topics);
+  assert.equal(page.next, 1);
+  assert.equal(next.next, null);
+  assert.equal(next.facets, undefined);
   await call(1, '/profiles', 'POST', { name: 'Host' });
   const request = { scope: { ...scope, topicId: 'public-finance' }, questionCount: 3, visibility: 'private' };
   const solo = await call(1, '/library/curated', 'POST', { ...request, mode: 'solo' });

@@ -18,6 +18,8 @@ export async function history(db, id, query) {
 }
 
 export async function leaderboard(db, query, now) {
+  const paged = query.limit !== undefined || query.offset !== undefined;
+  const { limit, offset } = page(query);
   const since = query.period ? now - (query.period === 'weekly' ? 7 : 30) * 86400000 : 0;
   const rows = await db.all(
     `WITH best AS (
@@ -29,15 +31,17 @@ export async function leaderboard(db, query, now) {
     GROUP BY p.value->>'$.id',r.state->>'$.summary.id'
   ), totals AS (SELECT id,SUM(score) score,COUNT(*) quizzesCompleted FROM best GROUP BY id)
   SELECT RANK() OVER (ORDER BY score DESC) AS rank,id AS playerId,name,score,quizzesCompleted
-  FROM totals JOIN quiz_profiles USING(id) ORDER BY score DESC, lower(name),id LIMIT 50`,
+  FROM totals JOIN quiz_profiles USING(id) ORDER BY score DESC, lower(name),id LIMIT :limit OFFSET :offset`,
     {
       ':since': since,
+      ':limit': paged ? limit + 1 : limit,
+      ':offset': offset,
       ':subject': query.subjectId ?? '',
       ':topic': query.topicId ?? '',
       ':quiz': query.quizId ?? '',
     },
   );
-  return { entries: rows };
+  return paged ? { entries: rows.slice(0, limit), next: rows.length > limit ? offset + limit : null } : { entries: rows };
 }
 
 export async function listRooms(db, id, query, now, created) {

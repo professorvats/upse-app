@@ -82,10 +82,6 @@ function Warmup() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (question && !cards[index + 1]) void api.warmup(question.id).catch(() => {});
-  }, [cards, index, question]);
-
   useLayoutEffect(() => {
     if (direction) heading.current?.focus({ preventScroll: true });
   }, [index, direction]);

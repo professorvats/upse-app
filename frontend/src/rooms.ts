@@ -93,7 +93,7 @@ const enc = encodeURIComponent;
 
 const apiRooms: RoomsClient = {
   kind: 'api',
-  historyPage: (profile, offset) => request<HistoryPage>(`/profiles/history?limit=25&offset=${offset}`, { token: profile.token }),
+  historyPage: (profile, offset) => request<HistoryPage>(`/profiles/history?limit=12&offset=${offset}`, { token: profile.token }),
   history: profile => request<{ entries: HistoryEntry[] }>('/profiles/history', { token: profile.token }).then(r => r.entries),
   saveSettings: (code, token, settings) => request<Room>(`/rooms/${enc(code)}`, { method: 'PATCH', token, body: settings }),
   createdRooms: (profile, subjectId) => {

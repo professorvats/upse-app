@@ -5,14 +5,12 @@ import pg from 'pg';
 const schema = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
 // Case matters in scientific notation. Reject only choices that are identical after trimming.
-function eligibleQuestionsQuery(options) {
-  return `SELECT q.* FROM questions q
-    WHERE q.status='approved'
-    AND (q.origin <> 'imported' OR lower(q.context || ' ' || q.prompt) NOT LIKE '%fig. %')
-    AND NOT EXISTS (
-      SELECT 1 FROM ${options} GROUP BY trim(value) HAVING COUNT(*) > 1
-    )`;
-}
+const eligibleBank = `status='approved'
+  AND (origin <> 'imported' OR lower(context || ' ' || prompt) NOT LIKE '%fig. %')`;
+const distinctChoices = options =>
+  `NOT EXISTS (SELECT 1 FROM ${options} GROUP BY trim(value) HAVING COUNT(*) > 1)`;
+const eligibleQuestionsQuery = choices => `SELECT q.* FROM questions q WHERE ${eligibleBank} AND ${choices}`;
+const postgresChoices = 'quiz_distinct_options(options)';
 
 // Columns added after the first release. `CREATE TABLE IF NOT EXISTS` leaves an existing table alone,
 // so each is added by hand; both engines allow the same ALTER once the column is missing.
@@ -49,7 +47,7 @@ export function createDatabase({ filename, databaseUrl, onError }) {
           if (!present.has(name)) db.exec(`ALTER TABLE questions ADD COLUMN ${name} ${type}`);
         }
         db.exec(paperIndex);
-        db.exec('CREATE VIEW IF NOT EXISTS eligible_questions AS ' + eligibleQuestionsQuery('json_each(q.options)'));
+        db.exec('CREATE VIEW IF NOT EXISTS eligible_questions AS ' + eligibleQuestionsQuery(distinctChoices('json_each(q.options)')));
         if (seed) await api.transaction('write', seed);
       },
       transaction(mode, work) {
@@ -110,8 +108,16 @@ export function createDatabase({ filename, databaseUrl, onError }) {
           await client.query(`ALTER TABLE questions ADD COLUMN IF NOT EXISTS ${name} ${type}`);
         }
         await client.query(paperIndex);
-        await client.query('CREATE OR REPLACE VIEW eligible_questions AS ' +
-          eligibleQuestionsQuery('json_array_elements_text(CAST(q.options AS json)) AS choices(value)'));
+        // PostgreSQL can enforce option eligibility in the partial index rather than
+        // expanding the JSON choices of every approved question on every catalog read.
+        await client.query(`CREATE OR REPLACE FUNCTION quiz_distinct_options(option_text TEXT)
+          RETURNS BOOLEAN LANGUAGE SQL IMMUTABLE STRICT PARALLEL SAFE AS $body$
+          SELECT ${distinctChoices('json_array_elements_text(CAST(option_text AS json)) AS choices(value)')}
+          $body$`);
+        await client.query(`CREATE INDEX IF NOT EXISTS questions_eligible_catalog
+          ON questions(subject_id, id) INCLUDE (topic_id, source_id, chapter_id, origin)
+          WHERE ${eligibleBank} AND ${postgresChoices}`);
+        await client.query('CREATE OR REPLACE VIEW eligible_questions AS ' + eligibleQuestionsQuery(postgresChoices));
         if (seed) await seed(queriesFor(client)(''));
         await client.query('COMMIT');
       } catch (error) {

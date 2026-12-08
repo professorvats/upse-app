@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS players (
   token_hash TEXT NOT NULL UNIQUE
 );
 CREATE INDEX IF NOT EXISTS players_room ON players(code);
+CREATE INDEX IF NOT EXISTS players_host_room ON players(code) WHERE is_host=1;
 CREATE TABLE IF NOT EXISTS player_session_tokens (
   token_hash TEXT PRIMARY KEY,
   player_id TEXT NOT NULL REFERENCES players(id)
@@ -60,6 +61,7 @@ CREATE TABLE IF NOT EXISTS room_invites (
   expires_at BIGINT NOT NULL,
   PRIMARY KEY (profile_id, code)
 );
+CREATE INDEX IF NOT EXISTS room_invites_by_room ON room_invites(code, expires_at);
 CREATE TABLE IF NOT EXISTS challenges (
   code TEXT PRIMARY KEY REFERENCES rooms(code),
   quiz_id TEXT NOT NULL,
@@ -70,6 +72,7 @@ CREATE TABLE IF NOT EXISTS challenges (
   demos INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS discover_challenges ON challenges(visibility, closes_at);
+CREATE INDEX IF NOT EXISTS challenges_expiry ON challenges(closes_at);
 CREATE TABLE IF NOT EXISTS attempts (
   player_id TEXT PRIMARY KEY REFERENCES players(id),
   round_index INTEGER NOT NULL DEFAULT 0,
@@ -163,6 +166,8 @@ CREATE TABLE IF NOT EXISTS questions (
 CREATE INDEX IF NOT EXISTS questions_topic_status ON questions(topic_id, status);
 CREATE INDEX IF NOT EXISTS questions_source ON questions(source_id, chapter_id);
 CREATE INDEX IF NOT EXISTS questions_approved_id ON questions(id) WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS questions_approved_subject ON questions(subject_id, id) WHERE status = 'approved';
+CREATE INDEX IF NOT EXISTS questions_approved_chapter ON questions(chapter_id) WHERE status = 'approved' AND chapter_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS quizzes (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,

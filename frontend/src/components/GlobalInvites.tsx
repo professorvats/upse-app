@@ -15,6 +15,10 @@ function useList<T>(load: () => Promise<T[]>, enabled: boolean, delay: number) {
     setRows([]);
     setError('');
     async function refresh() {
+      if (document.visibilityState === 'hidden') {
+        timeout = window.setTimeout(refresh, delay);
+        return;
+      }
       try {
         const next = await load();
         if (active) { setRows(next); setError(''); }
@@ -36,7 +40,7 @@ export function InviteInbox({ currentRoom, showPractice }: { currentRoom?: strin
   const actions = useRoomActions();
   const [dismissed, setDismissed] = useState<string[]>([]);
   const checkInbox = useCallback(() => profile ? api.presence(profile.token, true) : Promise.resolve([]), [profile]);
-  const inbox = useList(checkInbox, Boolean(profile) && challengeCards && !currentRoom, 5000);
+  const inbox = useList(checkInbox, Boolean(profile) && challengeCards && !currentRoom, 10000);
   const invites = useMemo(() => inbox.rows.filter(item => item.code !== currentRoom &&
     !dismissed.includes(item.code) && !actions.unavailable.includes(item.code)),
   [inbox.rows, currentRoom, dismissed, actions.unavailable]);
@@ -90,7 +94,7 @@ export function InvitePanel({ code, token }: { code: string; token: string }) {
   const [error, setError] = useState('');
   const [sending, setSending] = useState<string | null>(null);
   const fetchPlayers = useCallback(() => api.globalPlayers(code, token), [code, token]);
-  const players = useList(fetchPlayers, true, 2000);
+  const players = useList(fetchPlayers, true, 5000);
 
   async function invite(id: string) {
     setSending(id);

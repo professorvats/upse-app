@@ -21,11 +21,8 @@ function tokenHash(token) {
 }
 
 export function createStore(database, now) {
-  const getRoom = `SELECT rooms.*,
-    (SELECT demos FROM multiplayer_settings WHERE code = rooms.code) AS demos,
-    (SELECT public_until FROM multiplayer_settings WHERE code = rooms.code) AS public_until,
-    (SELECT revealed_round FROM multiplayer_settings WHERE code = rooms.code) AS revealed_round
-    FROM rooms WHERE code = ?`;
+  const getRoom = `SELECT rooms.*, m.demos, m.public_until, m.revealed_round
+    FROM rooms LEFT JOIN multiplayer_settings m ON m.code=rooms.code WHERE rooms.code=?`;
   const addRoom = 'INSERT INTO rooms (code, mode, quiz) VALUES (?, ?, ?) ON CONFLICT(code) DO NOTHING';
   const addPlayer = 'INSERT INTO players VALUES (?, ?, ?, ?, ?)';
   const getPlayer = `SELECT id, is_host FROM players WHERE code = ? AND (token_hash = ?
@@ -83,7 +80,7 @@ export function createStore(database, now) {
     SELECT CAST(RANK() OVER (ORDER BY score DESC) AS INTEGER) AS rank, "playerId", name, score, "quizzesCompleted"
     FROM totals JOIN profiles ON profiles.id = totals."playerId"
     ORDER BY score DESC, LOWER(name), "playerId"
-    LIMIT 50
+    LIMIT ? OFFSET ?
   `;
 
   async function loadRoom(db, code) {
@@ -268,11 +265,11 @@ export function createStore(database, now) {
       await database.transaction('write', db => db.run(addProfile, profile.id, profile.name, tokenHash(token)));
       return { profile, token };
     },
-    async leaderboard(quizIds, since) {
+    async leaderboard(quizIds, since, limit = 50, offset = 0) {
       if (!quizIds.length) return [];
       const timed = since !== undefined;
       const args = timed ? [since, JSON.stringify(quizIds)] : [JSON.stringify(quizIds)];
-      return database.transaction('read', db => db.all(rankPlayers(db.jsonTextList, timed), ...args));
+      return database.transaction('read', db => db.all(rankPlayers(db.jsonTextList, timed), ...args, limit, offset));
     },
     history(token, limit = 100, offset = 0) {
       return database.transaction('read', async db => {

@@ -1,4 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
+import { readCache } from './read-cache.js';
 import { approvedPool, creditFields, practicePaceSeconds, questionClass, questionCredit, questionOptions } from './content.js';
 
 const dimensions = ['subjectId', 'classLevel', 'topicId', 'sourceId', 'chapterId'];
@@ -44,8 +45,9 @@ function intent(query, labels) {
   return { scope, terms, ncert, chapterNumber: chapterMatch ? Number(chapterMatch[1]) : null };
 }
 
-async function searchIntent(db, query) {
-  if (!query.search?.trim()) return intent(query, { subjectId: [], topicId: [], sourceId: [], chapterId: [] });
+const emptyLabels = { subjectId: [], topicId: [], sourceId: [], chapterId: [] };
+
+async function searchLabels(db) {
   const subjectId = await db.all('SELECT id AS value, title AS label FROM subjects');
   const topicId = await db.all(`SELECT id AS value, title AS label, subject_id AS "subjectId" FROM topics
     WHERE id NOT IN ('class-6','class-7','class-8','class-9','class-10','class-11','class-12')`);
@@ -55,7 +57,11 @@ async function searchIntent(db, query) {
     WHERE LOWER(title) NOT LIKE 'chapter %'`);
   subjectId.push(...subjectId.filter(row => row.value === 'school-maths').flatMap(row =>
     ['Maths', 'Math', 'Mathematics'].map(label => ({ ...row, label }))));
-  return intent(query, { subjectId, topicId, sourceId, chapterId });
+  return { subjectId, topicId, sourceId, chapterId };
+}
+
+async function searchIntent(db, query) {
+  return intent(query, query.search?.trim() ? await searchLabels(db) : emptyLabels);
 }
 
 function predicates(criteria, { published = false, scoped = true } = {}) {
@@ -65,7 +71,7 @@ function predicates(criteria, { published = false, scoped = true } = {}) {
   if (scoped) for (const [key, value] of Object.entries(criteria.scope)) {
     add(`b."${key}"=?`, key === 'classLevel' ? Number(value) : value);
   }
-  if (criteria.ncert) add('LOWER(b.publisher)=?', 'ncert');
+  if (criteria.ncert) conditions.push(`(LOWER(b.publisher)='ncert' OR b."chapterId" LIKE 'school-ncert-%')`);
   if (criteria.chapterNumber !== null) add('b."chapterNumber"=?', criteria.chapterNumber);
   if (criteria.terms.length) {
     const termsIn = `LOWER(b.subject || ' ' || COALESCE(b.topic,'') || ' ' || COALESCE(b.source,'') ||
@@ -75,79 +81,135 @@ function predicates(criteria, { published = false, scoped = true } = {}) {
   return { where: conditions.length ? 'WHERE ' + conditions.join(' AND ') : '', params };
 }
 
-export async function libraryPage(database, published, query) {
-  return database.transaction('read', async db => {
-    const criteria = await searchIntent(db, query);
-    const { where, params } = predicates(criteria, { published: true });
-    let quizzes = published;
-    if (where && query.view !== 'topics') {
-      const matches = await db.all(`SELECT DISTINCT k.id FROM (${bank}) b
-        JOIN quiz_questions j ON j.question_id=b.id JOIN quizzes k ON k.id=j.quiz_id ${where}`, ...params);
-      const ids = new Set(matches.map(row => row.id));
-      quizzes = published.filter(quiz => ids.has(quiz.id));
-    }
-    const offset = Number(query.offset ?? 0);
-    const response = { quizzes: quizzes.slice(offset, offset + Number(query.limit ?? 24)), total: quizzes.length };
-    if (offset) return response;
+async function libraryGroups(db, terms) {
+  if (terms.length) {
+    const { where, params } = predicates({ terms, chapterNumber: null }, { scoped: false });
+    return db.all(`SELECT b."subjectId", b."classLevel", b."topicId", b."sourceId", b."chapterId",
+      b.subject, b.topic, b.source, b.chapter, b.kind, b.publisher, b."chapterNumber", CAST(COUNT(*) AS INTEGER) AS count
+      FROM (${bank}) b ${where}
+      GROUP BY b."subjectId", b."classLevel", b."topicId", b."sourceId", b."chapterId",
+        b.subject, b.topic, b.source, b.chapter, b.kind, b.publisher, b."chapterNumber"`, ...params);
+  }
 
-    const eligible = predicates(criteria, { scoped: false });
-    const groups = await db.all(`SELECT b."subjectId", b."classLevel", b."topicId", b."sourceId", b."chapterId",
-      b.subject, b.topic, b.source, b.chapter, b.kind, CAST(COUNT(*) AS INTEGER) AS count
-      FROM (${bank}) b ${eligible.where}
-      GROUP BY b."subjectId", b."classLevel", b."topicId", b."sourceId", b."chapterId", b.subject, b.topic, b.source, b.chapter, b.kind`,
-    ...eligible.params);
-    const options = Object.fromEntries(dimensions.map(key => [key, new Map()]));
-    const matchingTopics = new Map();
-    const bookClasses = new Map();
-    let available = 0;
-    for (const row of groups) {
-      const mismatches = dimensions.filter(key => criteria.scope[key] && String(row[key]) !== criteria.scope[key]);
-      if (!mismatches.length) {
-        available += row.count;
-        if (row.topicId) {
-          const item = matchingTopics.get(row.topicId) ?? {
-            topicId: row.topicId, title: row.topic, subjectId: row.subjectId, subject: row.subject, available: 0,
-          };
-          item.available += row.count;
-          matchingTopics.set(row.topicId, item);
-        }
-      }
-      if (mismatches.length > 1) continue;
-      const labels = {
-        subjectId: row.subject,
-        classLevel: row.classLevel >= 6 && row.classLevel <= 12 ? `Class ${row.classLevel}` : null,
-        topicId: row.topic,
-        sourceId: ['textbook', 'exemplar', 'dataset'].includes(row.kind) ? row.source : null,
-        chapterId: row.chapter && `${row.chapter} · ${row.source}`,
-      };
-      for (const key of mismatches.length ? mismatches : dimensions) {
-        if (labels[key]) options[key].set(String(row[key]), labels[key]);
-        if (key === 'sourceId' && labels[key] && row.classLevel) bookClasses.set(row.sourceId, row.classLevel);
+  // Collapse the approved bank to source/topic/chapter counts before joining titles.
+  return db.all(`WITH counts AS (
+    SELECT subject_id, topic_id, source_id, chapter_id, CAST(COUNT(*) AS INTEGER) AS count
+    ${approvedPool} GROUP BY subject_id, topic_id, source_id, chapter_id
+  )
+  SELECT q.subject_id AS "subjectId", q.topic_id AS "topicId", q.source_id AS "sourceId", q.chapter_id AS "chapterId",
+    ${questionClass} AS "classLevel", b.title AS subject, t.title AS topic, s.title AS source,
+    c.title AS chapter, s.kind, s.publisher, c.number AS "chapterNumber", q.count
+  FROM counts q JOIN subjects b ON b.id=q.subject_id JOIN sources s ON s.id=q.source_id
+  LEFT JOIN topics t ON t.id=q.topic_id LEFT JOIN chapters c ON c.id=q.chapter_id`);
+}
+
+const orderedOptions = options => Object.fromEntries(Object.entries(options).map(([key, values]) =>
+  [key, [...values].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))]));
+
+function catalogOverview(groups, criteria, paged) {
+  const keys = paged ? ['classLevel', 'subjectId', 'chapterId'] : dimensions;
+  const options = Object.fromEntries(keys.map(key => [key, new Map()]));
+  const matchingTopics = new Map();
+  const bookClasses = new Map();
+  let available = 0;
+  for (const row of groups) {
+    if (criteria.ncert && row.publisher?.toLowerCase() !== 'ncert' && !row.chapterId?.startsWith('school-ncert-')) continue;
+    if (criteria.chapterNumber !== null && Number(row.chapterNumber ?? -1) !== criteria.chapterNumber) continue;
+    const mismatches = dimensions.filter(key => criteria.scope[key] && String(row[key]) !== criteria.scope[key]);
+    if (!mismatches.length) {
+      available += row.count;
+      if (row.topicId) {
+        const item = matchingTopics.get(row.topicId) ?? {
+          topicId: row.topicId, title: row.topic, subjectId: row.subjectId, subject: row.subject, available: 0,
+        };
+        item.available += row.count;
+        matchingTopics.set(row.topicId, item);
       }
     }
+    const labels = {
+      subjectId: row.subject,
+      classLevel: row.classLevel >= 6 && row.classLevel <= 12 ? `Class ${row.classLevel}` : null,
+      topicId: row.topic,
+      sourceId: ['textbook', 'exemplar', 'dataset'].includes(row.kind) ? row.source : null,
+      chapterId: row.chapter && `${row.chapter} · ${row.source}`,
+    };
+    if (paged) {
+      if (labels.classLevel) options.classLevel.set(String(row.classLevel), labels.classLevel);
+      if (!mismatches.includes('classLevel')) options.subjectId.set(row.subjectId, row.subject);
+      if (labels.chapterId && (criteria.scope.classLevel && criteria.scope.subjectId || row.chapterId === criteria.scope.chapterId) &&
+        mismatches.every(key => key === 'chapterId')) options.chapterId.set(row.chapterId, labels.chapterId);
+      continue;
+    }
+    if (mismatches.length > 1) continue;
+    for (const key of mismatches.length ? mismatches : dimensions) {
+      if (labels[key]) options[key].set(String(row[key]), labels[key]);
+      if (key === 'sourceId' && labels[key] && row.classLevel) bookClasses.set(row.sourceId, row.classLevel);
+    }
+  }
+  if (!paged) {
     for (const [label, books] of Map.groupBy(options.sourceId, ([, title]) => title)) {
       if (books.length < 2) continue;
       for (const [id] of books) if (bookClasses.has(id)) options.sourceId.set(id, `${label} · Class ${bookClasses.get(id)}`);
     }
-    const facets = Object.fromEntries(dimensions.map(key => [key, [...options[key]].map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))]));
-    const topics = [...matchingTopics.values()].sort((a, b) => a.subject.localeCompare(b.subject) || b.available - a.available ||
-      a.title.localeCompare(b.title, 'en', { numeric: true }));
-    return { ...response, available, facets, applied: criteria.scope, topics };
-  });
+  }
+  const topics = [...matchingTopics.values()].sort((a, b) => a.subject.localeCompare(b.subject) || b.available - a.available ||
+    a.title.localeCompare(b.title, 'en', { numeric: true }) || a.topicId.localeCompare(b.topicId));
+  return { available, facets: orderedOptions(options), applied: criteria.scope, topics };
+}
+
+export function createLibrary(database, now = Date.now) {
+  const cachedLabels = readCache({ now, ttl: 60_000, max: 1 });
+  const cachedBrowse = readCache({ now, ttl: 60_000, max: 1 });
+  const cachedSearch = readCache({ now, ttl: 30_000, max: 8 });
+  const cachedOverview = readCache({ now, ttl: 30_000, max: 24 });
+  const read = work => database.transaction('read', work);
+
+  return async (published, query) => {
+    const labels = query.search?.trim() ? await cachedLabels('', () => read(searchLabels)) : emptyLabels;
+    const criteria = intent(query, labels);
+    const offset = Number(query.offset ?? 0);
+    const limit = Number(query.limit ?? 24);
+    const paged = query.view === 'topics' && query.limit !== undefined;
+    let quizzes = published;
+    if (query.view !== 'topics') {
+      const { where, params } = predicates(criteria, { published: true });
+      if (where) {
+        const matches = await read(db => db.all(`SELECT DISTINCT k.id FROM (${bank}) b
+          JOIN quiz_questions j ON j.question_id=b.id JOIN quizzes k ON k.id=j.quiz_id ${where}`, ...params));
+        const ids = new Set(matches.map(row => row.id));
+        quizzes = published.filter(quiz => ids.has(quiz.id));
+      }
+    }
+    const response = { quizzes: quizzes.slice(offset, offset + limit), total: quizzes.length };
+    if (offset && !paged) return response;
+
+    const overview = await cachedOverview(JSON.stringify([paged, criteria]), async () => {
+      const groups = criteria.terms.length
+        ? await cachedSearch(JSON.stringify(criteria.terms), () => read(db => libraryGroups(db, criteria.terms)))
+        : await cachedBrowse('', () => read(db => libraryGroups(db, [])));
+      return catalogOverview(groups, criteria, paged);
+    });
+    if (!paged) return { ...response, ...overview };
+
+    const { topics, ...metadata } = overview;
+    const next = offset + limit < topics.length ? offset + limit : null;
+    return { ...response, ...(offset ? {} : metadata), topics: topics.slice(offset, offset + limit), topicTotal: topics.length, next };
+  };
 }
 
 export async function curatedQuiz(db, query, count) {
   const criteria = await searchIntent(db, query);
   const { where, params } = predicates(criteria);
-  const { total } = await db.get(`SELECT CAST(COUNT(*) AS INTEGER) AS total FROM (${bank}) b ${where}`, ...params);
-  if (!total || count > total) {
-    throw Object.assign(new Error(total ? `Only ${total} questions match these filters.` : 'No questions match these filters.'), { statusCode: 409 });
+  let size = count;
+  if (!size) {
+    const { total } = await db.get(`SELECT CAST(COUNT(*) AS INTEGER) AS total FROM
+      (SELECT 1 FROM (${bank}) b ${where} LIMIT 20) candidates`, ...params);
+    if (total) size = randomInt(Math.min(total, 3), total + 1);
   }
-  const max = Math.min(total, 120);
-  const size = count || randomInt(Math.min(max, 3), Math.min(max, 20) + 1);
-  const rows = await db.all(`SELECT * FROM (${bank}) b ${where} ORDER BY RANDOM() LIMIT ?`, ...params, size);
-  if (rows.length !== size) throw Object.assign(new Error('The matching questions changed. Try again.'), { statusCode: 409 });
+  const rows = size ? await db.all(`SELECT * FROM (${bank}) b ${where} ORDER BY RANDOM() LIMIT ?`, ...params, size) : [];
+  if (!rows.length || rows.length !== size) {
+    throw Object.assign(new Error(rows.length ? `Only ${rows.length} questions match these filters.` : 'No questions match these filters.'), { statusCode: 409 });
+  }
   const common = (key, fallback) => rows.every(row => row[key] === rows[0][key]) ? rows[0][key] ?? fallback : fallback;
   const id = createHash('sha256').update(JSON.stringify(criteria)).digest('hex').slice(0, 24);
   const subject = common('subject', 'Mixed subjects');

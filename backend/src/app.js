@@ -6,8 +6,9 @@ import rateLimit from '@fastify/rate-limit';
 import { createDatabase } from './database.js';
 import { createStore } from './store.js';
 import { bankCoverage } from './coverage.js';
-import { libraryPage } from './library.js';
-import { createContent, practiceCapacity } from './content.js';
+import { createLibrary } from './library.js';
+import { readCache } from './read-cache.js';
+import { createContent } from './content.js';
 
 function object(properties, required = Object.keys(properties)) {
   return { type: 'object', required, additionalProperties: false, properties };
@@ -21,12 +22,13 @@ const visibility = { type: 'string', enum: ['public', 'private'] };
 const questionBody = { questionId: identifier };
 const admissionLimit = { rateLimit: { max: 60, timeWindow: '1 minute' } };
 const playerBody = { name, profileToken: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' } };
-const scopeSchema = object({ subjectId: identifier, topicId: identifier, quizId: identifier,
-  period: { enum: ['weekly', 'monthly'] }, includeDemo: { enum: ['true', 'false'] } }, []);
 const quizPage = {
   limit: { type: 'string', pattern: '^(?:[1-9]|[1-4][0-9]|50)$' },
   offset: { type: 'string', pattern: '^(?:0|[1-9][0-9]{0,8})$' },
 };
+
+const leaderboardQuery = object({ subjectId: identifier, topicId: identifier, quizId: identifier,
+  period: { enum: ['weekly', 'monthly'] }, includeDemo: { enum: ['true', 'false'] }, ...quizPage }, []);
 
 const libraryScope = {
   subjectId: identifier, topicId: identifier, sourceId: identifier, chapterId: identifier,
@@ -62,6 +64,8 @@ export function buildApp({
   });
   const store = createStore(database, now);
   const content = createContent(database, now);
+  const libraryPage = createLibrary(database, now);
+  const rankings = readCache({ now, ttl: 10_000, max: 48 });
   app.addHook('onReady', async () => database.init(content.seed));
   app.addHook('onClose', async () => database.close());
   app.register(cors, { origin: origins, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] });
@@ -109,14 +113,14 @@ export function buildApp({
       }));
     });
     api.get('/practice/capacity', { schema: { querystring: object({ quizId: identifier }, []) } }, async ({ query }, reply) => {
-      const result = await database.transaction('read', db => practiceCapacity(db, query.quizId));
+      const result = await content.practiceCapacity(query.quizId);
       return result ?? reply.code(404).send({ message: 'Quiz not found.' });
     });
     api.get('/daily-practice', () => content.dailyPractice());
     api.get('/admin/coverage', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
       () => bankCoverage(database));
     api.get('/library', { schema: { querystring: object({ ...libraryScope, ...quizPage, view: { const: 'topics' } }, []) } },
-      async ({ query }) => libraryPage(database, query.view ? [] : await content.quizzes(), query));
+      async ({ query }) => libraryPage(query.view ? [] : await content.quizzes(), query));
     api.post('/library/curated', { schema: { body: object({
       scope: object(libraryScope, []), profileToken: playerBody.profileToken,
       mode: { enum: ['solo', 'multiplayer'] }, visibility,
@@ -161,15 +165,29 @@ export function buildApp({
       if (!quiz) return reply.code(404).send({ message: 'Quiz not found.' });
       return { quiz };
     });
-    api.get('/leaderboard', { schema: { querystring: scopeSchema } }, async (request, reply) => {
-      const { subjectId, topicId, quizId, period, includeDemo } = request.query;
-      if (!await content.known({ subjectId, topicId, quizId })) {
+    api.get('/leaderboard', { schema: { querystring: leaderboardQuery } }, async (request, reply) => {
+      const { subjectId, topicId, quizId, period, includeDemo, limit: pageLimit, offset: pageOffset } = request.query;
+      const scope = { subjectId, topicId, quizId, period };
+      if (!await content.known(scope)) {
         return reply.code(404).send({ message: 'Leaderboard scope not found.' });
       }
-      const quizIds = (await content.quizzes({ subjectId, topicId, quizId })).map(quiz => quiz.id);
-      const since = period ? now() - (period === 'weekly' ? 7 : 30) * 86_400_000 : undefined;
-      const entries = await store.leaderboard(quizIds, since);
-      return { scope: { subjectId, topicId, quizId, period }, entries: !period && includeDemo === 'true' ? withDemoScores(entries, quizIds) : entries };
+      const fetchPage = async () => {
+        const quizIds = (await content.quizzes(scope)).map(quiz => quiz.id);
+        const since = period ? now() - (period === 'weekly' ? 7 : 30) * 86_400_000 : undefined;
+        const demos = !period && includeDemo === 'true';
+        if (pageLimit === undefined && pageOffset === undefined) {
+          const entries = await store.leaderboard(quizIds, since);
+          return { scope, entries: demos ? withDemoScores(entries, quizIds) : entries };
+        }
+        const limit = Number(pageLimit ?? 20);
+        const offset = Number(pageOffset ?? 0);
+        const rows = demos
+          ? withDemoScores(await store.leaderboard(quizIds, since), quizIds).slice(offset, offset + limit + 1)
+          : await store.leaderboard(quizIds, since, limit + 1, offset);
+        return { scope, entries: rows.slice(0, limit), next: rows.length > limit ? offset + limit : null };
+      };
+      return pageLimit === undefined && pageOffset === undefined ? fetchPage()
+        : rankings(JSON.stringify([scope, includeDemo, pageLimit, pageOffset]), fetchPage);
     });
     api.post('/profiles', { schema: { body: object({ name }) }, config: admissionLimit }, async (request, reply) => {
       return reply.code(201).send(await store.createProfile(request.body.name));

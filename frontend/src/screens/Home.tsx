@@ -16,8 +16,21 @@ import { FeedEnd, useInfiniteList } from '../components/InfiniteList';
 const History = lazy(() => import('./History').then(module => ({ default: module.History })));
 const telegram = import.meta.env.MODE === 'telegram';
 
+function useDashboardPanels() {
+  const [visible, setVisible] = useState(() => !window.matchMedia('(max-width: 620px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 620px)');
+    const update = () => setVisible(!media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  return visible;
+}
+
 export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearchParams }) {
   const actions = useRoomActions();
+  const showDashboardPanels = useDashboardPanels();
   const landing = tab === 'home';
   const results = tab === 'results' || (landing && query.get('view') === 'history');
   const dashboard = landing && !results;
@@ -68,10 +81,10 @@ export function Home({ tab, query }: { tab: QuizTab | 'results'; query: URLSearc
               {actions.error && <Alert onClose={actions.clearError}>{actions.error}</Alert>}
             </section> : <LandingHero onPlay={quiz => { actions.clearError(); setQuickPlay(quiz); }}
               onTimed={() => { actions.clearError(); setQuickPlay('timed'); }} />)}
-            <div className={landing ? 'home-bento dashboard-bento' : 'home-bento live-view'}>
+            {(!landing || showDashboardPanels) && <div className={landing ? 'home-bento dashboard-bento' : 'home-bento live-view'}>
               <RoomsHub key={section} onCreate={showRoomChooser} />
               {landing && <Leaderboard periodToggle />}
-            </div>
+            </div>}
           </>}
         {dashboard && quickPlay === 'timed' && <QuizDialog title="Timed practice" busy={actions.busy !== null}
           onClose={() => setQuickPlay(undefined)}><SoloSetup actions={actions} /></QuizDialog>}
@@ -99,7 +112,7 @@ function SchoolResources() {
   </aside>;
 }
 
-const pageSize = 10;
+const pageSize = 8;
 
 const filters = [
   ['classLevel', 'class', 'Class', 'All classes'],
@@ -148,17 +161,18 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
   const actions = useRoomActions();
   const [target, setTarget] = useState<QuizTarget>();
   const scope = useRef<LibraryScope>(Object.fromEntries([
-    ...filters.map(([key, param]) => [key, query.get(param)]),
+    ...filters.map(([key, param]) => [key, query.get(param) === 'all' ? null : query.get(param)]),
     ['search', query.get('q')],
   ].filter(([, value]) => value)));
-  const load = useCallback(async () => {
-    const data: LibraryPage = await api.libraryTopics(scope.current);
-    return { items: [data], next: null };
+  const load = useCallback(async (offset: number) => {
+    const data: LibraryPage = await api.libraryTopics(scope.current, offset);
+    return { items: [data], next: data.next ?? null };
   }, []);
   const feed = useInfiniteList(load);
   const catalog = feed.items?.[0];
   const available = catalog?.available ?? 0;
-  const topics = catalog?.topics ?? [];
+  const topics = [...new Map(feed.items?.flatMap(page => page.topics ?? []).map(topic => [topic.topicId, topic])).values()];
+  const total = catalog?.topicTotal ?? topics.length;
   const filtered = query.size > 0;
 
   function changeFilter(key: LibraryDimension, param: string, value: string) {
@@ -193,14 +207,15 @@ function QuizResults({ query, mode }: { query: URLSearchParams; mode: 'solo' | '
           return <div className="field" key={key}>
             <label htmlFor={`library-${param}`}>{label}</label>
             <Dropdown id={`library-${param}`} label={label} value={value}
-              options={[{ value: '', label: all }, ...current, ...options]}
+              options={[{ value: '', label: key === 'chapterId' && !value &&
+                !(catalog?.applied?.classLevel && catalog.applied.subjectId) ? 'Choose class and subject' : all }, ...current, ...options]}
               disabled={!value && !options.length} onChange={next => changeFilter(key, param, next)} />
           </div>;
         })}
       </div>
     <div className="spread home-feed-summary">
       <div className="inline">
-        <p className="small" aria-live="polite">{catalog ? `${topics.length} ${topics.length === 1 ? 'topic' : 'topics'}` : ''}</p>
+        <p className="small" aria-live="polite">{catalog ? `${total} ${total === 1 ? 'topic' : 'topics'}` : ''}</p>
         {filtered && <a href={href.browse('library')}>Clear filters</a>}
       </div>
       {available > 0 && <button type="button" className="btn btn--accent" aria-haspopup="dialog"
@@ -248,7 +263,7 @@ export function RoomsHub({ onCreate, quizId }: { onCreate: () => void; quizId?: 
     const timer = window.setInterval(() => {
       setTime(Date.now());
       if (document.visibilityState === 'visible') feed.refreshFirst();
-    }, 15000);
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, [feed.refreshFirst]);
 

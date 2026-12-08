@@ -4,7 +4,7 @@ import { clearToken, recentAdmission } from './session';
 
 const POLL_MS = 2000;
 
-/** Keeps a room fresh (polling every 2 s) and exposes the player's actions. */
+/** Polls the active tab every 2 s and exposes the player's room actions. */
 export function useRoom(code: string, token: string) {
   const [admission] = useState(() => recentAdmission(code, token));
   const [room, setRoom] = useState<Room | null>(admission?.room ?? null);
@@ -30,7 +30,7 @@ export function useRoom(code: string, token: string) {
     let stopped = false;
     let timer: number | undefined;
     const tick = async () => {
-      if (actionPending.current) {
+      if (document.visibilityState === 'hidden' || actionPending.current) {
         timer = window.setTimeout(tick, POLL_MS);
         return;
       }

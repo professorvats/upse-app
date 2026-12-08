@@ -155,6 +155,7 @@ function libraryScope(query) {
 
 function libraryTopics(query) {
   const { applied, searchable, matches } = libraryScope(query);
+  const paged = query.view === 'topics' && query.limit !== undefined;
   const matching = searchable.filter(matches);
   const options = Object.fromEntries(keys.map(key => [key, new Map()]));
   const bookClasses = new Map();
@@ -181,10 +182,19 @@ function libraryTopics(query) {
       options.sourceId.set(id, title + ' · Class ' + bookClasses.get(id));
     }
   }
-  const facets = Object.fromEntries(keys.map(key => [key, Array.from(options[key], ([value, label]) => ({ value, label }))
+  const facetKeys = paged ? ['classLevel', 'subjectId', 'chapterId'] : keys;
+  if (paged && !(applied.classLevel && applied.subjectId)) {
+    for (const id of options.chapterId.keys()) if (id !== applied.chapterId) options.chapterId.delete(id);
+  }
+  const facets = Object.fromEntries(facetKeys.map(key => [key, Array.from(options[key], ([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }))]));
-  return { quizzes: [], total: 0, available: matching.length, applied, facets,
-    topics: [...groups.values()].sort((a, b) => a.subject.localeCompare(b.subject) || b.available - a.available || a.title.localeCompare(b.title, 'en', { numeric: true })) };
+  const topics = [...groups.values()].sort((a, b) => a.subject.localeCompare(b.subject) || b.available - a.available ||
+    a.title.localeCompare(b.title, 'en', { numeric: true }) || a.topicId.localeCompare(b.topicId));
+  const overview = { available: matching.length, applied, facets };
+  if (!paged) return { quizzes: [], total: 0, ...overview, topics };
+  const { limit, offset } = page(query);
+  return { quizzes: [], total: 0, ...(offset ? {} : overview), topics: topics.slice(offset, offset + limit),
+    topicTotal: topics.length, next: offset + limit < topics.length ? offset + limit : null };
 }
 
 export function selectCurated(scope, count) {

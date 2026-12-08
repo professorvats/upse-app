@@ -217,6 +217,12 @@ test('leaderboard keeps personal bests, supports scopes and ties, and persists a
     const filtered = await read('GET', '/leaderboard?' + new URLSearchParams(scope));
     assert.deepEqual(filtered.scope, scope);
     assert.deepEqual(filtered.entries.map(({ rank, score }) => [rank, score]), [[1, 3], [1, 3]]);
+    const first = await read('GET', '/leaderboard?' + new URLSearchParams({ ...scope, limit: '1' }));
+    const second = await read('GET', '/leaderboard?' + new URLSearchParams({ ...scope, limit: '1', offset: '1' }));
+    assert.deepEqual(first.entries, filtered.entries.slice(0, 1));
+    assert.equal(first.next, 1);
+    assert.deepEqual(second.entries, filtered.entries.slice(1));
+    assert.equal(second.next, null);
     const geo = await read('GET', '/leaderboard?subjectId=geography');
     assert.deepEqual(geo.entries.map(({ name, score }) => [name, score]), [['Asha', 3]]);
   } finally {

@@ -264,19 +264,27 @@ export async function listChallenges(db, time, { quizId, subjectId, limit = 50, 
   }
   if (quizId) { filters.push('c.quiz_id=?'); values.push(quizId); }
   if (subjectId) { filters.push('c.subject_id=?'); values.push(subjectId); }
-  const rows = await db.all(`SELECT c.code, r.quiz, c.closes_at, h.name AS "creatorName",
-    ${home ? `CASE WHEN ${owner} THEN 1 ELSE 0 END AS owned,` : ''}
-    CAST(COUNT(*) AS INTEGER) AS "playerCount",
-    CAST(SUM(CASE WHEN a.deadline_at IS NOT NULL AND a.finished_at IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS "playingCount",
-    CAST(COUNT(a.finished_at) AS INTEGER) AS "finishedCount",
-    MAX(CASE WHEN a.finished_at IS NOT NULL THEN COALESCE((SELECT CAST(SUM(points) AS INTEGER)
-      FROM answers WHERE player_id=p.id),0) END) AS "topScore"
+  const rows = await db.all(`WITH page AS (
+    SELECT c.code, c.closes_at, h.name AS "creatorName",
+      ${home ? `CASE WHEN ${owner} THEN 1 ELSE 0 END AS owned,` : ''}
+      CAST(COUNT(*) AS INTEGER) AS "playerCount",
+      CAST(SUM(CASE WHEN a.deadline_at IS NOT NULL AND a.finished_at IS NULL THEN 1 ELSE 0 END) AS INTEGER) AS "playingCount",
+      CAST(COUNT(a.finished_at) AS INTEGER) AS "finishedCount"
     FROM challenges c JOIN rooms r ON r.code=c.code JOIN players h ON h.code=c.code AND h.is_host=1
     ${home ? 'LEFT JOIN room_profiles host ON host.player_id=h.id AND host.profile_id=? LEFT JOIN room_profiles member ON member.code=c.code AND member.profile_id=?' : ''}
     JOIN players p ON p.code=c.code JOIN attempts a ON a.player_id=p.id WHERE ${filters.join(' AND ')}
-    GROUP BY c.code,r.quiz,c.closes_at,h.name${home ? ',host.profile_id,member.profile_id,c.created_at' : ''}
+    GROUP BY c.code,c.closes_at,h.name${home ? ',host.profile_id,member.profile_id,c.created_at' : ''}
     ${createdOnly ? '' : `HAVING ${home ? 'member.profile_id IS NOT NULL' : 'FALSE'} OR (COUNT(*) < ? AND COUNT(a.finished_at) < COUNT(*))`}
-    ORDER BY ${home ? 'owned DESC,c.created_at DESC' : '"playerCount" DESC,c.closes_at'},c.code LIMIT ? OFFSET ?`,
+    ORDER BY ${home ? 'owned DESC,c.created_at DESC' : '"playerCount" DESC,c.closes_at'},c.code LIMIT ? OFFSET ?
+  )
+  SELECT page.*, r.quiz, (
+    SELECT MAX(COALESCE((SELECT CAST(SUM(points) AS INTEGER) FROM answers WHERE player_id=p.id),0))
+    FROM players p JOIN attempts a ON a.player_id=p.id
+    WHERE p.code=page.code AND a.finished_at IS NOT NULL
+  ) AS "topScore"
+  FROM page JOIN rooms r ON r.code=page.code
+  ${home ? 'JOIN challenges c ON c.code=page.code' : ''}
+  ORDER BY ${home ? 'page.owned DESC,c.created_at DESC' : 'page."playerCount" DESC,page.closes_at'},page.code`,
   ...(home ? [profileId ?? null, profileId ?? null] : []), ...values, ...(createdOnly ? [] : [challengeCapacity]), Number(limit), Number(offset));
   return rows.map(({ closes_at, quiz, ...rest }) => ({ ...rest, closesAt: Number(closes_at), quiz: quizSummary(JSON.parse(quiz)) }));
 }

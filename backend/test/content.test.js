@@ -268,6 +268,23 @@ for (const engine of ['SQLite', 'PostgreSQL']) {
     assert.ok(economy.topics.some(topic => topic.topicId === 'public-finance'));
     assert.equal(new Set(economy.topics.map(topic => topic.topicId)).size, economy.topics.length);
     assert.deepEqual(economy.quizzes, []);
+
+    const firstTopics = await get('/library?view=topics&limit=1&subjectId=economy');
+    assert.deepEqual(firstTopics.topics, economy.topics.slice(0, 1));
+    assert.equal(firstTopics.topicTotal, economy.topics.length);
+    assert.equal(firstTopics.available, economy.available);
+    assert.equal(firstTopics.next, 1);
+    assert.deepEqual(Object.keys(firstTopics.facets).sort(), ['chapterId', 'classLevel', 'subjectId']);
+    assert.deepEqual(firstTopics.facets.chapterId, []);
+    const secondTopics = await get('/library?view=topics&limit=1&offset=1&subjectId=economy');
+    assert.deepEqual(secondTopics.topics, economy.topics.slice(1, 2));
+    assert.equal(secondTopics.facets, undefined);
+    assert.equal(secondTopics.topicTotal, firstTopics.topicTotal);
+    const pastEnd = await get(`/library?view=topics&limit=1&offset=${firstTopics.topicTotal}&subjectId=economy`);
+    assert.deepEqual(pastEnd.topics, []);
+    assert.equal(pastEnd.next, null);
+    const chapters = await get('/library?view=topics&limit=1&classLevel=8&subjectId=science');
+    assert.ok(chapters.facets.chapterId.some(option => option.value === 'class-test-chapter'));
     const macro = await get('/library?view=topics&subjectId=economy&classLevel=12&sourceId=ncert-class-12-macroeconomics');
     assert.deepEqual(macro.topics.map(topic => topic.topicId).sort(), ['national-income', 'public-finance']);
     assert.equal(macro.available, 10);

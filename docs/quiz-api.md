@@ -22,7 +22,7 @@ For new self-paced rooms, each player starts and advances independently. See the
 
 ## Library search and curated quizzes
 
-`GET /library` accepts `subjectId`, `classLevel` (6–12), `topicId`, `sourceId`, `chapterId`, `search`, `limit`, and `offset`. Search can recognize class, subject, book, topic and named or numbered chapters. Published quiz results appear in `quizzes` and `total`. The first page also carries `facets`, `applied` filters, `available` and `topics`. Each topic includes its eligible question count for the active filters. With `view=topics`, the response skips published quiz lookup.
+`GET /library` accepts `subjectId`, `classLevel` (6–12), `topicId`, `sourceId`, `chapterId`, `search`, `limit`, and `offset`. Search can recognize class, subject, book, topic and named or numbered chapters. Published quiz results appear in `quizzes` and `total`. The first page also carries `facets`, `applied` filters, `available` and `topics`. Each topic includes its eligible question count for the active filters. With `view=topics&limit=16&offset=0`, the API skips published quiz lookup and returns up to 16 topic rows, a `topicTotal` and the next offset in `next`. A null `next` marks the end. Only the first page includes the eligible question total and Class, Subject and Chapter options. Chapter choices are scoped to the selected class and subject. Requests without a topic limit keep the legacy response shape.
 
 `POST /library/curated` takes `{ scope, profileToken, mode, visibility, questionCount }`. The scope uses the same filters and search as the library. A count of 0 picks between 3 and 20 questions, capped by the pool size. An explicit count may be up to 120 if the pool has enough questions. The response is a self-paced room with a snapshot of the selected questions. Solo play starts immediately. Multiplayer returns the invite details before the host starts.
 
@@ -87,7 +87,7 @@ Create an optional guest profile with `POST /profiles` and `{ name }`. The 201 r
 
 To change a display name, send `PATCH /profiles/me` with `{ name }` and the profile bearer token. The response contains `{ profile: { id, name } }`. Room rosters and leaderboard entries use the updated name.
 
-Call `GET /leaderboard` for the global top 50, or add any combination of `subjectId`, `topicId`, and `quizId` as query parameters. For example, `GET /leaderboard?subjectId=polity` returns a subject leaderboard. The response is `{ scope, entries: [{ rank, playerId, name, score, quizzesCompleted }] }`.
+Call `GET /leaderboard` for the global top 50, or add any combination of `subjectId`, `topicId`, and `quizId` as query parameters. For example, `GET /leaderboard?subjectId=polity` returns a subject leaderboard. The response is `{ scope, entries: [{ rank, playerId, name, score, quizzesCompleted }] }`. Add `limit` (1–50) and `offset` to page beyond the initial batch. Paged responses include `next`, and ties retain their overall rank across pages.
 
 Use `period=weekly` for the last 7 days or `period=monthly` for the last 30 days. Each player’s best completed self-paced attempt per quiz counts in that period. Dated rankings use recorded attempts.
 

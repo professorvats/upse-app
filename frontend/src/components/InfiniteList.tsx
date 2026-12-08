@@ -30,7 +30,7 @@ export function useInfiniteList<T>(load: (offset: number) => Promise<{ items: T[
       if (root.clientHeight > 0 && entries.some(entry => entry.isIntersecting)) {
         setRequest(current => current === request ? { offset: next } : current);
       }
-    }, { root, rootMargin: '0px 0px 112px 0px' });
+    }, { root, rootMargin: '0px 0px 48px 0px' });
     observer.observe(target);
     return () => observer.disconnect();
   }, [next, request, result]);
